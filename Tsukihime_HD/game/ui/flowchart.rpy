@@ -191,7 +191,7 @@ init -2 python:
             "thumb": "images/cg/cel_e02a.webp", "cast": "远野志贵、希耶尔",
             "desc": "正式踏入希耶尔个人线。温和亲切的三年级学姐背后，埋藏着圣堂教会埋葬机关代行者的沉重身份。",
             "branch_info": "希耶尔线第五日正式入口（含 flgE 路线旗标）。",
-            "preset": {"ciel_regard": 6, "flg2": 1},
+            "preset": {"ark_regard": 3, "ciel_regard": 6, "flg2": 1},
         },
         {
             "id": "ciel_02", "cat": "ciel", "day": "DAY 07 · 灼热之雨",
@@ -200,7 +200,7 @@ init -2 python:
             "thumb": "images/cg/cel_e03a.webp", "cast": "远野志贵、希耶尔、爱尔奎特",
             "desc": "灼热的雨中梦境与纷乱的情感。希耶尔与爱尔奎特的对立逐渐浮出水面，志贵直面学姐深藏心底的罪业。",
             "branch_info": "希耶尔线第七日主线入口。",
-            "preset": {"ciel_regard": 11, "flgE": 1, "flg2": 1},
+            "preset": {"ark_regard": 3, "ciel_regard": 11, "flgE": 1, "flg2": 1},
         },
         {
             "id": "ciel_03", "cat": "ciel", "day": "DAY 09 · 阴暗八年",
@@ -209,7 +209,7 @@ init -2 python:
             "thumb": "images/cg/cel_e05a.webp", "cast": "远野志贵、希耶尔",
             "desc": "潜藏在黑暗角落八年的罗阿宿魂开始侵蚀志贵。希耶尔举起第七圣典，踏上赎罪与斩断轮回的战场。",
             "branch_info": "希耶尔线第九日高潮开篇。",
-            "preset": {"ciel_regard": 11, "flgE": 1, "flg2": 1},
+            "preset": {"ark_regard": 3, "ciel_regard": 11, "flgE": 1, "flg2": 1},
         },
         {
             "id": "ciel_04", "cat": "ciel", "day": "DAY 10 · 惊醒",
@@ -218,7 +218,7 @@ init -2 python:
             "thumb": "images/cg/cel_e07a.webp", "cast": "远野志贵、希耶尔、爱尔奎特",
             "desc": "如弹簧人偶般从梦魇中惊醒，体内的罗阿人格日益狂暴。校园与夜街之上，三人的宿命走向终局对撞。",
             "branch_info": "希耶尔线第十日，直通最终日决战。",
-            "preset": {"ciel_regard": 12, "flgE": 1, "flg2": 1},
+            "preset": {"ark_regard": 3, "ciel_regard": 12, "flgE": 1, "flg2": 1},
         },
         {
             "id": "ciel_05", "cat": "ciel", "day": "DAY 12 · 黎明前夕",
@@ -227,7 +227,7 @@ init -2 python:
             "thumb": "images/cg/cel_e08.webp", "cast": "远野志贵、希耶尔、爱尔奎特",
             "desc": "希耶尔不辞而别，房间骤然空荡。为了终结一切悲剧，志贵追向等待着最终审判的战地。",
             "branch_info": "希耶尔线最终日入口，根据好感与选择进入 TRUE / GOOD 双结局。",
-            "preset": {"ciel_regard": 14, "flgE": 1, "flg2": 1},
+            "preset": {"ark_regard": 3, "ciel_regard": 14, "flgE": 1, "flg2": 1},
         },
         {
             "id": "ciel_06", "cat": "ciel", "day": "EPILOGUE · TRUE END",
@@ -236,7 +236,7 @@ init -2 python:
             "thumb": "images/cg/cel_e09.webp", "cast": "远野志贵、希耶尔",
             "desc": "斩断诅咒与不死的轮回，不再被黑夜与罪恶束缚。沐浴在久违的温暖日光下，两人迎来了真正属于彼此的明天。",
             "branch_info": "希耶尔线真结局（含完整终章与 ED）。",
-            "preset": {"ciel_regard": 14, "flgE": 1},
+            "preset": {"ark_regard": 3, "ciel_regard": 14, "flgE": 1},
         },
         {
             "id": "ciel_07", "cat": "ciel", "day": "EPILOGUE · GOOD END",
@@ -245,7 +245,7 @@ init -2 python:
             "thumb": "images/cg/cel_f02.webp", "cast": "远野志贵、希耶尔、爱尔奎特",
             "desc": "谁都不愿放手的奇迹结局。学姐与吸血姬围绕着志贵展开喧闹又温馨的奇妙日常，往复不止。",
             "branch_info": "希耶尔线经典后宫喜剧好结局（含完整终章与 ED）。",
-            "preset": {"ciel_regard": 14, "flgE": 1},
+            "preset": {"ark_regard": 3, "ciel_regard": 14, "flgE": 1},
         },
 
         # --- 里线 · 秋叶线 (AKIHA ROUTE) ---
@@ -384,7 +384,7 @@ init -2 python:
             "thumb": "images/cg/his_f03.webp", "cast": "远野志贵、翡翠、琥珀",
             "desc": "在所有谎言与复仇尘埃落定后，翡翠终于卸下八年的重担。这也是全作最深沉震撼、解开琥珀线前置锁的终局。",
             "branch_info": "翡翠线真结局（通关后永久解锁琥珀线入口！）。",
-            "preset": {"hisui_regard": 7},
+            "preset": {"hisui_regard": 7, "akiha_regard": 1},
         },
         {
             "id": "his_07", "cat": "hisui", "day": "EPILOGUE · GOOD END",
@@ -393,7 +393,7 @@ init -2 python:
             "thumb": "images/cg/his_e09.webp", "cast": "远野志贵、翡翠、琥珀",
             "desc": "千钧一发之际呼喊出那个名字，挽回了无法替代的羁绊。紧握翡翠的双手，无悔地向着微光继续前行。",
             "branch_info": "翡翠线二周目好结局（含完整终章与 ED）。",
-            "preset": {"hisui_regard": 7},
+            "preset": {"hisui_regard": 7, "akiha_regard": 1},
         },
 
         # --- 里线 · 琥珀线 (KOHAKU ROUTE) ---
@@ -404,7 +404,7 @@ init -2 python:
             "thumb": "images/cg/koha_e01a.webp", "cast": "远野志贵、琥珀",
             "desc": "通关翡翠线后方可踏入的隐藏终线。总是带着灿烂笑容操持宅邸的琥珀，内里却藏着无人触及的空洞与创伤。",
             "branch_info": "琥珀线正式分岐起点（f324 → f416）。",
-            "preset": {"kohaku_regard": 4, "flg6": 1},
+            "preset": {"kohaku_regard": 4, "akiha_regard": 1, "flg6": 1},
         },
         {
             "id": "koh_02", "cat": "kohaku", "day": "DAY 05 · 异变初现",
@@ -413,7 +413,7 @@ init -2 python:
             "thumb": "images/cg/koha_e03.webp", "cast": "远野志贵、琥珀",
             "desc": "背脊残留着被压迫般的剧痛独自醒来。在阳光洒落的日本庭院里，志贵一步步走近琥珀尘封的真实心声。",
             "branch_info": "琥珀线第五日核心篇章。",
-            "preset": {"kohaku_regard": 4, "flg6": 1},
+            "preset": {"kohaku_regard": 4, "akiha_regard": 1, "flg6": 1},
         },
         {
             "id": "koh_03", "cat": "kohaku", "day": "DAY 07 · 探寻真相",
@@ -422,7 +422,7 @@ init -2 python:
             "thumb": "images/cg/koha_e04.webp", "cast": "远野志贵、琥珀",
             "desc": "决定直接找琥珀问清宅邸隐藏的一切。微笑的人偶第一次露出了属于真正人类的颤抖与悲哀。",
             "branch_info": "琥珀线第七日主线。",
-            "preset": {"kohaku_regard": 5, "flg6": 1},
+            "preset": {"kohaku_regard": 5, "akiha_regard": 1, "flg6": 1},
         },
         {
             "id": "koh_04", "cat": "kohaku", "day": "DAY 09 · 心跳声",
@@ -431,7 +431,7 @@ init -2 python:
             "thumb": "images/cg/koha_e06.webp", "cast": "远野志贵、琥珀、远野秋叶",
             "desc": "沉重的心跳声回荡耳际，失控的狂血与远野家的最终清算已迫在眉睫。",
             "branch_info": "琥珀线第九日高潮。",
-            "preset": {"kohaku_regard": 5, "flg6": 1},
+            "preset": {"kohaku_regard": 5, "akiha_regard": 1, "flg6": 1},
         },
         {
             "id": "koh_05", "cat": "kohaku", "day": "DAY 11 · 决意",
@@ -440,7 +440,7 @@ init -2 python:
             "thumb": "images/cg/koha_e08.webp", "cast": "远野志贵、琥珀、远野秋叶",
             "desc": "哪怕身体已达极限，志贵仍下定决心直面红赤化的秋叶，替一直独自承受地狱的琥珀斩断过往枷锁。",
             "branch_info": "琥珀线最终战前夕（注意此处含致命选项分歧）。",
-            "preset": {"kohaku_regard": 5, "flg6": 1},
+            "preset": {"kohaku_regard": 5, "akiha_regard": 1, "flg6": 1},
         },
         {
             "id": "koh_06", "cat": "kohaku", "day": "EPILOGUE · TRUE END",
@@ -449,7 +449,7 @@ init -2 python:
             "thumb": "images/cg/koha_f03.webp", "cast": "远野志贵、琥珀、翡翠、远野秋叶",
             "desc": "「欢迎回来。这次，就真的完成小时候的约定了。」全作五线最终的救赎，绽放在满园向阳花海之中。",
             "branch_info": "琥珀线唯一真结局（含完整终章与 ED）。",
-            "preset": {"kohaku_regard": 5},
+            "preset": {"kohaku_regard": 5, "akiha_regard": 1},
         },
 
         # --- 知得留课堂与尾声月蚀 (DOJOS & ECLIPSE) ---

@@ -146,9 +146,13 @@ def verify_state_space_and_affection(game_dir):
 
     def eval_cond(cond_str, st, pmode):
         env = dict(st)
-        val = (pmode == "all_true")
-        for fn in ("can_enter_ark_good", "can_enter_cleared_branch", "can_enter_far_side", "can_enter_hisui_unlocked", "can_enter_kohaku"):
-            env[fn] = lambda v=val: v
+        if isinstance(pmode, dict):
+            for fn, val in pmode.items():
+                env[fn] = lambda v=val: v
+        else:
+            val = (pmode == "all_true")
+            for fn in ("can_enter_ark_good", "can_enter_cleared_branch", "can_enter_far_side", "can_enter_hisui_unlocked", "can_enter_kohaku"):
+                env[fn] = lambda v=val: v
         return bool(eval(cond_str, {"__builtins__": {}}, env))
 
     def step_stmts(stmts, st, pmode, fb):
@@ -245,6 +249,26 @@ def verify_state_space_and_affection(game_dir):
         if not at_true.get(ef):
             errs.append(f"Canonical ending label {ef} unreachable from f20")
 
+    # Authentic 2000 Tsukihime progressive unlock gating (P1 -> Near -> Far -> Hisui/Kohaku)
+    p1_got = {e for e in all_9_end_flbls if at_first.get(e)}
+    if p1_got != {"f52a", "f308", "f310"}:
+        errs.append(f"Playthrough-1 reachable endings {sorted(p1_got)} != expected ['f308', 'f310', 'f52a']")
+
+    ciel_only_gate = {
+        "can_enter_cleared_branch": True, "can_enter_far_side": True,
+        "can_enter_ark_good": False, "can_enter_hisui_unlocked": False, "can_enter_kohaku": False,
+    }
+    at_ciel_cleared = explore("f20", None, ciel_only_gate)
+    ciel_got = {e for e in all_9_end_flbls if at_ciel_cleared.get(e)}
+    if ciel_got != {"f52a", "f308", "f310", "f384", "f385", "f412"}:
+        errs.append(f"Post-Ciel reachable endings {sorted(ciel_got)} != expected ['f308', 'f310', 'f384', 'f385', 'f412', 'f52a']")
+
+    arc_only_gate = dict(ciel_only_gate, can_enter_ark_good=True)
+    at_arc_cleared = explore("f20", None, arc_only_gate)
+    arc_got = {e for e in all_9_end_flbls if at_arc_cleared.get(e)}
+    if arc_got != {"f52a", "f53a", "f308", "f310", "f384", "f385", "f412"}:
+        errs.append(f"Post-ArcTrue reachable endings {sorted(arc_got)} != expected ['f308', 'f310', 'f384', 'f385', 'f412', 'f52a', 'f53a']")
+
     # Verify HEROINE_AFFECTION_SPEC in screens.rpy matches exact f20 maximums
     true_max = {r: max(s[r] for sts in at_true.values() for s in sts) for r in regards}
     scr_txt = read_text(os.path.join(game_dir, "ui", "screens.rpy"))
@@ -287,8 +311,13 @@ def verify_state_space_and_affection(game_dir):
         fc_at = explore(lbl, preset, "all_true", max_steps=150000)
         for slbl, sts in fc_at.items():
             for r in regards:
-                if min(s[r] for s in sts) < 0:
+                mn = min(s[r] for s in sts)
+                mx = max(s[r] for s in sts)
+                if mn < 0:
                     errs.append(f"Flowchart {nid} ({lbl}) can drive {r} negative at {slbl}")
+                    break
+                if mx > true_max[r]:
+                    errs.append(f"Flowchart {nid} ({lbl}) can overflow {r}={mx} > {true_max[r]} at {slbl}")
                     break
 
         exp = route_expected.get(nid)
@@ -430,8 +459,9 @@ def main():
     if "title_tochu" in defined_labels or "title" in defined_labels:
         failures.append("Legacy infinite-loop label `title` or `title_tochu` still exists!")
 
-    # 2. Check for leaked commands, inline !w/!d/!s tags, H-guards in story
+    # 2. Check for leaked commands, inline !w/!d/!s tags, H-guards, unbalanced Ren'Py text tags
     leaked = []
+    tag_issues = []
     h_guards = 0
     bg_refs, cg_refs, ld_refs, word_refs, audio_refs, audio_stems = set(), set(), set(), set(), set(), set()
     for fp in story_rpy:
@@ -441,7 +471,15 @@ def main():
             if "enable_adult_content" in s:
                 h_guards += 1
             if s.startswith('n "') and s.endswith('"'):
-                inner = re.sub(r"\{/?color(?:=#[0-9a-fA-F]+)?\}|\{vspace=\d+\}|\{w=[0-9.]+\}", "", s[3:-1])
+                raw_txt = s[3:-1]
+                if "[" in raw_txt.replace("[[", ""):
+                    tag_issues.append((rel, ln, "UNESCAPED_["))
+                no_esc_braces = raw_txt.replace("{{", "").replace("}}", "")
+                if no_esc_braces.count("{") != no_esc_braces.count("}"):
+                    tag_issues.append((rel, ln, "UNBALANCED_BRACES"))
+                if len(re.findall(r"\{color=[^}]+\}", no_esc_braces)) != len(re.findall(r"\{/color\}", no_esc_braces)):
+                    tag_issues.append((rel, ln, "UNBALANCED_COLOR"))
+                inner = re.sub(r"\{/?color(?:=#[0-9a-fA-F]+)?\}|\{vspace=\d+\}|\{w=[0-9.]+\}", "", raw_txt)
                 if re.match(r"^(skip\s+\d+|selgosub|play\s+\\?\"|akiha\s+被)", inner.strip()):
                     leaked.append((rel, ln, inner[:80]))
                 if re.search(r"![wd]\d+|!s(?:\d+|d)\b", inner, re.IGNORECASE):
@@ -465,11 +503,13 @@ def main():
             for m in re.finditer(r'tsuki_play_(?:bgm|se|ambient)\("([^"]+)"', s):
                 audio_stems.add(m.group(1))
 
-    print(f"[2] Story sanity: leaked_cmds={len(leaked)}, h_guards={h_guards}")
+    print(f"[2] Story sanity: leaked_cmds={len(leaked)}, h_guards={h_guards}, tag_issues={len(tag_issues)}")
     if leaked:
         failures.append(f"Leaked NScripter commands in dialogue: {leaked[:10]}")
     if h_guards:
         failures.append(f"Found {h_guards} residual H-scene guards!")
+    if tag_issues:
+        failures.append(f"Unbalanced Ren'Py dialogue tags/brackets: {tag_issues[:10]}")
 
     # 3. Asset file existence & stage scaling integrity check
     miss_bg = [x for x in sorted(bg_refs) if not os.path.exists(os.path.join(GAME, "images", "bg", x + ".webp"))]

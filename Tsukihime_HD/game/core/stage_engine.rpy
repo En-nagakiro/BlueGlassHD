@@ -16,6 +16,7 @@ init -2:
         xysize (1920, 1440)
         xalign 0.5
         yalign 0.02
+        zoom 1.0
         easein 7.5 yalign 0.40
 
     transform tsuki_cg_slow_zoom:
@@ -29,16 +30,25 @@ init -2:
         xysize (1920, 1440)
         xalign 0.5
         yalign 0.5
+        zoom 1.0
 
     transform tsuki_cg_fit_16x9:
         xysize (1920, 1440)
         xalign 0.5
         yalign 0.08
+        zoom 1.0
 
     transform tsuki_fit_4x3:
         xysize (1440, 1080)
         xalign 0.5
         yalign 0.5
+        zoom 1.0
+
+    transform tsuki_solid_fit:
+        xysize (1920, 1080)
+        xalign 0.5
+        yalign 0.5
+        zoom 1.0
 
     ## Chapter day banner gentle fade-in (authentic NScripter 16-frame alpha ramp)
     transform tsuki_phase_day_fade(px, py, tw=720, th=90):
@@ -200,8 +210,8 @@ init -2 python:
         mode = persistent.aspect_mode
 
         if kind == "solid":
-            disp = Transform(base, xysize=(1920, 1080), xalign=0.5, yalign=0.5)
-            renpy.show("stage_bg", what=disp, zorder=10)
+            disp = Transform(base, matrixcolor=mat)
+            renpy.show("stage_bg", what=disp, at_list=[tsuki_solid_fit], zorder=10)
             return
 
         if mode == "16x9_full" and kind != "word":
@@ -221,8 +231,8 @@ init -2 python:
                     renpy.show("stage_bg", what=disp, at_list=[tsuki_bg_fit_16x9], zorder=10)
         else:
             # 4:3 zero-crop presentation (1440x1080 centered, exact aspect fidelity!)
-            disp = Transform(base, xysize=(1440, 1080), xalign=0.5, yalign=0.5, matrixcolor=mat)
-            renpy.show("stage_bg", what=disp, zorder=10)
+            disp = Transform(base, matrixcolor=mat)
+            renpy.show("stage_bg", what=disp, at_list=[tsuki_fit_4x3], zorder=10)
 
     _TACHI_ZOOM_CACHE = {}
 
@@ -274,7 +284,8 @@ init -2 python:
         store._stage_slots = {"l": None, "c": None, "r": None}
         for tag in ("tachi_l", "tachi_c", "tachi_r", "phase_a", "phase_b", "pillar_left", "pillar_right"):
             renpy.hide(tag)
-        renpy.show("stage_bg", what=Solid("#000000", xsize=1920, ysize=1080), zorder=10)
+        renpy.hide("stage_bg")
+        renpy.show("stage_bg", what=Solid("#000000"), at_list=[tsuki_solid_fit], zorder=10)
 
     def _apply_trans(trans):
         t = tsuki_get_transition(trans)
@@ -381,15 +392,33 @@ init -2 python:
         elif kind == "white":
             renpy.with_statement(flash_white)
 
-    def tsuki_refresh_stage():
-        """Re-render active stage immediately after changing aspect_mode / lighting in Preferences."""
-        if renpy.context()._main_menu:
-            return
+    def _refresh_context_stage_layers():
+        # Hide before re-showing so no prior ATLTransform state leaks across 16:9 <-> 4:3 switches
+        renpy.hide("stage_bg")
         _render_stage_bg(store._stage_kind, store._stage_name, store._stage_monocro)
         _render_pillars(store._stage_kind, store._stage_name, store._stage_monocro)
         for s, tname in store._stage_slots.items():
             if tname:
+                renpy.hide(f"tachi_{s}")
                 _render_tachi_slot(s, tname)
+
+    def tsuki_refresh_stage():
+        """Re-render active stage immediately after changing aspect_mode / lighting in Preferences."""
+        if getattr(renpy.context(), "_main_menu", False):
+            return
+        # ShowMenu("preferences") runs in a child _game_menu context; update the underlying
+        # gameplay context(s) too so returning from Preferences reflects the change immediately
+        # and saves created from the pause menu capture the refreshed stage.
+        saved_contexts = list(renpy.game.contexts)
+        targets = [ctx for ctx in saved_contexts if not getattr(ctx, "_main_menu", False)]
+        if not targets:
+            return
+        try:
+            for ctx in targets:
+                renpy.game.contexts[:] = [ctx]
+                _refresh_context_stage_layers()
+        finally:
+            renpy.game.contexts[:] = saved_contexts
 
     def _compute_phase_card_rect(path, side, is_day_badge=False):
         """

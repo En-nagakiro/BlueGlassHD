@@ -38,10 +38,10 @@ All screenshots below are captured directly from the un-imported open-source eng
 
 ## Player Quick Start (Recommended)
 
-Download and extract `BlueGlassHD-2.0.4-win-BYOA.zip` (with `.sha256` checksum) from [Latest Release](https://github.com/En-nagakiro/BlueGlassHD/releases/latest):
+Download and extract `BlueGlassHD-2.1.0-win-BYOA.zip` (with `.sha256` checksum) from [Latest Release](https://github.com/En-nagakiro/BlueGlassHD/releases/latest):
 
 ```text
-BlueGlassHD-2.0.4-win/
+BlueGlassHD-2.1.0-win/
 ├── BlueGlassHD.exe          # Game executable
 ├── BYOA_Importer.exe        # Bilingual GUI asset importer
 ├── game/                    # Open-source engine & OFL/IPA fonts
@@ -64,7 +64,7 @@ The release archive omits the upscaler binary to stay compact and work out of th
 1. Download `realesrgan-ncnn-vulkan-20220424-windows.zip` from the official [xinntao/Real-ESRGAN v0.2.5.0](https://github.com/xinntao/Real-ESRGAN/releases/tag/v0.2.5.0) release.
 2. Extract `realesrgan-ncnn-vulkan.exe` and its `models/` folder into `tools/realesrgan/` next to `BYOA_Importer.exe`:
    ```text
-   BlueGlassHD-2.0.4-win/
+   BlueGlassHD-2.1.0-win/
    ├── BYOA_Importer.exe
    └── tools/
        └── realesrgan/
@@ -83,7 +83,7 @@ Requirements: Python 3.10+ (`pillow`, `numpy`) and Ren'Py 8.5.3 SDK placed under
 # 1. Import assets from your local copy into Tsukihime_HD/
 pwsh -File import_assets.ps1 -Source "C:\Games\Tsukihime"
 
-# 2. Run all 7 integrity checks + official Ren'Py 8.5.3 lint
+# 2. Run all 8 integrity checks (including official Ren'Py 8.5.3 lint)
 python scripts/verify_project.py
 
 # 3. Run open-source compliance audit (.gitignore, font licenses, zero local-path leaks)

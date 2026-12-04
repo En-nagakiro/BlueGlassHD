@@ -25,7 +25,7 @@ import urllib.request
 import urllib.error
 import json
 
-APP_VERSION = "2.0.4"
+APP_VERSION = "2.1.0"
 OFFICIAL_GITHUB_URL = "https://github.com/En-nagakiro/BlueGlassHD"
 OFFICIAL_RELEASES_URL = "https://github.com/En-nagakiro/BlueGlassHD/releases"
 OFFICIAL_BILIBILI_URL = "https://space.bilibili.com/1601243445"
@@ -102,7 +102,7 @@ I18N = {
         "upd_latest": "已是最新 ({v})",
         "upd_avail": "有新版 {v}",
         "upd_none": "暂无公开发布",
-        "upd_err": "连接超时",
+        "upd_err": "检查失败",
         "dlg_no_eng_t": "缺少引擎目录",
         "dlg_no_eng_m": "未检测到引擎核心（game/ui），请将本工具放回解压后的游戏根目录再运行。",
         "dlg_bad_src_t": "目录无效",
@@ -155,7 +155,7 @@ I18N = {
         "upd_latest": "Up to date ({v})",
         "upd_avail": "New: {v}",
         "upd_none": "No public release",
-        "upd_err": "Timed out",
+        "upd_err": "Check failed",
         "dlg_no_eng_t": "Missing Engine Directory",
         "dlg_no_eng_m": "Engine core (game/ui) not found. Move BYOA_Importer.exe back into the unzipped game root.",
         "dlg_bad_src_t": "Invalid Folder",
@@ -165,6 +165,14 @@ I18N = {
         "lang_names": {"zh_hans": "Simplified Chinese", "zh_hant": "Traditional Chinese", "ja": "Japanese", "en": "English"},
     },
 }
+
+
+def clean_user_path(raw):
+    """Strip surrounding whitespace and paired quotes (e.g. from Windows 'Copy as path')."""
+    s = (raw or "").strip()
+    while len(s) >= 2 and s[0] == s[-1] and s[0] in ('"', "'"):
+        s = s[1:-1].strip()
+    return s
 
 
 def is_valid_engine_dir(path):
@@ -207,6 +215,7 @@ def detect_game_launcher(engine_dir):
 
 def inspect_source_dir(src_dir, lang="zh"):
     """Read-only quick pre-check of a candidate Tsukihime (2000) directory."""
+    src_dir = clean_user_path(src_dir)
     tr = I18N[lang]
     result = {
         "valid": False,
@@ -220,6 +229,7 @@ def inspect_source_dir(src_dir, lang="zh"):
     if not src_dir or not os.path.isdir(src_dir):
         return result
 
+    vfs = None
     try:
         vfs = imp.NScripterVFS(src_dir)
         if vfs.entries:
@@ -237,23 +247,34 @@ def inspect_source_dir(src_dir, lang="zh"):
     except Exception:
         pass
 
-    search_dirs = [src_dir]
-    for sub in os.listdir(src_dir):
-        if sub.lower() in ("bgm", "cd", "music", "audio") and os.path.isdir(os.path.join(src_dir, sub)):
-            search_dirs.append(os.path.join(src_dir, sub))
     found = set()
-    for sd in search_dirs:
-        for fn in os.listdir(sd):
-            full = os.path.join(sd, fn)
-            if not os.path.isfile(full):
-                continue
+    bgm_re = re.compile(r"^(?:track|bgm|cd|m)?[_-]?0*(\d{1,2})$")
+    if vfs is not None:
+        for v_pref in ("bgm/", "cd/", "music/", "audio/", "sound/"):
+            for key in vfs.list_prefix(v_pref):
+                ext = os.path.splitext(key)[1].lower()
+                if ext not in (".wav", ".flac", ".ogg", ".mp3"):
+                    continue
+                m = bgm_re.match(os.path.splitext(os.path.basename(key))[0].lower())
+                if m and 1 <= int(m.group(1)) <= 12:
+                    found.add(int(m.group(1)))
+
+    for fn in os.listdir(src_dir):
+        full = os.path.join(src_dir, fn)
+        if os.path.isfile(full):
             ext = os.path.splitext(fn)[1].lower()
-            if ext not in (".wav", ".flac", ".ogg", ".mp3"):
-                continue
-            stem = os.path.splitext(fn)[0].lower()
-            m = re.match(r"^(?:track|bgm|cd|m)?[_-]?0*(\d{1,2})$", stem)
-            if m and 1 <= int(m.group(1)) <= 12:
-                found.add(int(m.group(1)))
+            if ext in (".wav", ".flac", ".ogg", ".mp3"):
+                m = bgm_re.match(os.path.splitext(fn)[0].lower())
+                if m and 1 <= int(m.group(1)) <= 12:
+                    found.add(int(m.group(1)))
+        elif fn.lower() in ("bgm", "cd", "music", "audio", "sound") and os.path.isdir(full):
+            for r_dir, _, fnames in os.walk(full):
+                for sub_fn in fnames:
+                    ext = os.path.splitext(sub_fn)[1].lower()
+                    if ext in (".wav", ".flac", ".ogg", ".mp3"):
+                        m = bgm_re.match(os.path.splitext(sub_fn)[0].lower())
+                        if m and 1 <= int(m.group(1)) <= 12:
+                            found.add(int(m.group(1)))
     bgm_n = min(10, len(found))
     result["bgm_count"] = bgm_n
     if bgm_n > 0:
@@ -304,7 +325,7 @@ def launch_gui():
     ROSE = "#e89ca8"
     GOLD = "#dec894"
 
-    state = {"lang": detect_default_lang(), "active": False, "imported": False}
+    state = {"lang": detect_default_lang(), "active": False, "imported": False, "failed": False}
 
     def T(key):
         return I18N[state["lang"]][key]
@@ -403,7 +424,7 @@ def launch_gui():
     btn_link_bili.pack(side="left")
     tk.Label(ftr_links, text="  ·  ", font=ui_small, fg="#516278", bg="#161f2d").pack(side="left")
 
-    upd_state = {"busy": False, "url": OFFICIAL_RELEASES_URL}
+    upd_state = {"busy": False, "kind": "idle", "ver": "", "url": OFFICIAL_RELEASES_URL}
 
     def _parse_ver(v):
         nums = [int(x) for x in re.findall(r"\d+", str(v))]
@@ -411,15 +432,37 @@ def launch_gui():
             nums.append(0)
         return tuple(nums[:3])
 
+    def _refresh_upd_button():
+        if upd_state["busy"]:
+            btn_link_upd.config(text=T("upd_checking"), fg=FG_SEC, command=on_check_update)
+            return
+        st_k = upd_state["kind"]
+        ver_s = upd_state["ver"]
+        u_url = upd_state["url"]
+        if st_k == "avail":
+            btn_link_upd.config(
+                text=T("upd_avail").format(v=ver_s), fg=GOLD,
+                command=lambda u=u_url: webbrowser.open(u),
+            )
+        elif st_k == "latest":
+            btn_link_upd.config(text=T("upd_latest").format(v=ver_s), fg=MINT, command=on_check_update)
+        elif st_k == "none":
+            btn_link_upd.config(text=T("upd_none"), fg=FG_SEC, command=on_check_update)
+        elif st_k == "err":
+            btn_link_upd.config(text=T("upd_err"), fg=ROSE, command=on_check_update)
+        else:
+            btn_link_upd.config(text=T("link_update"), fg=FG_SEC, command=on_check_update)
+
     def on_check_update():
         if upd_state["busy"]:
             return
         upd_state["busy"] = True
-        btn_link_upd.config(text=T("upd_checking"), fg=FG_SEC)
+        _refresh_upd_button()
 
         def _check_worker():
             latest = None
             target = OFFICIAL_RELEASES_URL
+            got_404 = False
             try:
                 req = urllib.request.Request(
                     OFFICIAL_RELEASES_URL + "/latest",
@@ -433,12 +476,11 @@ def launch_gui():
                         target = final_url
             except urllib.error.HTTPError as he:
                 if he.code == 404:
-                    msg_q.put(("upd", ("none", "", OFFICIAL_RELEASES_URL)))
-                    return
+                    got_404 = True
             except Exception:
                 pass
 
-            if not latest:
+            if not latest and not got_404:
                 try:
                     req2 = urllib.request.Request(
                         "https://api.github.com/repos/En-nagakiro/BlueGlassHD/releases/latest",
@@ -450,18 +492,19 @@ def launch_gui():
                         target = data.get("html_url") or OFFICIAL_RELEASES_URL
                 except urllib.error.HTTPError as he2:
                     if he2.code == 404:
-                        msg_q.put(("upd", ("none", "", OFFICIAL_RELEASES_URL)))
-                        return
+                        got_404 = True
                 except Exception:
-                    msg_q.put(("upd", ("err", "", OFFICIAL_RELEASES_URL)))
-                    return
+                    pass
 
-            if not latest:
+            if latest:
+                if _parse_ver(latest) > _parse_ver(APP_VERSION):
+                    msg_q.put(("upd", ("avail", latest, target)))
+                else:
+                    msg_q.put(("upd", ("latest", latest, target)))
+            elif got_404:
                 msg_q.put(("upd", ("none", "", OFFICIAL_RELEASES_URL)))
-            elif _parse_ver(latest) > _parse_ver(APP_VERSION):
-                msg_q.put(("upd", ("avail", latest, target)))
             else:
-                msg_q.put(("upd", ("latest", latest, target)))
+                msg_q.put(("upd", ("err", "", OFFICIAL_RELEASES_URL)))
 
         threading.Thread(target=_check_worker, daemon=True).start()
 
@@ -473,7 +516,7 @@ def launch_gui():
     btn_link_upd.pack(side="left")
 
     def on_launch_game():
-        cmd = detect_game_launcher(tgt_var.get().strip())
+        cmd = detect_game_launcher(clean_user_path(tgt_var.get()))
         if not cmd:
             messagebox.showinfo(T("dlg_launch_t"), T("dlg_launch_m"))
             return
@@ -506,7 +549,7 @@ def launch_gui():
     btn_start_ref = {"btn": None}
 
     def update_ready_state():
-        eng_path = tgt_var.get().strip()
+        eng_path = clean_user_path(tgt_var.get())
         eng_ok = is_valid_engine_dir(eng_path)
         if eng_ok:
             if os.path.abspath(eng_path) == os.path.abspath(APP_ROOT):
@@ -516,7 +559,7 @@ def launch_gui():
         else:
             eng_lbl.config(text=T("eng_missing"), fg=ROSE)
 
-        raw_src = src_var.get().strip()
+        raw_src = clean_user_path(src_var.get())
         if not raw_src:
             chk_labels["archive"].config(text=T("chk_wait_arc"), fg=FG_SEC)
             chk_labels["script"].config(text=T("chk_wait_scr"), fg=FG_SEC)
@@ -543,7 +586,7 @@ def launch_gui():
                 state=("normal" if can_go else "disabled"),
                 bg=("#2e5d8c" if can_go else "#223042"),
             )
-            if not state["imported"]:
+            if not state["imported"] and not state["failed"]:
                 if not eng_ok:
                     status_var.set(T("status_no_eng"))
                 elif info["valid"]:
@@ -555,8 +598,9 @@ def launch_gui():
         d = filedialog.askdirectory(title=T("browse_src_title"))
         if d:
             state["imported"] = False
+            state["failed"] = False
+            # src_var write trace invokes update_ready_state() automatically (avoid double scan)
             src_var.set(os.path.normpath(d))
-            update_ready_state()
 
     def browse_eng():
         d = filedialog.askdirectory(title=T("browse_eng_title"), initialdir=tgt_var.get() or APP_ROOT)
@@ -657,7 +701,7 @@ def launch_gui():
             audio_ext_map = imp.import_audio(vfs, src_dir, target_game)
             imp.import_images(vfs, target_game, quality=quality)
             imp.generate_image_definitions(target_game)
-            imp.synthesize_user_derived_gui(vfs, target_game)
+            imp.synthesize_user_derived_gui(vfs, target_game, script_text=script_text)
 
             print("[6/6] Transpiling story scripts...")
             t = imp.transpiler.TsukihimeASTTranspiler(
@@ -679,8 +723,8 @@ def launch_gui():
             sys.stderr = old_err
 
     def on_start_import():
-        src_dir = src_var.get().strip()
-        target_proj = tgt_var.get().strip()
+        src_dir = clean_user_path(src_var.get())
+        target_proj = clean_user_path(tgt_var.get())
         if not is_valid_engine_dir(target_proj):
             messagebox.showerror(T("dlg_no_eng_t"), T("dlg_no_eng_m"))
             return
@@ -689,10 +733,14 @@ def launch_gui():
             return
         state["active"] = True
         state["imported"] = False
+        state["failed"] = False
         btn_start.config(state="disabled", bg="#223042")
         btn_play.config(state="disabled")
         btn_b_src.config(state="disabled")
         btn_b_eng.config(state="disabled")
+        ent_src.config(state="disabled")
+        rb_fast.config(state="disabled")
+        rb_hd.config(state="disabled")
         pbar["value"] = 5
         status_var.set(T("status_running"))
         log_txt.config(state="normal")
@@ -730,8 +778,7 @@ def launch_gui():
         lbl_footer.config(text=T("footer_note"))
         btn_link_gh.config(text=T("link_github"))
         btn_link_bili.config(text=T("link_bili"))
-        if not upd_state["busy"]:
-            btn_link_upd.config(text=T("link_update"), fg=FG_SEC, command=on_check_update)
+        _refresh_upd_button()
         btn_lang_zh.config(
             bg=("#2e5d8c" if new_lang == "zh" else BG_INPUT),
             fg=("#ffffff" if new_lang == "zh" else FG_SEC),
@@ -744,7 +791,10 @@ def launch_gui():
             status_var.set(T("status_done"))
         elif state["active"]:
             status_var.set(T("status_running"))
-        update_ready_state()
+        elif state["failed"]:
+            status_var.set(T("status_fail"))
+        if not state["active"]:
+            update_ready_state()
 
     btn_lang_zh = tk.Button(
         lang_box, text="中文", font=ui_small, relief="flat", padx=10, pady=2, cursor="hand2",
@@ -768,29 +818,26 @@ def launch_gui():
                 elif kind == "upd":
                     upd_state["busy"] = False
                     st_k, ver_s, u_url = payload
+                    upd_state["kind"] = st_k
+                    upd_state["ver"] = ver_s
                     upd_state["url"] = u_url
-                    if st_k == "avail":
-                        btn_link_upd.config(
-                            text=T("upd_avail").format(v=ver_s), fg=GOLD,
-                            command=lambda u=u_url: webbrowser.open(u),
-                        )
-                    elif st_k == "latest":
-                        btn_link_upd.config(text=T("upd_latest").format(v=ver_s), fg=MINT, command=on_check_update)
-                    elif st_k == "none":
-                        btn_link_upd.config(text=T("upd_none"), fg=FG_SEC, command=on_check_update)
-                    else:
-                        btn_link_upd.config(text=T("upd_err"), fg=ROSE, command=on_check_update)
+                    _refresh_upd_button()
                 elif kind == "done":
                     state["active"] = False
                     btn_b_src.config(state="normal")
                     btn_b_eng.config(state="normal")
+                    ent_src.config(state="normal")
+                    rb_fast.config(state="normal")
+                    rb_hd.config(state=("normal" if esrgan_exe else "disabled"))
                     if payload:
                         state["imported"] = True
+                        state["failed"] = False
                         pbar["value"] = 100
                         status_var.set(T("status_done"))
                         btn_play.config(state="normal", bg="#2a6054")
                         btn_start.config(state="normal", bg="#2e5d8c")
                     else:
+                        state["failed"] = True
                         status_var.set(T("status_fail"))
                         btn_start.config(state="normal", bg="#2e5d8c")
         except queue.Empty:

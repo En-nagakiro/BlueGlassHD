@@ -12,7 +12,6 @@ Full verbatim license texts are bundled directly in
 | File | Font Family | Upstream Project | License |
 |---|---|---|---|
 | `lxgw_xihei.ttf` | LXGW Neo XiHei Plus v1.309 | https://github.com/lxgw/LxgwNeoXiHei | IPA Font License Agreement v1.0 |
-| `lxgw_xihei_screen.ttf` | LXGW Neo XiHei Screen Full | https://github.com/lxgw/LxgwNeoXiZhi-Screen | IPA Font License Agreement v1.0 |
 | `notoserif_sc.otf` | Noto Serif SC Regular | https://github.com/notofonts/noto-cjk | SIL Open Font License 1.1 |
 | `lxgw_wenkai.ttf` | LXGW WenKai Lite v1.530 | https://github.com/lxgw/LxgwWenKai-Lite | SIL Open Font License 1.1 |
 | `notosans_med.otf` | Noto Sans SC Medium | https://github.com/notofonts/noto-cjk | SIL Open Font License 1.1 |

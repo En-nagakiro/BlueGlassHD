@@ -6,7 +6,7 @@ Generates:
   1. Verifies 100% open-source (SIL OFL 1.1 / IPA v1.0) fonts in game/fonts/
   2. Option B Asymmetric Title Backdrop (gui/main_menu.webp)
   3. Silky 16-bit dithered Frosted Mist inner backdrop (gui/game_menu.webp) - ZERO ghost blobs!
-  4. Soft slate-mist Tsukihime-R Flowchart backdrop & soft glow dividers
+  4. Monochrome Frosted Mist Flowchart rounded masks, rims, badges & bottom scrim gradients
   5. Full 2x-supersampled 9-slice rounded frosted-glass cards, capsule pills,
      iOS/macOS pill toggle switches, circular-thumb sliders, soft dots & aspect schematics
 """
@@ -31,7 +31,6 @@ def bundle_fonts():
     os.makedirs(FONTS_DIR, exist_ok=True)
     required = [
         "lxgw_xihei.ttf",
-        "lxgw_xihei_screen.ttf",
         "notoserif_sc.otf",
         "lxgw_wenkai.ttf",
         "notosans_med.otf",
@@ -125,8 +124,12 @@ def build_frosted_mist_sprites():
     draw_rr_sprite(96, 96, 18, fill=(255, 255, 255, 14), outline=(220, 234, 250, 26), outline_w=1).save(os.path.join(MIST_DIR, "card.png"))
     draw_rr_sprite(96, 96, 18, fill=(255, 255, 255, 24), outline=(218, 234, 250, 56), outline_w=1).save(os.path.join(MIST_DIR, "card_hover.png"))
     draw_rr_sprite(96, 96, 18, fill=(158, 194, 228, 36), outline=(174, 208, 238, 145), outline_w=1.5).save(os.path.join(MIST_DIR, "card_sel.png"))
-    draw_rr_sprite(96, 96, 18, fill=(224, 200, 144, 30), outline=(228, 206, 152, 130), outline_w=1.5).save(os.path.join(MIST_DIR, "card_gold.png"))
     draw_rr_sprite(96, 96, 22, fill=(20, 26, 38, 244), outline=(216, 232, 248, 52), outline_w=1).save(os.path.join(MIST_DIR, "modal.png"))
+
+    # 1b. Uniform Rounded Corner Masks & Dark Thumbnail Backing (64x64, 9-slice ready)
+    draw_rr_sprite(64, 64, 12, fill=(255, 255, 255, 255)).save(os.path.join(MIST_DIR, "mask_rr12.png"))
+    draw_rr_sprite(64, 64, 10, fill=(255, 255, 255, 255)).save(os.path.join(MIST_DIR, "mask_rr10.png"))
+    draw_rr_sprite(64, 64, 12, fill=(12, 16, 24, 255), outline=(220, 234, 250, 22), outline_w=1).save(os.path.join(MIST_DIR, "thumb_bg.png"))
 
     # 2. Segmented Capsule Track & Smooth Active/Hover/Danger/Gold Pills (80x48 & 80x40)
     draw_rr_sprite(80, 48, 24, fill=(8, 11, 18, 128), outline=(220, 234, 250, 24), outline_w=1).save(os.path.join(MIST_DIR, "seg_track.png"))
@@ -171,8 +174,6 @@ def build_frosted_mist_sprites():
 
     make_toggle(True,  (146, 184, 218, 235), "toggle_on.png")
     make_toggle(False, (255, 255, 255, 30),  "toggle_off.png")
-    make_toggle(True,  (212, 188, 134, 230), "toggle_gold_on.png")
-    make_toggle(True,  (208, 134, 146, 230), "toggle_rose_on.png")
 
     # 7. Smooth Rounded-Cap Sliders & Circular Soft-Shadow Knob (slider/hairline_*.png)
     S = 2
@@ -207,7 +208,6 @@ def build_frosted_mist_sprites():
     for col, fname in [
         ((162, 198, 230, 255), "dot_accent.png"),
         ((224, 200, 144, 255), "dot_gold.png"),
-        ((214, 144, 156, 255), "dot_rose.png"),
         ((134, 218, 190, 255), "dot_mint.png"),
         ((108, 124, 144, 180), "dot_dim.png"),
     ]:
@@ -215,30 +215,29 @@ def build_frosted_mist_sprites():
         ImageDraw.Draw(im).ellipse([4, 4, 20, 20], fill=col)
         im.resize((12, 12), Image.Resampling.LANCZOS).save(os.path.join(MIST_DIR, fname))
 
-    # 8b. High-Contrast Soft Mint Pill & Luminous Outer Glow Halos for Flowchart
-    draw_rr_sprite(80, 40, 20, fill=(14, 42, 36, 232), outline=(146, 236, 206, 220), outline_w=1.5).save(os.path.join(MIST_DIR, "pill_mint.png"))
+    # 8b. Restrained Monochrome Frosted-Mist Flowchart Node Rims, Badges & Meta Box
+    draw_rr_sprite(64, 64, 10, fill=(15, 20, 30, 240), outline=(186, 204, 226, 28), outline_w=1).save(os.path.join(MIST_DIR, "fc_node_locked.png"))
+    draw_rr_sprite(64, 64, 10, fill=None, outline=(206, 224, 244, 48), outline_w=1).save(os.path.join(MIST_DIR, "fc_node_rim_idle.png"))
+    draw_rr_sprite(64, 64, 10, fill=None, outline=(172, 212, 244, 185), outline_w=1.5).save(os.path.join(MIST_DIR, "fc_node_rim_here.png"))
+    draw_rr_sprite(64, 64, 10, fill=None, outline=(164, 210, 248, 215), outline_w=1.5).save(os.path.join(MIST_DIR, "fc_node_rim_hover.png"))
+    draw_rr_sprite(64, 64, 10, fill=None, outline=(174, 220, 255, 248), outline_w=2).save(os.path.join(MIST_DIR, "fc_node_rim_sel.png"))
+    draw_rr_sprite(44, 22, 6, fill=(10, 14, 22, 216), outline=(198, 218, 240, 56), outline_w=1).save(os.path.join(MIST_DIR, "fc_badge_bg.png"))
+    draw_rr_sprite(64, 64, 12, fill=(10, 14, 22, 132), outline=(214, 228, 246, 26), outline_w=1).save(os.path.join(MIST_DIR, "fc_meta_box.png"))
 
-    def make_glow_halo(ring_col, glow_col, fname):
-        """Render a rich luminous outer-bloom halo frame (pad=14px) that stays unmistakably visible around thumbnails."""
-        S = 2
-        w, h, pad, rad = 96, 72, 14, 10
-        tw, th = (w + pad * 2) * S, (h + pad * 2) * S
-        im = Image.new("RGBA", (tw, th), (0, 0, 0, 0))
-        x0, y0, x1, y1 = pad * S, pad * S, (pad + w) * S - 1, (pad + h) * S - 1
-        # Wide soft bloom layer 1
-        g1 = Image.new("RGBA", (tw, th), (0, 0, 0, 0))
-        ImageDraw.Draw(g1).rounded_rectangle([x0 - 3 * S, y0 - 3 * S, x1 + 3 * S, y1 + 3 * S], radius=(rad + 3) * S, fill=glow_col)
-        im.alpha_composite(g1.filter(ImageFilter.GaussianBlur(radius=9 * S)))
-        # Tight bright inner bloom layer 2
-        g2 = Image.new("RGBA", (tw, th), (0, 0, 0, 0))
-        ImageDraw.Draw(g2).rounded_rectangle([x0 - S, y0 - S, x1 + S, y1 + S], radius=(rad + 1) * S, outline=ring_col, width=5 * S)
-        im.alpha_composite(g2.filter(ImageFilter.GaussianBlur(radius=3 * S)))
-        # Crisp bright edge outline
-        ImageDraw.Draw(im).rounded_rectangle([x0 - S, y0 - S, x1 + S, y1 + S], radius=(rad + 1) * S, outline=ring_col, width=3 * S)
-        im.resize((w + pad * 2, h + pad * 2), Image.Resampling.LANCZOS).save(os.path.join(MIST_DIR, fname))
+    def make_bottom_scrim(w, h, start_ratio, max_alpha, fname):
+        """Smooth vertical dark bottom scrim for crisp single-line captions over thumbnails & previews."""
+        arr = np.zeros((h, w, 4), dtype=np.uint8)
+        ny = np.linspace(0.0, 1.0, h, dtype=np.float32)[:, None]
+        t = np.clip((ny - start_ratio) / max(1e-4, 1.0 - start_ratio), 0.0, 1.0)
+        s = t * t * (3.0 - 2.0 * t)
+        arr[:, :, 0] = 8
+        arr[:, :, 1] = 12
+        arr[:, :, 2] = 20
+        arr[:, :, 3] = np.clip(s * max_alpha, 0, 255).astype(np.uint8)
+        Image.fromarray(arr, mode="RGBA").save(os.path.join(MIST_DIR, fname))
 
-    make_glow_halo((146, 242, 210, 255), (108, 228, 190, 145), "fc_here_halo.png")
-    make_glow_halo((166, 216, 255, 255), (124, 188, 244, 130), "fc_sel_halo.png")
+    make_bottom_scrim(16, 96, 0.36, 228.0, "fc_thumb_grad.png")
+    make_bottom_scrim(16, 288, 0.56, 222.0, "fc_preview_grad.png")
 
     # 9. Rounded Miniature 16:9 Aspect Ratio Schematic Illustrations (160x90)
     def make_schematic(kind, selected, fname):
@@ -262,55 +261,31 @@ def build_frosted_mist_sprites():
         make_schematic(k, False, f"sch_{k}.png")
         make_schematic(k, True,  f"sch_{k}_sel.png")
 
-    # 10. Softened Flowchart Glow Divider & Ribbon (halos built in 8b above!)
-    draw_rr_sprite(96, 72, 10, fill=(0, 0, 0, 0), outline=(218, 198, 146, 165), outline_w=1, pad=2).save(os.path.join(MIST_DIR, "fc_gold_frame.png"))
-
-    dw, dh = 1340, 7
-    dl = np.zeros((dh, dw, 4), dtype=np.float32)
-    dx = np.linspace(0.0, 1.0, dw, dtype=np.float32)
-    horiz = np.clip(dx / 0.04, 0.0, 1.0) * (1.0 - np.clip((dx - 0.55) / 0.45, 0.0, 1.0) ** 1.3)
-    vert_glow = np.array([0.10, 0.26, 0.52, 0.92, 0.52, 0.26, 0.10], dtype=np.float32)[:, None]
-    dl[:, :, 0] = 148.0
-    dl[:, :, 1] = 186.0
-    dl[:, :, 2] = 222.0
-    dl[:, :, 3] = np.clip(vert_glow * horiz[None, :] * 135.0, 0, 255)
-    dl[3, :, 0] = 178.0
-    dl[3, :, 1] = 210.0
-    dl[3, :, 2] = 238.0
-    dl[3, :, 3] = np.clip(horiz * 170.0, 0, 255)
-    Image.fromarray(dl.astype(np.uint8), mode="RGBA").save(os.path.join(GUI_DIR, "fc_day_line.png"))
-
-    rw, rh = 128, 30
-    rb = Image.new("RGBA", (rw, rh), (0, 0, 0, 0))
-    rd = ImageDraw.Draw(rb)
-    rd.polygon([(0, 0), (rw, 0), (rw, rh), (22, rh)], fill=(58, 84, 118, 232))
-    rd.line([(0, 0), (22, rh - 1)], fill=(176, 206, 236, 150), width=1)
-    rd.line([(22, rh - 1), (rw, rh - 1)], fill=(176, 206, 236, 130), width=1)
-    rb.save(os.path.join(GUI_DIR, "fc_ribbon.png"))
+    # Clean up retired legacy Flowchart sprites if present
+    for stale_path in (
+        os.path.join(GUI_DIR, "flowchart_bg.webp"),
+        os.path.join(GUI_DIR, "fc_ribbon.png"),
+        os.path.join(GUI_DIR, "fc_day_line.png"),
+        os.path.join(MIST_DIR, "fc_here_halo.png"),
+        os.path.join(MIST_DIR, "fc_sel_halo.png"),
+        os.path.join(MIST_DIR, "pill_mint.png"),
+    ):
+        if os.path.isfile(stale_path):
+            try:
+                os.remove(stale_path)
+            except OSError:
+                pass
 
     print("[OK] Built all 2x-supersampled Plan A Frosted Mist glass sprites, toggles & sliders")
 
 
 def build_silky_inner_backdrops():
     W, H = 1920, 1080
-    # 1. Pure Frosted Mist Inner Backdrop (gui/game_menu.webp) - ZERO muddy moon/kanji ghost blob!
+    # Pure Frosted Mist Inner Backdrop (gui/game_menu.webp) - shared across Gallery, Sound Test, Settings & Flowchart
     gm = make_silky_mesh(W, H, (16, 20, 28), (27, 34, 46), (0.78, 0.24), (22, 34, 52), 0.56, seed=11, grain=0.85)
     gm_out = os.path.join(GUI_DIR, "game_menu.webp")
     gm.save(gm_out, "WEBP", quality=94, method=4)
     print(f"[OK] Built pure silky Frosted Mist Backdrop: {gm_out} ({os.path.getsize(gm_out)//1024} KB)")
-
-    # 2. Softened Dark Slate-Mist Flowchart Backdrop (gui/flowchart_bg.webp)
-    fc = make_silky_mesh(W, H, (10, 13, 20), (20, 26, 38), (0.82, 0.30), (16, 26, 40), 0.58, seed=2021, grain=0.75).convert("RGBA")
-    fd = ImageDraw.Draw(fc)
-    rng = np.random.default_rng(777)
-    for _ in range(55):
-        sx = int(rng.integers(int(W * 0.45), W - 20))
-        sy = int(rng.integers(40, H - 40))
-        br = int(rng.integers(40, 110))
-        fd.ellipse([sx, sy, sx + 1, sy + 1], fill=(182, 210, 238, br))
-    fc_out = os.path.join(GUI_DIR, "flowchart_bg.webp")
-    fc.convert("RGB").save(fc_out, "WEBP", quality=93, method=4)
-    print(f"[OK] Built softened Frosted Mist Flowchart Backdrop: {fc_out} ({os.path.getsize(fc_out)//1024} KB)")
 
 
 def build_refined_music_disc_and_icons():
@@ -344,27 +319,8 @@ def build_refined_music_disc_and_icons():
     d.line([(96, 126), (96, 144)], fill=col, width=6)
     im.resize((44, 44), Image.Resampling.LANCZOS).save(os.path.join(icons_dir, "lock.png"))
 
-    S = 128
-    im = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    d.polygon([(64, 18), (112, 106), (16, 106)], outline=(222, 146, 158, 240), width=8)
-    d.line([(64, 48), (64, 78)], fill=(236, 166, 178, 255), width=8)
-    d.ellipse([59, 88, 69, 98], fill=(236, 166, 178, 255))
-    im.resize((28, 28), Image.Resampling.LANCZOS).save(os.path.join(icons_dir, "warn.png"))
-
-    im = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    c = S // 2
-    pts = [(c, 10), (c + 10, c - 10), (S - 10, c), (c + 10, c + 10),
-           (c, S - 10), (c - 10, c + 10), (10, c), (c - 10, c - 10)]
-    d.polygon(pts, fill=(228, 206, 148, 255))
-    im.resize((28, 28), Image.Resampling.LANCZOS).save(os.path.join(icons_dir, "star_gold.png"))
-
-    im = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    ImageDraw.Draw(im).ellipse([24, 24, 104, 104], fill=(162, 198, 230, 235))
-    im.resize((24, 24), Image.Resampling.LANCZOS).save(os.path.join(icons_dir, "heart.png"))
-
     # Crisp soft-mint checkmark icon used on seen choices (gui/icons/check.png)
+    S = 128
     im = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     d.line([(24, 68), (52, 96), (104, 34)], fill=(146, 207, 185, 255), width=14, joint="curve")
@@ -494,24 +450,41 @@ def build_heroine_portrait_assets(game_dir=None):
     os.makedirs(mist_dir, exist_ok=True)
 
     specs = [
-        # (key, norm_tachi, warm_tachi, w, h, zoom_boost, rgb)
-        ("arc",    "ark_t01a.webp",  "ark_t08.webp",  236, 288, 1.12, (222, 200, 148)),
-        ("ciel",   "cel_t01a.webp",  "cel_t03.webp",  236, 288, 1.12, (152, 194, 226)),
-        ("akiha",  "aki_t01a.webp",  "aki_t04a.webp", 176, 304, 1.08, (214, 152, 163)),
-        ("hisui",  "his_t01.webp",   "his_t02.webp",  176, 304, 1.08, (154, 201, 207)),
-        ("kohaku", "koha_t01a.webp", "koha_t03.webp", 176, 304, 1.08, (221, 182, 146)),
+        # (key, norm_tachi, warm_tachi, w, h, height_zoom, rgb)
+        ("arc",    "ark_t01a.webp",  "ark_t08.webp",  236, 288, 1.64, (222, 200, 148)),
+        ("ciel",   "cel_t01a.webp",  "cel_t03.webp",  236, 288, 1.64, (152, 194, 226)),
+        ("akiha",  "aki_t01a.webp",  "aki_t04a.webp", 176, 304, 1.34, (214, 152, 163)),
+        ("hisui",  "his_t01.webp",   "his_t02.webp",  176, 304, 1.34, (154, 201, 207)),
+        ("kohaku", "koha_t01a.webp", "koha_t03.webp", 176, 304, 1.34, (221, 182, 146)),
     ]
 
-    def make_portrait(src_fn, tw, th, zoom_boost, dst_path):
-        im = Image.open(os.path.join(tachi_dir, src_fn)).convert("RGBA")
-        bbox = im.getbbox()
-        if bbox:
-            im = im.crop(bbox)
-        scale = max(tw / float(im.width), th / float(im.height)) * zoom_boost
-        nw, nh = int(im.width * scale), int(im.height * scale)
-        im = im.resize((nw, nh), Image.Resampling.LANCZOS)
-        cx = (nw - tw) // 2
-        cropped = im.crop((cx, 0, cx + tw, th))
+    def make_portrait(src_fn, tw, th, height_zoom, dst_path):
+        src_path = os.path.join(tachi_dir, src_fn)
+        if not os.path.isfile(src_path):
+            return
+        im_orig = Image.open(src_path).convert("RGBA")
+        orig_h = float(max(1, im_orig.height))
+        bbox = im_orig.getbbox()
+        im = im_orig.crop(bbox) if bbox else im_orig
+
+        # Scale strictly by original character canvas height so narrow/wide poses
+        # (e.g. arc_norm vs arc_warm, arc vs ciel) share identical head-to-body proportions!
+        scale = (th / orig_h) * height_zoom
+        nw = max(1, int(round(im.width * scale)))
+        nh = max(1, int(round(im.height * scale)))
+        im_s = im.resize((nw, nh), Image.Resampling.LANCZOS)
+
+        # Center horizontally on the upper head/face region (top 28% of sprite) rather than
+        # full-body bbox so flared sleeves/arms never pull the face off-center.
+        a_arr = np.array(im_s.getchannel("A"))
+        head_band = a_arr[: max(1, int(nh * 0.28)), :]
+        _, hx = np.where(head_band > 40)
+        head_cx = float((int(hx.min()) + int(hx.max())) * 0.5) if len(hx) > 20 else (nw * 0.5)
+
+        top_pad = int(round(th * 0.06))
+        x_off = int(round(tw * 0.5 - head_cx))
+        cropped = Image.new("RGBA", (tw, th), (0, 0, 0, 0))
+        cropped.alpha_composite(im_s, dest=(x_off, top_pad))
 
         # Soft bottom alpha feathering + crisp rounded corner clip (radius 14)
         arr = np.array(cropped, dtype=np.float32)
@@ -545,6 +518,30 @@ def build_heroine_portrait_assets(game_dir=None):
     print(f"[OK] Built 10 feathered heroine portraits (normal + warm) in {p_dir}")
 
 
+def _exact_edt_banded(seed_mask, radius=14):
+    """Exact 2D Euclidean Distance Transform up to `radius` px in pure vectorized NumPy."""
+    INF = float((radius + 2) ** 2 * 2)
+    vy = np.where(seed_mask, 0.0, INF).astype(np.float32)
+    for dy in range(1, radius + 1):
+        d2 = float(dy * dy)
+        vy[dy:, :] = np.where(seed_mask[:-dy, :] & (d2 < vy[dy:, :]), d2, vy[dy:, :])
+        vy[:-dy, :] = np.where(seed_mask[dy:, :] & (d2 < vy[:-dy, :]), d2, vy[:-dy, :])
+    best = vy.copy()
+    for dx in range(1, radius + 1):
+        d2 = float(dx * dx)
+        best[:, dx:] = np.minimum(best[:, dx:], vy[:, :-dx] + d2)
+        best[:, :-dx] = np.minimum(best[:, :-dx], vy[:, dx:] + d2)
+    return np.sqrt(np.minimum(best, float((radius + 1) ** 2))).astype(np.float32)
+
+
+def _alpha_over_f32(dst_rgb, dst_a, src_rgb, src_a):
+    """Straight-alpha Porter-Duff Over composite in float32."""
+    inv = 1.0 - src_a
+    out_a = src_a + dst_a * inv
+    out_rgb = src_rgb * src_a[:, :, None] + dst_rgb * (dst_a * inv)[:, :, None]
+    return out_rgb / np.maximum(out_a, 1e-6)[:, :, None], out_a
+
+
 def _periodic_fft_noise(w, h, beta=3.2, min_freq=2.0, max_freq=52.0, seed=42):
     """Generate a mathematically X-periodic ultra-smooth 2D fBM field via 2D FFT (zero swirl artifacts)."""
     rng = np.random.default_rng(seed)
@@ -565,74 +562,84 @@ def _periodic_fft_noise(w, h, beta=3.2, min_freq=2.0, max_freq=52.0, seed=42):
 
 def _render_volumetric_cloud_strip(w, h, seed, palette, mode="cumulus",
                                    max_alpha=245, light_step=(13, -18),
-                                   optical_k=1.35):
+                                   optical_k=1.35, res_scale=0.667):
     """
     Synthesize a horizontally seamless (C-infinity periodic in X) anime-grade
     volumetric cumulus or wispy cloud strip using overlapping multi-scale soft
-    cloud billows + smooth high-beta fBM cotton erosion + Beer-Lambert raymarched
-    moonlight transmittance (zero marble swirls, zero seams!).
+    cloud billows + smooth 3-octave high-beta fBM cotton erosion + Beer-Lambert
+    raymarched moonlight transmittance (zero marble swirls, zero seams!).
     """
     rng = np.random.default_rng(seed)
-    # Build cloud density at half resolution (960 x h/2) for buttery-fast speed & silky softness, then upsample!
-    sw, sh = w // 2, h // 2
+    sw = max(128, int(round(w * res_scale)))
+    sh = max(64, int(round(h * res_scale)))
+    sc = sw / 960.0
     yy, xx = np.mgrid[0:sh, 0:sw].astype(np.float32)
     dens = np.zeros((sh, sw), dtype=np.float32)
 
     if mode == "cumulus":
         # 1. Clustered billowing cumulus towers along a dramatic wavy horizon silhouette (periodic in sw!)
-        n_towers = 15
-        tower_xs = np.linspace(0, sw, n_towers, endpoint=False) + rng.uniform(-24, 24, size=n_towers)
-        # Create tall billowing cloud peaks and graceful valleys so the full moon shines boldly above!
-        wave = np.sin(np.linspace(0, 4.0 * np.pi, n_towers, endpoint=False) + 0.6)
-        tower_ys = sh * (0.46 + 0.16 * wave + rng.uniform(-0.06, 0.06, size=n_towers))
+        n_towers = 17
+        tower_xs = np.linspace(0, sw, n_towers, endpoint=False) + rng.uniform(-24 * sc, 24 * sc, size=n_towers)
+        wave = np.sin(np.linspace(0, 4.0 * np.pi, n_towers, endpoint=False) + 0.55)
+        tower_ys = sh * (0.48 + 0.17 * wave + rng.uniform(-0.06, 0.06, size=n_towers))
         puffs = []
         for tx, ty in zip(tower_xs, tower_ys):
-            # Main wide body puff
-            puffs.append((tx % sw, ty + rng.uniform(24, 58), rng.uniform(90, 145), rng.uniform(58, 96), rng.uniform(0.55, 0.85)))
-            # Crown cauliflower puffs
+            puffs.append((tx % sw, ty + rng.uniform(24, 56) * sc, rng.uniform(92, 146) * sc, rng.uniform(58, 94) * sc, rng.uniform(0.55, 0.85)))
+            for _ in range(rng.integers(7, 11)):
+                px = (tx + rng.normal(0, 56 * sc)) % sw
+                py = ty + rng.normal(-11 * sc, 29 * sc)
+                rx = rng.uniform(34, 76) * sc
+                ry = rx * rng.uniform(0.64, 0.88)
+                puffs.append((px, py, rx, ry, rng.uniform(0.40, 0.76)))
             for _ in range(rng.integers(6, 10)):
-                px = (tx + rng.normal(0, 56)) % sw
-                py = ty + rng.normal(-12, 30)
-                rx = rng.uniform(34, 78)
-                ry = rx * rng.uniform(0.66, 0.90)
-                puffs.append((px, py, rx, ry, rng.uniform(0.42, 0.78)))
-            # Delicate cotton rim tufts
-            for _ in range(rng.integers(5, 9)):
-                px = (tx + rng.normal(0, 74)) % sw
-                py = ty + rng.normal(-24, 34)
-                rx = rng.uniform(18, 40)
-                ry = rx * rng.uniform(0.65, 0.90)
-                puffs.append((px, py, rx, ry, rng.uniform(0.28, 0.56)))
-        # Secondary sculpted lower billows (keeps bottom richly dimensional instead of flat purple!)
-        for bx in np.linspace(0, sw, 18, endpoint=False):
-            puffs.append(((bx + rng.uniform(-20, 20)) % sw, sh * rng.uniform(0.84, 1.06), rng.uniform(86, 140), rng.uniform(48, 78), rng.uniform(0.55, 0.82)))
+                px = (tx + rng.normal(0, 74 * sc)) % sw
+                py = ty + rng.normal(-22 * sc, 32 * sc)
+                rx = rng.uniform(16, 38) * sc
+                ry = rx * rng.uniform(0.64, 0.88)
+                puffs.append((px, py, rx, ry, rng.uniform(0.24, 0.52)))
+        for bx in np.linspace(0, sw, 20, endpoint=False):
+            puffs.append(((bx + rng.uniform(-20, 20) * sc) % sw, sh * rng.uniform(0.84, 1.07), rng.uniform(86, 140) * sc, rng.uniform(48, 78) * sc, rng.uniform(0.55, 0.82)))
 
     elif mode == "high":
-        # Sparse, delicate floating cotton cumulus tufts in the upper sky (like Tsukihime R!)
+        # Sleek horizontal gossamer cirrus ribbons drifting quietly across the upper sky
         puffs = []
-        n_clusters = 8
-        c_xs = np.linspace(0, sw, n_clusters, endpoint=False) + rng.uniform(-35, 35, size=n_clusters)
+        n_clusters = 6
+        c_xs = np.linspace(0, sw, n_clusters, endpoint=False) + rng.uniform(-42 * sc, 42 * sc, size=n_clusters)
         for cx in c_xs:
-            cy = sh * rng.uniform(0.18, 0.66)
-            for _ in range(rng.integers(5, 10)):
-                px = (cx + rng.normal(0, 54)) % sw
-                py = cy + rng.normal(0, 22)
-                rx = rng.uniform(28, 72)
-                ry = rx * rng.uniform(0.42, 0.68)
-                puffs.append((px, py, rx, ry, rng.uniform(0.32, 0.62)))
+            cy = sh * rng.uniform(0.20, 0.64)
+            for _ in range(rng.integers(5, 8)):
+                px = (cx + rng.normal(0, 88 * sc)) % sw
+                py = cy + rng.normal(0, 11 * sc)
+                rx = rng.uniform(62, 138) * sc
+                ry = rx * rng.uniform(0.14, 0.26)
+                puffs.append((px, py, rx, ry, rng.uniform(0.18, 0.36)))
+
+    elif mode == "default_mist":
+        # Dreamy moonlit nocturnal horizon veil echoing original title1.jpg's distant clouds
+        puffs = []
+        n_banks = 12
+        b_xs = np.linspace(0, sw, n_banks, endpoint=False) + rng.uniform(-34 * sc, 34 * sc, size=n_banks)
+        for bx in b_xs:
+            by = sh * rng.uniform(0.56, 0.92)
+            for _ in range(rng.integers(5, 9)):
+                px = (bx + rng.normal(0, 76 * sc)) % sw
+                py = by + rng.normal(0, 24 * sc)
+                rx = rng.uniform(68, 148) * sc
+                ry = rx * rng.uniform(0.30, 0.50)
+                puffs.append((px, py, rx, ry, rng.uniform(0.24, 0.46)))
 
     else:  # "near" - silky translucent mist banks gliding gently across the bottom
         puffs = []
-        n_banks = 12
-        b_xs = np.linspace(0, sw, n_banks, endpoint=False) + rng.uniform(-30, 30, size=n_banks)
+        n_banks = 13
+        b_xs = np.linspace(0, sw, n_banks, endpoint=False) + rng.uniform(-30 * sc, 30 * sc, size=n_banks)
         for bx in b_xs:
-            by = sh * rng.uniform(0.46, 0.90)
-            for _ in range(rng.integers(4, 8)):
-                px = (bx + rng.normal(0, 68)) % sw
-                py = by + rng.normal(0, 26)
-                rx = rng.uniform(55, 125)
-                ry = rx * rng.uniform(0.38, 0.60)
-                puffs.append((px, py, rx, ry, rng.uniform(0.28, 0.52)))
+            by = sh * rng.uniform(0.48, 0.92)
+            for _ in range(rng.integers(5, 9)):
+                px = (bx + rng.normal(0, 68 * sc)) % sw
+                py = by + rng.normal(0, 26 * sc)
+                rx = rng.uniform(56, 126) * sc
+                ry = rx * rng.uniform(0.36, 0.56)
+                puffs.append((px, py, rx, ry, rng.uniform(0.26, 0.50)))
 
     # Accumulate soft metaball puffs with exact toroidal X distance!
     for px, py, rx, ry, wt in puffs:
@@ -640,44 +647,56 @@ def _render_volumetric_cloud_strip(w, h, seed, palette, mode="cumulus",
         dx = np.minimum(dx, sw - dx)
         dy = yy - py
         r2 = (dx / rx) ** 2 + (dy / ry) ** 2
-        # Compact smooth falloff (C2 continuous, zero hard edges)
         g = np.clip(1.0 - r2 * 0.52, 0.0, 1.0)
         dens += (g * g * g) * wt
 
-    # Organic cottony edge modulation using smooth un-warped high-beta periodic fBM
-    fbm_lo = _periodic_fft_noise(sw, sh, beta=3.2, min_freq=2.0, max_freq=28.0, seed=seed + 11)
-    fbm_hi = _periodic_fft_noise(sw, sh, beta=2.7, min_freq=8.0, max_freq=64.0, seed=seed + 29)
-    cotton = fbm_lo * 0.24 + fbm_hi * 0.10
+    # Smooth 3-octave high-beta periodic fBM (velvety painterly wisps without noisy sponge grain!)
+    fbm_lo = _periodic_fft_noise(sw, sh, beta=3.3, min_freq=2.0, max_freq=24.0, seed=seed + 11)
+    fbm_mid = _periodic_fft_noise(sw, sh, beta=2.8, min_freq=8.0, max_freq=56.0, seed=seed + 29)
+    fbm_hi = _periodic_fft_noise(sw, sh, beta=2.6, min_freq=24.0, max_freq=98.0, seed=seed + 53)
+    cotton = fbm_lo * 0.24 + fbm_mid * 0.11 + fbm_hi * 0.032
 
+    ny = np.linspace(0.0, 1.0, sh, dtype=np.float32)[:, None]
     if mode == "cumulus":
-        raw = dens + cotton * (0.28 + 0.42 * np.clip(dens, 0.0, 1.0)) - 0.34
-        alpha_f = np.clip(raw / 0.58, 0.0, 1.0)
-        # Soft top boundary fade so strip top never clips
-        ny = np.linspace(0.0, 1.0, sh, dtype=np.float32)[:, None]
-        top_env = np.clip(ny / 0.16, 0.0, 1.0)
+        raw = dens + cotton * (0.28 + 0.44 * np.clip(dens, 0.0, 1.0)) - 0.35
+        alpha_f = np.clip(raw / 0.54, 0.0, 1.0)
+        top_env = np.clip(ny / 0.18, 0.0, 1.0)
         alpha_f *= top_env * top_env * (3.0 - 2.0 * top_env)
     elif mode == "high":
-        raw = dens + cotton * 0.24 - 0.36
-        alpha_f = np.clip(raw / 0.55, 0.0, 1.0)
-        ny = np.linspace(0.0, 1.0, sh, dtype=np.float32)[:, None]
-        env = np.clip(ny / 0.14, 0.0, 1.0) * np.clip((1.0 - ny) / 0.28, 0.0, 1.0)
+        raw = dens + cotton * 0.26 - 0.38
+        alpha_f = np.clip(raw / 0.58, 0.0, 1.0)
+        env = np.clip(ny / 0.18, 0.0, 1.0) * np.clip((1.0 - ny) / 0.32, 0.0, 1.0)
         alpha_f *= env * env * (3.0 - 2.0 * env)
+    elif mode == "default_mist":
+        raw = dens + cotton * 0.28 - 0.28
+        alpha_f = np.clip(raw / 0.68, 0.0, 1.0)
+        top_env = np.clip(ny / 0.48, 0.0, 1.0)
+        alpha_f *= top_env * top_env * (3.0 - 2.0 * top_env)
     else:
-        raw = dens + cotton * 0.26 - 0.30
-        alpha_f = np.clip(raw / 0.62, 0.0, 1.0)
-        ny = np.linspace(0.0, 1.0, sh, dtype=np.float32)[:, None]
-        top_env = np.clip(ny / 0.30, 0.0, 1.0)
+        raw = dens + cotton * 0.27 - 0.32
+        alpha_f = np.clip(raw / 0.60, 0.0, 1.0)
+        top_env = np.clip(ny / 0.32, 0.0, 1.0)
         alpha_f *= top_env * top_env * (3.0 - 2.0 * top_env)
 
-    # Smooth volumetric density for Beer-Lambert raymarching toward the Moon
-    vol_d = np.clip(alpha_f * (0.65 + 0.55 * np.clip(dens, 0.0, 1.6)), 0.0, 1.8)
-    # 18 fine Beer-Lambert optical depth steps (zero step-echo artifacts!)
+    # Gentle periodic smoothing on alpha_f for silky anime painterly silhouettes
+    pad_a = 6
+    af_pad = np.concatenate([alpha_f[:, -pad_a:], alpha_f, alpha_f[:, :pad_a]], axis=1)
+    af_sm = np.array(
+        Image.fromarray(np.clip(af_pad * 255.0, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(radius=1.1)),
+        dtype=np.float32,
+    ) / 255.0
+    alpha_f = af_sm[:, pad_a:-pad_a]
+
+    # Smooth asymptotic volumetric density for Beer-Lambert raymarching toward the Moon (no flat plateau clamp!)
+    vol_d = 1.85 * np.tanh((alpha_f * (0.65 + 0.56 * np.clip(dens, 0.0, 2.2))) / 1.85)
     ldx, ldy = light_step
     opt_depth = np.zeros_like(vol_d)
-    for step_i in range(1, 19):
-        swt = 0.14 * (0.90 ** (step_i - 1))
-        ox = int(round(ldx * step_i * 0.28))
-        oy = int(round(ldy * step_i * 0.28))
+    n_steps = 15 if mode == "default_mist" else 20
+    step_scale = 0.28 * sc
+    for step_i in range(1, n_steps + 1):
+        swt = 0.135 * (0.90 ** (step_i - 1))
+        ox = int(round(ldx * step_i * step_scale))
+        oy = int(round(ldy * step_i * step_scale))
         shifted_x = np.roll(vol_d, -ox, axis=1)
         shifted = np.zeros_like(vol_d)
         if oy < 0:
@@ -693,158 +712,578 @@ def _render_volumetric_cloud_strip(w, h, seed, palette, mode="cumulus",
         opt_depth += shifted * swt
 
     # Periodic horizontal smooth blur on optical depth for buttery painterly scattering
-    pad_b = 12
+    pad_b = 16
     od_pad = np.concatenate([opt_depth[:, -pad_b:], opt_depth, opt_depth[:, :pad_b]], axis=1)
     od_max = max(float(od_pad.max()), 1e-4)
     od_sm = np.array(
-        Image.fromarray(np.clip((od_pad / od_max) * 255.0, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(radius=3.5)),
+        Image.fromarray(np.clip((od_pad / od_max) * 255.0, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(radius=4.2)),
         dtype=np.float32,
     ) * (od_max / 255.0)
     opt_depth = od_sm[:, pad_b:-pad_b]
 
-    # Beer-Lambert transmittance + internal puffy multiple-scattering variation
+    # Beer-Lambert transmittance + backlit silver-lining + C-infinity smooth sigmoid billow sculpting
+    # (tanh prevents hard-clipped flat lilac/dark camouflage plateaus inside thick cumulus volumes!)
     trans = np.exp(-opt_depth * optical_k)
-    ny_l = np.linspace(0.0, 1.0, sh, dtype=np.float32)[:, None]
-    edge_glow = np.clip(1.0 - vol_d * 0.72, 0.0, 1.0) * np.clip(1.0 - ny_l * 0.75, 0.0, 1.0) * 0.28
-    # Internal volumetric billow highlights inside mid/lower cloud sea
-    inner_sculpt = np.clip(fbm_lo * 0.55 + 0.5, 0.0, 1.0) * (0.20 + 0.18 * (1.0 - trans)) * np.clip(dens * 0.65, 0.0, 1.0)
-    lit = np.clip(trans * 0.86 + edge_glow + inner_sculpt, 0.0, 1.0)
-    lit = np.clip(lit ** 0.84, 0.0, 1.0)
+    silver_rim = (
+        np.clip(1.0 - vol_d * 0.62, 0.0, 1.0)
+        * np.clip(trans * 1.15, 0.0, 1.0)
+        * np.clip(1.0 - ny * 0.72, 0.0, 1.0)
+        * 0.36
+    )
+    sculpt_sig = 0.5 + 0.5 * np.tanh(fbm_lo * 0.62 + fbm_mid * 0.28 + fbm_hi * 0.10)
+    inner_sculpt = (
+        sculpt_sig
+        * (0.17 + 0.18 * (1.0 - trans))
+        * (1.0 - np.exp(-np.maximum(dens, 0.0) * 1.15))
+    )
+    lit = np.clip(trans * 0.84 + silver_rim + inner_sculpt, 0.0, 1.0)
+    lit = np.clip(lit ** 0.86, 0.0, 1.0)
 
-    # 4-stop painterly color ramp (deep indigo shadow -> royal violet -> luminous orchid -> pearl sunlit white)
     c0, c1, c2, c3 = [np.array(c, dtype=np.float32) for c in palette]
     rgb = np.zeros((sh, sw, 3), dtype=np.float32)
     s1 = np.clip(lit / 0.36, 0.0, 1.0)
+    s1 = s1 * s1 * (3.0 - 2.0 * s1)
     s2 = np.clip((lit - 0.36) / 0.36, 0.0, 1.0)
+    s2 = s2 * s2 * (3.0 - 2.0 * s2)
     s3 = np.clip((lit - 0.72) / 0.28, 0.0, 1.0)
+    s3 = s3 * s3 * (3.0 - 2.0 * s3)
     for ch in range(3):
         v = c0[ch] * (1.0 - s1) + c1[ch] * s1
         v = v * (1.0 - s2) + c2[ch] * s2
         v = v * (1.0 - s3) + c3[ch] * s3
         rgb[:, :, ch] = v
 
-    rgba_half = np.zeros((sh, sw, 4), dtype=np.uint8)
-    rgba_half[:, :, :3] = np.clip(rgb, 0, 255).astype(np.uint8)
-    rgba_half[:, :, 3] = np.clip((alpha_f ** 0.92) * max_alpha, 0, 255).astype(np.uint8)
-    im_half = Image.fromarray(rgba_half, mode="RGBA")
-    # Upsample smoothly to full 1920px width (zero pixelation, dreamy painterly cloud edges!)
-    im_full = im_half.resize((w, h), Image.Resampling.BICUBIC)
-    return im_full
+    # Subtle periodic airbrush polish on RGB for dreamy anime cumulus softness (preserves seam periodicity!)
+    pad_c = 8
+    rgb_u8 = np.clip(rgb, 0, 255).astype(np.uint8)
+    rgb_pad = np.concatenate([rgb_u8[:, -pad_c:, :], rgb_u8, rgb_u8[:, :pad_c, :]], axis=1)
+    blur_r = 1.6 if mode == "default_mist" else 1.25
+    rgb_sm = np.array(
+        Image.fromarray(rgb_pad, mode="RGB").filter(ImageFilter.GaussianBlur(radius=blur_r)),
+        dtype=np.uint8,
+    )[:, pad_c:-pad_c, :]
+
+    rgba_s = np.zeros((sh, sw, 4), dtype=np.uint8)
+    rgba_s[:, :, :3] = rgb_sm
+    rgba_s[:, :, 3] = np.clip((alpha_f ** 0.90) * max_alpha, 0, 255).astype(np.uint8)
+    return Image.fromarray(rgba_s, mode="RGBA").resize((w, h), Image.Resampling.LANCZOS)
+
+
+def _draw_multiscale_starfield(base_rgba, seed, count, mcx, mcy, mr_excl, x_min=40, y_max_ratio=0.70, left_soften_x=0):
+    """Draw realistic 3-tier multi-magnitude starry sky (pinpoints + medium stars + faint diffraction stars)."""
+    W, H = base_rgba.size
+    rng = np.random.default_rng(seed)
+    star_layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    sd = ImageDraw.Draw(star_layer)
+    for _ in range(count):
+        sx_i = int(rng.integers(x_min, W - 30))
+        sy_i = int(rng.integers(18, int(H * y_max_ratio)))
+        if ((sx_i - mcx) ** 2 + (sy_i - mcy) ** 2) < mr_excl ** 2:
+            continue
+        left_att = 0.52 if (left_soften_x and sx_i < left_soften_x) else 1.0
+        tier = rng.random()
+        tint = (212, 232, 255) if rng.random() < 0.68 else (240, 230, 255)
+        if tier < 0.70:
+            br = int(rng.integers(48, 125) * left_att)
+            sd.point((sx_i, sy_i), fill=(*tint, br))
+        elif tier < 0.93:
+            br = int(rng.integers(110, 195) * left_att)
+            sd.ellipse([sx_i, sy_i, sx_i + 1, sy_i + 1], fill=(*tint, br))
+        else:
+            br = int(rng.integers(165, 240) * left_att)
+            sd.ellipse([sx_i - 1, sy_i - 1, sx_i + 1, sy_i + 1], fill=(*tint, br))
+            sd.line([(sx_i - 4, sy_i), (sx_i + 4, sy_i)], fill=(*tint, br // 3), width=1)
+            sd.line([(sx_i, sy_i - 4), (sx_i, sy_i + 4)], fill=(*tint, br // 3), width=1)
+    return Image.alpha_composite(base_rgba, star_layer)
+
+
+def _detect_moon_circle(s_lum):
+    """
+    Adaptive full-moon circle detector resilient across normal, darkened, low-contrast,
+    heavily recompressed JPEG, and HD title1.jpg editions.
+    """
+    sh, sw = s_lum.shape
+    sky_strip = s_lum[:max(4, int(sh * 0.06)), :]
+    sky_l = float(np.percentile(sky_strip, 50))
+    core_patch = s_lum[int(sh * 0.22):int(sh * 0.48), int(sw * 0.22):int(sw * 0.78)]
+    moon_l = float(np.percentile(core_patch, 92)) if core_patch.size else 235.0
+    dyn = moon_l - sky_l
+    if dyn < 42.0:
+        return sw * 0.4992, sh * 0.5115, sw * 0.3211, sky_l, moon_l
+
+    bright_th = sky_l + 0.64 * dyn
+    sy_n, sx_n = np.mgrid[0:sh, 0:sw].astype(np.float32)
+    upper_bright = (s_lum > bright_th) & (sy_n < sh * 0.52) & (sx_n > sw * 0.14) & (sx_n < sw * 0.86)
+    ys_b, xs_b = np.where(upper_bright)
+    if len(xs_b) > max(80, int(sw * sh * 0.002)):
+        src_cx_n = float(xs_b.min() + xs_b.max()) * 0.5
+        src_r_n = float(xs_b.max() - xs_b.min()) * 0.5
+        # Guard against degenerate radius on extreme synthetic inputs
+        if sw * 0.18 <= src_r_n <= sw * 0.46:
+            src_cy_n = float(ys_b.min()) + src_r_n
+            return src_cx_n, src_cy_n, src_r_n, sky_l, moon_l
+    return sw * 0.4992, sh * 0.5115, sw * 0.3211, sky_l, moon_l
+
+
+def _extract_kanji_sdf_from_title(src_rgb, src_cx_n, src_cy_n, src_r_n, target_kh=574):
+    """
+    Extract 100% intact (preserving both rising top ears of `月`), image-adaptive,
+    subpixel-continuous 3x-supersampled Euclidean SDF of the authentic `月姫` calligraphy
+    from title1.jpg. Resilient across normal, dark (0.65x), low-contrast, JPEG-recompressed,
+    640x480 / 800x600 / HD editions, with automatic fallback.
+    """
+    sw, sh = src_rgb.size
+    scale_ref = sw / 640.0
+    s_arr = np.array(src_rgb, dtype=np.float32)
+    s_lum = 0.299 * s_arr[:, :, 0] + 0.587 * s_arr[:, :, 1] + 0.114 * s_arr[:, :, 2]
+
+    sky_l = float(np.percentile(s_lum[:max(4, int(sh * 0.06)), :], 50))
+    core_patch = s_lum[int(sh * 0.22):int(sh * 0.48), int(sw * 0.22):int(sw * 0.78)]
+    moon_l = float(np.percentile(core_patch, 92)) if core_patch.size else 235.0
+    dyn = max(1.0, moon_l - sky_l)
+
+    S = 3
+    if dyn < 32.0:
+        return np.full((target_kh * S, 240 * S // 2), 30.0, dtype=np.float32), S
+
+    # Generous central column starting above the top moon rim so row 0 is guaranteed night sky
+    x0 = max(0, int(round(src_cx_n - src_r_n * 0.30)))
+    x1 = min(sw, int(round(src_cx_n + src_r_n * 0.30)))
+    y0 = max(0, int(round(src_cy_n - src_r_n * 1.08)))
+    y1 = min(sh, int(round(sh * 0.680)))
+    crop_lum = s_lum[y0:y1, x0:x1]
+    ch, cw = crop_lum.shape
+    if ch < 20 or cw < 10:
+        return np.full((target_kh * S, 240 * S // 2), 30.0, dtype=np.float32), S
+
+    cy_g, cx_g = np.mgrid[y0:y1, x0:x1].astype(np.float32)
+    cdist_n = np.sqrt((cx_g - src_cx_n) ** 2 + (cy_g - src_cy_n) ** 2)
+
+    # Auto-detect clean bright moon gap separating bottom of `姫` from English subtitle below
+    gap_y_cut = y1
+    gap_bright_th = sky_l + 0.68 * dyn
+    col_in = np.abs(np.arange(x0, x1) - src_cx_n) <= src_r_n * 0.24
+    for r_abs in range(int(round(sh * 0.63)), min(y1, int(round(sh * 0.685)))):
+        r_rel = r_abs - y0
+        if 0 <= r_rel < ch and np.any(col_in) and float(crop_lum[r_rel, col_in].min()) > gap_bright_th:
+            gap_y_cut = r_abs
+            break
+
+    # Adaptive topological sky removal: flood-fill dark outer sky & antialiased sky-moon transition rim
+    # strictly outside cdist_n >= 0.996 * r so the full curved sky rim is cleanly excluded while both
+    # rising top ears of `月` (at cdist_n ~ 0.993..0.995 * r) stay 100% intact across all editions!
+    sky_th = sky_l + 0.56 * dyn
+    dark_sky = (crop_lum < sky_th) & (cdist_n >= src_r_n * 0.996)
+    is_sky = np.zeros_like(dark_sky, dtype=bool)
+    stack = []
+    for c in range(cw):
+        if dark_sky[0, c]:
+            is_sky[0, c] = True
+            stack.append((0, c))
+    side_max_r = min(ch, max(14, int(round(ch * 0.30))))
+    for r in range(side_max_r):
+        for c in (0, cw - 1):
+            if dark_sky[r, c] and not is_sky[r, c]:
+                is_sky[r, c] = True
+                stack.append((r, c))
+    while stack:
+        cr, cc = stack.pop()
+        for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            nr, nc = cr + dr, cc + dc
+            if 0 <= nr < ch and 0 <= nc < cw and dark_sky[nr, nc] and not is_sky[nr, nc]:
+                is_sky[nr, nc] = True
+                stack.append((nr, nc))
+
+    # Exclude outer dark sky + anything outside the lunar circumference (never enters ears inside 0.996*r!)
+    sky_pad = is_sky | (cdist_n >= src_r_n * 0.9985)
+
+    k3 = max(3, int(round(3 * scale_ref)) | 1)
+    k15 = max(5, int(round(15 * scale_ref)) | 1)
+
+    # Local moon background luminance estimation so strokes have uniform calligraphic weight
+    moon_fill_val = float(np.clip(moon_l, 80.0, 255.0))
+    moon_lum_u8 = np.clip(np.where(~sky_pad, crop_lum, moon_fill_val), 0, 255).astype(np.uint8)
+    bg_est = np.array(
+        Image.fromarray(moon_lum_u8, mode="L")
+        .filter(ImageFilter.MaxFilter(k15))
+        .filter(ImageFilter.GaussianBlur(radius=3.2 * scale_ref)),
+        dtype=np.float32,
+    )
+    bg_floor = sky_l + 0.64 * dyn
+    bg_est = np.maximum(bg_est, bg_floor)
+
+    # Estimate actual calligraphic ink floor from the darkest pixels in the kanji core
+    valid_zone = (~sky_pad) & (np.abs(cx_g - src_cx_n) <= src_r_n * 0.25) & (cy_g <= gap_y_cut)
+    core_vals = crop_lum[valid_zone & (cdist_n < src_r_n * 0.85)]
+    ink_floor = float(np.percentile(core_vals, 3)) if core_vals.size > 40 else (sky_l + 0.04 * dyn)
+    ink_floor = min(ink_floor, sky_l + 0.25 * dyn)
+
+    ink_f = np.where(
+        valid_zone,
+        np.clip((bg_est - crop_lum) / np.maximum(bg_est - ink_floor, 38.0), 0.0, 1.0),
+        0.0,
+    ).astype(np.float32)
+
+    # Filter out isolated tiny JPEG specks AND any detached outer-rim slivers (must reach inside 0.94*r)
+    min_comp = max(14, int(round(22 * scale_ref * scale_ref)))
+    bin_nat = ink_f > 0.38
+    visited = np.zeros_like(bin_nat, dtype=bool)
+    keep = np.zeros_like(bin_nat, dtype=bool)
+    for r in range(ch):
+        for c in range(cw):
+            if bin_nat[r, c] and not visited[r, c]:
+                st = [(r, c)]
+                comp = []
+                visited[r, c] = True
+                touches_interior = False
+                while st:
+                    cr, cc = st.pop()
+                    comp.append((cr, cc))
+                    if cdist_n[cr, cc] < src_r_n * 0.94:
+                        touches_interior = True
+                    for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                        nr, nc = cr + dr, cc + dc
+                        if 0 <= nr < ch and 0 <= nc < cw and bin_nat[nr, nc] and not visited[nr, nc]:
+                            visited[nr, nc] = True
+                            st.append((nr, nc))
+                if len(comp) >= min_comp and touches_interior:
+                    for cr, cc in comp:
+                        keep[cr, cc] = True
+
+    keep_soft = np.array(
+        Image.fromarray((keep.astype(np.uint8) * 255), mode="L").filter(ImageFilter.MaxFilter(k3)),
+        dtype=np.float32,
+    ) > 127.0
+    ink_clean = np.where(keep_soft, ink_f, 0.0).astype(np.float32)
+
+    ky_i, kx_i = np.where(ink_clean > 0.38)
+    if len(kx_i) < max(40, min_comp * 2):
+        # Fallback if an unusual custom/modded title1 image bridged sky into moon
+        fb_zone = (cdist_n < src_r_n * 0.96) & (np.abs(cx_g - src_cx_n) <= src_r_n * 0.25) & (cy_g <= gap_y_cut)
+        ink_clean = np.where(
+            fb_zone,
+            np.clip((bg_floor - crop_lum) / max(38.0, bg_floor - ink_floor), 0.0, 1.0),
+            0.0,
+        ).astype(np.float32)
+        ky_i, kx_i = np.where(ink_clean > 0.38)
+    if len(kx_i) < 10:
+        return np.full((target_kh * S, 240 * S // 2), 30.0, dtype=np.float32), S
+
+    pad = max(6, int(round(8 * scale_ref)))
+    by0, by1 = max(0, int(ky_i.min()) - pad), min(ch, int(ky_i.max()) + pad + 1)
+    bx0, bx1 = max(0, int(kx_i.min()) - pad), min(cw, int(kx_i.max()) + pad + 1)
+    tight_h_nat = float(ky_i.max() - ky_i.min() + 1)
+
+    scale_to_target = target_kh / max(1.0, tight_h_nat)
+    ss_w = max(60, int(round((bx1 - bx0) * scale_to_target * S)))
+    ss_h = max(120, int(round((by1 - by0) * scale_to_target * S)))
+
+    # 3x-supersampled LANCZOS upscaling + tight edge-preserving smoothing
+    # (smooths 640x480 curve staircase WITHOUT rounding off sharp 90-deg corners, ear tips, or needle tails!)
+    ink_ss = np.array(
+        Image.fromarray(ink_clean[by0:by1, bx0:bx1], mode="F").resize((ss_w, ss_h), Image.Resampling.LANCZOS),
+        dtype=np.float32,
+    )
+    ink_ss = np.clip(ink_ss, 0.0, 1.0)
+    ink_ss_sm = np.array(
+        Image.fromarray(np.clip(ink_ss * 255.0, 0, 255).astype(np.uint8), mode="L")
+        .filter(ImageFilter.GaussianBlur(radius=0.92)),
+        dtype=np.float32,
+    ) / 255.0
+
+    # Exact Euclidean distance field + subpixel zero-contour refinement (eliminates binary staircase!)
+    iso = 0.495
+    inside = ink_ss_sm >= iso
+    # Remove tiny detached subpixel noise islands (e.g., 1px JPEG rim specks near top ears of `月`)
+    min_ss_comp = 45 * S * S
+    ih_s, iw_s = inside.shape
+    vis_i = np.zeros_like(inside, dtype=bool)
+    clean_inside = np.zeros_like(inside, dtype=bool)
+    ys_in, xs_in = np.where(inside)
+    for r0, c0 in zip(ys_in.tolist(), xs_in.tolist()):
+        if vis_i[r0, c0]:
+            continue
+        stk = [(r0, c0)]
+        vis_i[r0, c0] = True
+        comp = []
+        while stk:
+            cr, cc = stk.pop()
+            comp.append((cr, cc))
+            if cr > 0 and inside[cr - 1, cc] and not vis_i[cr - 1, cc]:
+                vis_i[cr - 1, cc] = True
+                stk.append((cr - 1, cc))
+            if cr + 1 < ih_s and inside[cr + 1, cc] and not vis_i[cr + 1, cc]:
+                vis_i[cr + 1, cc] = True
+                stk.append((cr + 1, cc))
+            if cc > 0 and inside[cr, cc - 1] and not vis_i[cr, cc - 1]:
+                vis_i[cr, cc - 1] = True
+                stk.append((cr, cc - 1))
+            if cc + 1 < iw_s and inside[cr, cc + 1] and not vis_i[cr, cc + 1]:
+                vis_i[cr, cc + 1] = True
+                stk.append((cr, cc + 1))
+        if len(comp) >= min_ss_comp:
+            for cr, cc in comp:
+                clean_inside[cr, cc] = True
+    inside = clean_inside if np.any(clean_inside) else inside
+    d_out = _exact_edt_banded(inside, radius=24)
+    d_in = _exact_edt_banded(~inside, radius=14)
+    sdf_bin = np.where(inside, -(d_in - 0.5), (d_out - 0.5)).astype(np.float32)
+
+    gy, gx = np.gradient(ink_ss_sm)
+    gmag = np.sqrt(gx * gx + gy * gy).astype(np.float32)
+    sdf_sub = np.clip((iso - ink_ss_sm) / np.maximum(gmag, 0.14), -2.0, 2.0)
+    # Only apply subpixel gradient refinement where `inside` actually exists nearby (never revive culled specks!)
+    near_w = np.clip(1.0 - np.abs(sdf_bin) / 2.2, 0.0, 1.0)
+    near_w = near_w * near_w * (3.0 - 2.0 * near_w)
+    sdf_ss = (sdf_bin * (1.0 - near_w) + sdf_sub * near_w).astype(np.float32)
+    return sdf_ss, S
 
 
 def build_user_derived_title_art(title1_img, out_gui_dir=None):
     """
     BYOA User-Derived Title Art Synthesizer (runs locally from user's own title1.jpg!).
-    Generates from original 640x480 title1.jpg (or existing main_menu.webp):
-      1. gui/main_menu.webp           - Option B Asymmetric serene midnight-blue full moon + authentic deep-ink `月姫`
-      2. gui/title_eclipse_moon.png   - Standalone radiant pearl full moon + ice-cyan halo (960x960 at 850,16)
-      3. gui/title_eclipse_kanji.png  - Crisp white-filled, deep-indigo-outlined `月姫` calligraphy (360x670 at 1150,160)
+    Generates from original 640x480 title1.jpg:
+      1. gui/main_menu.webp           - Serene midnight-blue moon + dreamy horizon mist + 3x-SS subpixel SDF sumi-ink `月姫`
+      2. gui/title_eclipse_moon.png   - Spotless cratered full moon + seamless radiant pearl-aqua halo (960x960 at 850,16)
+      3. gui/title_eclipse_kanji.png  - Pure alabaster `月姫` with crisp deep-navy contour & cobalt-cyan back-glow (360x670 at 1150,160)
     """
     g_dir = out_gui_dir or GUI_DIR
     os.makedirs(g_dir, exist_ok=True)
     W, H = 1920, 1080
     MCX, MCY, MR = 1330.5, 495.5, 346.0
 
-    # Normalize source: accept PIL.Image of 640x480 original title1.jpg
     src = title1_img.convert("RGB")
     sw, sh = src.size
-    # Original title1.jpg (640x480) has centered moon (cx≈320, cy≈240, r≈206) and deep-ink `月姫` above y=322
-    # Upscale source cleanly to high-res working plate (2560x1920 = 4x)
+    s_arr = np.array(src, dtype=np.float32)
+    s_lum = 0.299 * s_arr[:, :, 0] + 0.587 * s_arr[:, :, 1] + 0.114 * s_arr[:, :, 2]
+
+    # Adaptive full-moon detection resilient across dark/low-contrast/HD title1.jpg variants
+    src_cx_n, src_cy_n, src_r_n, sky_l_n, moon_l_n = _detect_moon_circle(s_lum)
+
+    # 1. Extract intact-ear, crisp-corner subpixel-continuous 3x-SS Euclidean SDF `月姫` calligraphy
+    sdf_ss, S = _extract_kanji_sdf_from_title(src, src_cx_n, src_cy_n, src_r_n, target_kh=574)
+
+    # 1a. Render Default Sumi-Indigo `月姫` sprite (crisp 3x-SS subpixel AA, deep sumi-sapphire ink & whisper lunar wrap)
+    sh_s, sw_s = sdf_ss.shape
+    p_ss = 20 * S
+    Hs_d, Ws_d = sh_s + p_ss * 2, sw_s + p_ss * 2
+    sdf_d = np.full((Hs_d, Ws_d), 30.0, dtype=np.float32)
+    sdf_d[p_ss:p_ss + sh_s, p_ss:p_ss + sw_s] = sdf_ss
+    fill_d = np.clip(0.5 - sdf_d / (0.55 * S), 0.0, 1.0)
+    ny_d = np.linspace(0.0, 1.0, Hs_d, dtype=np.float32)[:, None]
+    core_d = np.clip(-sdf_d / (3.4 * S), 0.0, 1.0)
+    # Subtle calligraphic top-left lunar edge sheen on lustrous obsidian-sapphire sumi ink
+    dgy, dgx = np.gradient(sdf_d)
+    dnorm = np.sqrt(dgx * dgx + dgy * dgy) + 1e-5
+    ink_rim_band = np.clip(1.0 + sdf_d / (2.0 * S), 0.0, 1.0) * fill_d
+    ink_sheen = np.clip((-dgx * 0.55 - dgy * 0.83) / dnorm, 0.0, 1.0) * ink_rim_band
+    ink_r = 5.0 + 5.0 * ny_d + 4.0 * (1.0 - core_d) + 15.0 * ink_sheen
+    ink_g = 10.0 + 10.0 * ny_d + 8.0 * (1.0 - core_d) + 24.0 * ink_sheen
+    ink_b = 26.0 + 22.0 * ny_d + 18.0 * (1.0 - core_d) + 42.0 * ink_sheen
+    fill_d_u8 = Image.fromarray(np.clip(fill_d * 255.0, 0, 255).astype(np.uint8), mode="L")
+    wrap_a = np.array(fill_d_u8.filter(ImageFilter.GaussianBlur(radius=1.8 * S)), dtype=np.float32) / 255.0 * 0.16
+    inv_d = 1.0 - fill_d
+    out_ad = fill_d + wrap_a * inv_d
+    safe_d = np.maximum(out_ad, 1e-6)
+    def_rgba = np.zeros((Hs_d, Ws_d, 4), dtype=np.uint8)
+    def_rgba[:, :, 0] = np.clip((ink_r * fill_d + 206.0 * wrap_a * inv_d) / safe_d, 0, 255).astype(np.uint8)
+    def_rgba[:, :, 1] = np.clip((ink_g * fill_d + 226.0 * wrap_a * inv_d) / safe_d, 0, 255).astype(np.uint8)
+    def_rgba[:, :, 2] = np.clip((ink_b * fill_d + 252.0 * wrap_a * inv_d) / safe_d, 0, 255).astype(np.uint8)
+    def_rgba[:, :, 3] = np.clip(out_ad * 255.0, 0, 255).astype(np.uint8)
+    def_logo_im = Image.fromarray(def_rgba, mode="RGBA").resize((Ws_d // S, Hs_d // S), Image.Resampling.LANCZOS)
+
+    # 1b. Render Eclipse Iconic Luminous Alabaster `月姫` sprite (exact 360x670 at xpos 1150, ypos 160)
+    #     Pure radiant snow-white calligraphy cleanly framed by a crisp uniform deep sapphire-navy
+    #     contour (~2.25 target px, 3x-SS antialiased) + symmetric cobalt-indigo luminous halo
+    #     (zero muddy grey drop shadow — pops with razor clarity across both white moon & lavender clouds!).
+    kw_out, kh_out = 360, 670
+    Ws_e, Hs_e = kw_out * S, kh_out * S
+    sdf_e = np.full((Hs_e, Ws_e), 30.0, dtype=np.float32)
+    ox_e = (Ws_e - sw_s) // 2
+    oy_e = (Hs_e - sh_s) // 2 + int(round(3 * S))
+    sy0_e, sy1_e = max(0, oy_e), min(Hs_e, oy_e + sh_s)
+    sx0_e, sx1_e = max(0, ox_e), min(Ws_e, ox_e + sw_s)
+    sdf_e[sy0_e:sy1_e, sx0_e:sx1_e] = sdf_ss[sy0_e - oy_e:sy1_e - oy_e, sx0_e - ox_e:sx1_e - ox_e]
+
+    fill_e = np.clip(0.5 - sdf_e / (0.55 * S), 0.0, 1.0)
+    # Crisp, uniform deep navy-indigo stroke contour (~2.25 target px via exact Euclidean SDF!)
+    rim_w = 2.25 * S
+    rim_a = np.clip((rim_w - sdf_e) / (0.65 * S), 0.0, 1.0) * 0.97
+
+    rim_u8 = Image.fromarray(np.clip(rim_a * 255.0, 0, 255).astype(np.uint8), mode="L")
+    # Symmetric cobalt-indigo outer glow hugging the dark outline + wide ethereal cyan-amethyst atmosphere
+    glow_inner = np.array(rim_u8.filter(ImageFilter.GaussianBlur(radius=4.4 * S)), dtype=np.float32) / 255.0
+    aura_wide = np.array(rim_u8.filter(ImageFilter.GaussianBlur(radius=14.5 * S)), dtype=np.float32) / 255.0
+
+    # Pure luminous snow-pearl interior with ultra-subtle top-to-bottom cool luster (never muddy!)
+    ny_e = np.linspace(0.0, 1.0, Hs_e, dtype=np.float32)[:, None]
+    f_r = np.clip(255.0 - 6.0 * ny_e, 0.0, 255.0)
+    f_g = np.clip(255.0 - 3.0 * ny_e, 0.0, 255.0)
+    f_b = np.full_like(f_r, 255.0)
+
+    aura_rgb = np.zeros((Hs_e, Ws_e, 3), dtype=np.float32)
+    aura_rgb[:, :, 0] = 74.0 + 52.0 * ny_e
+    aura_rgb[:, :, 1] = 152.0 - 48.0 * ny_e
+    aura_rgb[:, :, 2] = 255.0
+
+    c_out, a_out = aura_rgb, np.clip(aura_wide * 0.36, 0.0, 1.0)
+    c_out, a_out = _alpha_over_f32(
+        c_out, a_out,
+        np.broadcast_to(np.array([16.0, 32.0, 114.0], dtype=np.float32), (Hs_e, Ws_e, 3)),
+        np.clip(glow_inner * 0.44, 0.0, 1.0),
+    )
+    c_out, a_out = _alpha_over_f32(
+        c_out, a_out,
+        np.broadcast_to(np.array([11.0, 21.0, 74.0], dtype=np.float32), (Hs_e, Ws_e, 3)),
+        rim_a,
+    )
+    c_out, a_out = _alpha_over_f32(c_out, a_out, np.stack([f_r, f_g, f_b], axis=2), fill_e)
+
+    k_rgba = np.zeros((Hs_e, Ws_e, 4), dtype=np.uint8)
+    k_rgba[:, :, :3] = np.clip(c_out, 0, 255).astype(np.uint8)
+    k_rgba[:, :, 3] = np.clip(a_out * 255.0, 0, 255).astype(np.uint8)
+    Image.fromarray(k_rgba, mode="RGBA").resize((kw_out, kh_out), Image.Resampling.LANCZOS).save(
+        os.path.join(g_dir, "title_eclipse_kanji.png")
+    )
+
+    # 2. Spotless Moon Surface Healing (ZERO vertical cliff at 12:30, ZERO mirrored 154-deg twin blotch, ZERO radial spokes!):
+    #    (a) Seed strictly on actual kanji ink strictly inside r < 0.968*R (never catches dark sky rim!),
+    #        dilate tightly around the strokes, and run local-first harmonic diffusion so the authentic
+    #        lunar mare at 12:30 flows continuously across the healed strokes without any luminance cliff.
+    #    (b) Heal lower subtitle/button zone using a 96-deg rotation (maps clean textured eastern lunar
+    #        highlands instead of mirroring the dark 11 o'clock crater upside-down at 6 o'clock!).
+    #    (c) Azimuthally-smoothed soft outer-rim completion across r > 0.90*R so dark-sky falloff never
+    #        bleeds in AND radial spokes can never form!
     up_w, up_h = 2560, 1920
     up = src.resize((up_w, up_h), Image.Resampling.LANCZOS)
     up_arr = np.array(up, dtype=np.float32)
-    up_lum = 0.299 * up_arr[:, :, 0] + 0.587 * up_arr[:, :, 1] + 0.114 * up_arr[:, :, 2]
-
-    # Detect exact moon center & radius strictly inside upper-central sky (avoids lower-left/right clouds!)
+    src_cx = src_cx_n * (up_w / float(sw))
+    src_cy = src_cy_n * (up_h / float(sh))
+    src_r = src_r_n * (up_w / float(sw))
     uy, ux = np.mgrid[0:up_h, 0:up_w].astype(np.float32)
-    upper_bright = (up_lum > 180) & (uy < up_h * 0.52) & (ux > up_w * 0.14) & (ux < up_w * 0.86)
-    ys_b, xs_b = np.where(upper_bright)
-    if len(xs_b) > 1000:
-        src_cx = float(xs_b.min() + xs_b.max()) / 2.0
-        src_r = float(xs_b.max() - xs_b.min()) / 2.0
-        src_cy = float(ys_b.min()) + src_r
-    else:
-        src_cx, src_cy, src_r = up_w * 0.4992, up_h * 0.5115, up_w * 0.3211
+    dx_m = ux - src_cx
+    dy_m = uy - src_cy
+    udist = np.sqrt(dx_m * dx_m + dy_m * dy_m)
 
-    udist = np.sqrt((ux - src_cx) ** 2 + (uy - src_cy) ** 2)
-
-    # 1. Extract crisp `月姫` deep-ink calligraphy strictly INSIDE the central moon column
-    k_zone = (
-        (np.abs(ux - src_cx) <= src_r * 0.25)
-        & (uy >= src_cy - src_r * 0.945)
-        & (uy <= up_h * 0.672)
-        & (udist < src_r * 0.955)
-    )
-    k_raw = np.where(k_zone, np.clip((155.0 - up_lum) / 110.0, 0.0, 1.0), 0.0).astype(np.float32)
-    ky_idx, kx_idx = np.where(k_raw > 0.35)
-    if len(kx_idx) > 200:
-        k_crop_raw = k_raw[ky_idx.min():ky_idx.max() + 1, kx_idx.min():kx_idx.max() + 1]
-    else:
-        k_crop_raw = np.zeros((100, 50), dtype=np.float32)
-
-    # Fit calligraphy smoothly inside target 1920x1080 moon (height ~556px centered on MCX, MCY)
-    target_kh = 556
-    target_kw = max(20, int(round(target_kh * (k_crop_raw.shape[1] / max(1.0, float(k_crop_raw.shape[0]))))))
-    k_im_s = Image.fromarray(np.clip(k_crop_raw * 255.0, 0, 255).astype(np.uint8), mode="L").resize(
-        (target_kw, target_kh), Image.Resampling.LANCZOS
-    )
-    kanji_full = np.zeros((H, W), dtype=np.float32)
-    kx_left = int(round(MCX - target_kw / 2.0))
-    ky_top = int(round(MCY - target_kh / 2.0 + 4))
-    kanji_full[ky_top:ky_top + target_kh, kx_left:kx_left + target_kw] = np.clip(
-        (np.array(k_im_s, dtype=np.float32) / 255.0 - 0.06) / 0.88, 0.0, 1.0
-    )
-
-    # 2. FIRST heal ALL kanji strokes out of the upper moon disc with wide normalized convolution,
-    #    THEN mirror the 100%-clean upper lunar mare down over the bottom epigraph/button area!
-    healed_up = up_arr.copy()
-    k_heal_seed = (
-        (np.abs(ux - src_cx) <= src_r * 0.27)
-        & (uy <= up_h * 0.68)
-        & (udist < src_r * 0.99)
-        & (up_lum < 185.0)
-    )
+    up_lum = 0.299 * up_arr[:, :, 0] + 0.587 * up_arr[:, :, 1] + 0.114 * up_arr[:, :, 2]
     d_w, d_h = up_w // 4, up_h // 4
-    k_heal_mask = np.array(
-        Image.fromarray((k_heal_seed.astype(np.uint8) * 255)).resize((d_w, d_h), Image.Resampling.BILINEAR)
-        .filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(radius=3.5))
-        .resize((up_w, up_h), Image.Resampling.BICUBIC),
-        dtype=np.float32,
-    ) / 255.0
-    k_heal_mask = np.clip(k_heal_mask * 1.45, 0.0, 1.0)
+    healed_up = up_arr.copy()
 
-    valid_w2 = ((k_heal_mask < 0.08) & (uy < up_h * 0.66) & (udist < src_r * 0.975)).astype(np.float32)
-    vw_sm = np.array(
-        Image.fromarray((valid_w2 * 255.0).astype(np.uint8)).resize((d_w, d_h), Image.Resampling.BILINEAR)
-        .filter(ImageFilter.GaussianBlur(radius=28)),
+    def _f32_blur(arr2d, r, passes=3):
+        out = arr2d.astype(np.float32, copy=True)
+        k = 2 * r + 1
+        for _ in range(passes):
+            p = np.pad(out, ((0, 0), (r, r)), mode="edge")
+            cs = np.cumsum(np.pad(p, ((0, 0), (1, 0))), axis=1)
+            out = (cs[:, k:] - cs[:, :-k]) / float(k)
+            p = np.pad(out, ((r, r), (0, 0)), mode="edge")
+            cs = np.cumsum(np.pad(p, ((1, 0), (0, 0))), axis=0)
+            out = (cs[k:, :] - cs[:-k, :]) / float(k)
+        return out
+
+    # (a) Stroke-conforming convex-span kanji healing mask strictly inside the bright disc (r < 0.968*R!)
+    #     Bridging each row's leftmost-to-rightmost kanji ink prevents trapped interior islands between
+    #     the two vertical legs of `月` from forming vertical ghost pills!
+    ax_rel = np.abs(dx_m) / max(1.0, src_r)
+    ink_th_heal = sky_l_n + 0.56 * max(40.0, moon_l_n - sky_l_n)
+    k_ink_seed = (ax_rel <= 0.24) & (uy <= up_h * 0.668) & (udist < src_r * 0.968) & (up_lum < ink_th_heal)
+    k_seed_ds_arr = np.array(
+        Image.fromarray((k_ink_seed.astype(np.uint8) * 255)).resize((d_w, d_h), Image.Resampling.BILINEAR),
+        dtype=np.uint8,
+    ) > 40
+    k_hull_ds = k_seed_ds_arr.copy()
+    for _r in range(d_h):
+        _cols = np.where(k_seed_ds_arr[_r])[0]
+        if _cols.size >= 2:
+            k_hull_ds[_r, int(_cols[0]) : int(_cols[-1]) + 1] = True
+    k_seed_ds = Image.fromarray((k_hull_ds.astype(np.uint8) * 255), mode="L")
+    k_med_ds = k_seed_ds.filter(ImageFilter.MaxFilter(11)).filter(ImageFilter.GaussianBlur(radius=8.5))
+    k_tight_ds = k_seed_ds.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(radius=3.0))
+    k_heal_mask = np.maximum(
+        np.array(k_med_ds.resize((up_w, up_h), Image.Resampling.BICUBIC), dtype=np.float32) / 255.0 * 1.35,
+        np.array(k_tight_ds.resize((up_w, up_h), Image.Resampling.BICUBIC), dtype=np.float32) / 255.0 * 1.95,
+    )
+    k_heal_mask = np.clip(k_heal_mask, 0.0, 1.0)
+    k_heal_mask = k_heal_mask * k_heal_mask * (3.0 - 2.0 * k_heal_mask)
+
+    # Local-first 3-scale harmonic diffusion strictly from spotless unmasked lunar pixels (r < 0.945*R)
+    valid_w2 = ((k_heal_mask < 0.05) & (uy < up_h * 0.605) & (udist < src_r * 0.945)).astype(np.float32)
+    vw_ds = valid_w2.reshape(d_h, 4, d_w, 4).mean(axis=(1, 3))
+    vw_near = _f32_blur(vw_ds, r=14)
+    vw_mid = _f32_blur(vw_ds, r=32)
+    vw_far = _f32_blur(vw_ds, r=56)
+    fallback_moon = np.array([237.0, 236.0, 247.0], dtype=np.float32)
+    near_mix = np.clip((vw_near - 0.04) / 0.24, 0.0, 1.0)
+    near_mix = near_mix * near_mix * (3.0 - 2.0 * near_mix)
+    mid_mix = np.clip((vw_mid - 0.04) / 0.26, 0.0, 1.0)
+    mid_mix = mid_mix * mid_mix * (3.0 - 2.0 * mid_mix)
+    far_conf = np.clip(vw_far / 0.006, 0.0, 1.0)
+
+    # Organic lunar mare detail synthesis woven gently inside healed mask
+    heal_tex_ds = (
+        _periodic_fft_noise(d_w, d_h, beta=3.1, min_freq=3.0, max_freq=18.0, seed=4411) * 3.4
+        + _periodic_fft_noise(d_w, d_h, beta=2.7, min_freq=12.0, max_freq=48.0, seed=4417) * 2.0
+    ).astype(np.float32)
+    heal_tex_full = np.array(
+        Image.fromarray(heal_tex_ds, mode="F").resize((up_w, up_h), Image.Resampling.BICUBIC),
         dtype=np.float32,
-    ) / 255.0
-    fallback_moon = np.array([236.0, 232.0, 246.0], dtype=np.float32)
-    conf = np.clip(vw_sm / 0.15, 0.0, 1.0)
+    )
+    tex_scale = (1.0, 0.92, 0.72)
+
     for ch in range(3):
-        ch_sm = np.array(
-            Image.fromarray(np.clip(up_arr[:, :, ch] * valid_w2, 0, 255).astype(np.uint8))
-            .resize((d_w, d_h), Image.Resampling.BILINEAR).filter(ImageFilter.GaussianBlur(radius=28)),
-            dtype=np.float32,
-        )
-        est = np.clip(ch_sm / np.maximum(vw_sm, 0.05), 0.0, 255.0)
-        est = est * conf + fallback_moon[ch] * (1.0 - conf)
+        ch_ds = (up_arr[:, :, ch] * valid_w2).reshape(d_h, 4, d_w, 4).mean(axis=(1, 3))
+        est_near = np.clip(_f32_blur(ch_ds, r=14) / np.maximum(vw_near, 1e-6), 0.0, 255.0)
+        est_mid = np.clip(_f32_blur(ch_ds, r=32) / np.maximum(vw_mid, 1e-6), 0.0, 255.0)
+        est_far = np.clip(_f32_blur(ch_ds, r=56) / np.maximum(vw_far, 1e-6), 0.0, 255.0)
+        est_far = est_far * far_conf + fallback_moon[ch] * (1.0 - far_conf)
+        est = est_mid * mid_mix + est_far * (1.0 - mid_mix)
+        est = est_near * near_mix + est * (1.0 - near_mix)
         fill_full = np.array(
-            Image.fromarray(np.clip(est, 0, 255).astype(np.uint8)).resize((up_w, up_h), Image.Resampling.BICUBIC),
+            Image.fromarray(est, mode="F").resize((up_w, up_h), Image.Resampling.BICUBIC),
             dtype=np.float32,
-        )
-        healed_up[:, :, ch] = healed_up[:, :, ch] * (1.0 - k_heal_mask) + fill_full * k_heal_mask
+        ) + heal_tex_full * tex_scale[ch]
+        healed_up[:, :, ch] = healed_up[:, :, ch] * (1.0 - k_heal_mask) + np.clip(fill_full, 0.0, 255.0) * k_heal_mask
 
-    # Now mirror the 100%-kanji-free upper lunar mare into the lower text region (y > 0.655*up_h)
-    mirror_y = np.clip((2.0 * src_cy - uy).astype(np.int32), 0, up_h - 1)
-    bot_mask = (uy > up_h * 0.645) & (udist < src_r * 1.03)
-    bot_blend = np.clip((uy - up_h * 0.645) / (up_h * 0.04), 0.0, 1.0)
+    # (b) Heal lower subtitle/button zone strictly from the spotless UPPER hemisphere (vertical mirror +
+    #     slight eastward shift clamped inside r <= 0.87*R so ZERO subtitle text, ZERO lower clouds, and
+    #     ZERO upside-down twin of the 11 o'clock dark mare blob can ever appear!)
+    sdx = -dx_m * 0.78 + src_r * 0.16
+    sdy = -np.abs(dy_m) * 0.88 - src_r * 0.04
+    srad = np.sqrt(sdx * sdx + sdy * sdy)
+    scl = np.where(srad > src_r * 0.87, (src_r * 0.87) / np.maximum(srad, 1e-4), 1.0)
+    rot_x = np.clip(np.rint(src_cx + sdx * scl).astype(np.int32), 0, up_w - 1)
+    rot_y = np.clip(np.rint(src_cy + sdy * scl).astype(np.int32), 0, up_h - 1)
+    bot_mask = (uy > up_h * 0.578) & (udist < src_r * 1.04)
+    bt = np.clip((uy - up_h * 0.578) / (up_h * 0.084), 0.0, 1.0)
+    bot_blend = bt * bt * (3.0 - 2.0 * bt)
     healed_copy = healed_up.copy()
     for ch in range(3):
-        mirrored = healed_copy[mirror_y, np.arange(up_w)[None, :], ch]
-        healed_up[:, :, ch] = np.where(bot_mask, healed_up[:, :, ch] * (1.0 - bot_blend) + mirrored * bot_blend, healed_up[:, :, ch])
+        rotated = healed_copy[rot_y, rot_x, ch]
+        healed_up[:, :, ch] = np.where(bot_mask, healed_up[:, :, ch] * (1.0 - bot_blend) + rotated * bot_blend, healed_up[:, :, ch])
 
-    # Crop moon square from healed_up and resize to exact target diameter (2*MR)
+    # (c) Smooth azimuthally-averaged outer-rim completion across r > 0.895*R (zero dark-sky bleed, zero radial spokes!)
+    n_ang = 360
+    ang_grid = np.linspace(-np.pi, np.pi, n_ang, endpoint=False, dtype=np.float32)
+    r_samp = src_r * 0.895
+    sx_ring = np.clip(np.rint(src_cx + np.cos(ang_grid) * r_samp).astype(np.int32), 0, up_w - 1)
+    sy_ring = np.clip(np.rint(src_cy + np.sin(ang_grid) * r_samp).astype(np.int32), 0, up_h - 1)
+    ring_cols = np.zeros((n_ang, 3), dtype=np.float32)
+    for ch in range(3):
+        raw_ring = healed_up[sy_ring, sx_ring, ch].astype(np.float32)
+        # Smooth periodically around the circumference (kernel ~ 21 deg) so no sharp angular cliff can stretch into spokes!
+        pad_r = 24
+        rr = np.concatenate([raw_ring[-pad_r:], raw_ring, raw_ring[:pad_r]])
+        k_w = np.exp(-0.5 * (np.arange(-18, 19, dtype=np.float32) / 7.5) ** 2)
+        k_w /= k_w.sum()
+        sm_r = np.convolve(rr, k_w, mode="same")[pad_r:-pad_r]
+        ring_cols[:, ch] = sm_r
+    ang_idx = np.clip(((np.arctan2(dy_m, dx_m) + np.pi) / (2.0 * np.pi) * n_ang).astype(np.int32) % n_ang, 0, n_ang - 1)
+    rim_blend = np.clip((udist - src_r * 0.895) / (src_r * 0.068), 0.0, 1.0)
+    rim_blend = rim_blend * rim_blend * (3.0 - 2.0 * rim_blend)
+    for ch in range(3):
+        rim_est = ring_cols[ang_idx, ch]
+        healed_up[:, :, ch] = healed_up[:, :, ch] * (1.0 - rim_blend) + rim_est * rim_blend
+
     box_r = int(round(src_r * 1.04))
     cx_i, cy_i = int(round(src_cx)), int(round(src_cy))
     pad_m = np.zeros((box_r * 2, box_r * 2, 3), dtype=np.float32)
@@ -859,87 +1298,102 @@ def build_user_derived_title_art(title1_img, out_gui_dir=None):
         dtype=np.float32,
     )
 
-    # Paste clean moon into full 1920x1080 buffer centered on (MCX, MCY)
     moon_canvas = np.full((H, W, 3), 235.0, dtype=np.float32)
     mx_l = int(round(MCX - target_box / 2.0))
     my_t = int(round(MCY - target_box / 2.0))
     moon_canvas[my_t:my_t + target_box, mx_l:mx_l + target_box] = moon_sq
 
-    # --- 3. Synthesize Default Serene Midnight-Blue Title Screen (gui/main_menu.webp) ---
+    # --- 3. Synthesize Refined Default Serene Midnight-Blue Title Screen (gui/main_menu.webp) ---
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
     nx, ny = xx / float(W), yy / float(H)
     mdist = np.sqrt((xx - MCX) ** 2 + (yy - MCY) ** 2)
 
     serene = np.zeros((H, W, 3), dtype=np.float32)
-    s_tl = np.array([4.0, 7.0, 15.0], dtype=np.float32)
-    s_tr = np.array([20.0, 42.0, 96.0], dtype=np.float32)
-    s_bl = np.array([7.0, 11.0, 24.0], dtype=np.float32)
-    s_br = np.array([26.0, 50.0, 108.0], dtype=np.float32)
+    s_tl = np.array([4.0, 7.0, 18.0], dtype=np.float32)
+    s_tr = np.array([13.0, 28.0, 72.0], dtype=np.float32)
+    s_bl = np.array([7.0, 11.0, 26.0], dtype=np.float32)
+    s_br = np.array([22.0, 42.0, 96.0], dtype=np.float32)
+    sx_g = nx ** 0.90
     for ch in range(3):
-        t_row = s_tl[ch] * (1.0 - nx) + s_tr[ch] * nx
-        b_row = s_bl[ch] * (1.0 - nx) + s_br[ch] * nx
+        t_row = s_tl[ch] * (1.0 - sx_g) + s_tr[ch] * sx_g
+        b_row = s_bl[ch] * (1.0 - sx_g) + s_br[ch] * sx_g
         serene[:, :, ch] = t_row * (1.0 - ny) + b_row * ny
 
-    # Soft cool lunar halo & subtle lower mist
-    cool_glow = np.exp(-((mdist / 520.0) ** 1.9))
-    serene[:, :, 0] += 18.0 * cool_glow
-    serene[:, :, 1] += 36.0 * cool_glow
-    serene[:, :, 2] += 78.0 * cool_glow
-    disc_a = np.clip((MR + 2.5 - mdist) / 8.0, 0.0, 1.0)
-    disc_a = disc_a * disc_a * (3.0 - 2.0 * disc_a)
-    for ch in range(3):
-        serene[:, :, ch] = serene[:, :, ch] * (1.0 - disc_a) + moon_canvas[:, :, ch] * disc_a
+    # Silky silver-white -> tranquil moonlit periwinkle -> deep midnight sapphire scatter (distinct from Eclipse cyan!)
+    d_out_def = np.maximum(0.0, mdist - MR)
+    wide_glow = np.exp(-((mdist / 700.0) ** 1.75))
+    mid_glow = np.exp(-((d_out_def / 170.0) ** 1.52))
+    near_glow = np.exp(-((d_out_def / 42.0) ** 1.52))
+    limb_kiss = np.exp(-((d_out_def / 11.0) ** 1.55))
+    serene[:, :, 0] += 14.0 * wide_glow + 24.0 * mid_glow + 54.0 * near_glow + 84.0 * limb_kiss
+    serene[:, :, 1] += 25.0 * wide_glow + 38.0 * mid_glow + 68.0 * near_glow + 92.0 * limb_kiss
+    serene[:, :, 2] += 52.0 * wide_glow + 64.0 * mid_glow + 96.0 * near_glow + 112.0 * limb_kiss
 
-    # Composite crisp deep-ink `月姫` calligraphy onto default serene moon
-    ink_col = np.array([10.0, 18.0, 34.0], dtype=np.float32)
+    # Crisp cool silver-pearl lunar mare tonal grading + natural spherical sheen + seamless luminous edge
+    def_lum = 0.299 * moon_canvas[:, :, 0] + 0.587 * moon_canvas[:, :, 1] + 0.114 * moon_canvas[:, :, 2]
+    def_inner = mdist < MR * 0.94
+    dp_hi = float(np.percentile(def_lum[def_inner], 96)) if np.any(def_inner) else 248.0
+    dp_lo = float(np.percentile(def_lum[def_inner], 4)) if np.any(def_inner) else 198.0
+    dm_t = np.clip((def_lum - dp_lo) / max(28.0, dp_hi - dp_lo), 0.0, 1.0)
+    dm_t = 0.22 + 0.78 * (dm_t ** 0.94)
+    def_micro = _periodic_fft_noise(W // 2, H // 2, beta=2.7, min_freq=10.0, max_freq=68.0, seed=2049)
+    def_micro_full = np.array(
+        Image.fromarray(def_micro, mode="F").resize((W, H), Image.Resampling.BICUBIC),
+        dtype=np.float32,
+    )
+    dm_t = np.clip(dm_t + def_micro_full * 0.020, 0.0, 1.0)
+    dc_mare = np.array([186.0, 194.0, 220.0], dtype=np.float32)
+    dc_high = np.array([244.0, 247.0, 255.0], dtype=np.float32)
+    m_def = np.zeros((H, W, 3), dtype=np.float32)
     for ch in range(3):
-        serene[:, :, ch] = serene[:, :, ch] * (1.0 - kanji_full) + ink_col[ch] * kanji_full
+        graded_d = dc_mare[ch] * (1.0 - dm_t) + dc_high[ch] * dm_t
+        m_def[:, :, ch] = graded_d * 0.80 + moon_canvas[:, :, ch] * 0.20
+
+    disc_a = np.clip((MR + 2.5 - mdist) / 7.5, 0.0, 1.0)
+    disc_a = disc_a * disc_a * (3.0 - 2.0 * disc_a)
+    d_in_def = np.maximum(0.0, MR - mdist)
+    def_rim_bloom = np.exp(-((d_in_def / 18.0) ** 1.65)) * 0.36
+    m_def[:, :, 0] = np.clip(m_def[:, :, 0] + (252.0 - m_def[:, :, 0]) * def_rim_bloom, 0, 255)
+    m_def[:, :, 1] = np.clip(m_def[:, :, 1] + (254.0 - m_def[:, :, 1]) * def_rim_bloom, 0, 255)
+    m_def[:, :, 2] = np.clip(m_def[:, :, 2] + (255.0 - m_def[:, :, 2]) * def_rim_bloom, 0, 255)
+    for ch in range(3):
+        serene[:, :, ch] = serene[:, :, ch] * (1.0 - disc_a) + m_def[:, :, ch] * disc_a
 
     rng = np.random.default_rng(2000)
-    serene += rng.normal(0.0, 0.7, size=(H, W, 3)).astype(np.float32)
+    serene += rng.normal(0.0, 0.55, size=(H, W, 3)).astype(np.float32)
     ser_im = Image.fromarray(np.clip(serene, 0, 255).astype(np.uint8), mode="RGB").convert("RGBA")
-    sd = ImageDraw.Draw(ser_im)
-    for _ in range(75):
-        sx_i = int(rng.integers(240, W - 40))
-        sy_i = int(rng.integers(24, int(H * 0.65)))
-        if ((sx_i - MCX) ** 2 + (sy_i - MCY) ** 2) < (MR + 45) ** 2:
-            continue
-        br = int(rng.integers(60, 165))
-        sd.ellipse([sx_i, sy_i, sx_i + 1, sy_i + 1], fill=(208, 224, 248, br))
+    ser_im = _draw_multiscale_starfield(
+        ser_im, seed=2000, count=150, mcx=MCX, mcy=MCY, mr_excl=MR + 68,
+        x_min=140, y_max_ratio=0.72, left_soften_x=540,
+    )
+
+    # Silky moonlit nocturnal horizon veil (smooth C-inf shading, zero dark blotches!)
+    def_mist = _render_volumetric_cloud_strip(
+        W, 430, seed=4012, mode="default_mist",
+        palette=((12, 22, 54), (28, 52, 108), (82, 118, 184), (174, 204, 244)),
+        max_alpha=72, light_step=(8, -14), optical_k=1.08, res_scale=0.5,
+    )
+    dm_arr = np.array(def_mist, dtype=np.float32)
+    mx_f = np.clip((np.linspace(0.0, 1.0, W, dtype=np.float32) - 0.24) / 0.42, 0.0, 1.0)
+    mx_f = mx_f * mx_f * (3.0 - 2.0 * mx_f)
+    dm_arr[:, :, 3] *= mx_f[None, :]
+    mist_full = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    mist_full.paste(Image.fromarray(np.clip(dm_arr, 0, 255).astype(np.uint8), mode="RGBA"), (0, H - 430))
+    ser_im = Image.alpha_composite(ser_im, mist_full)
+
+    # Composite intact-ear crisp-corner 3x-SS SDF sumi-indigo `月姫` centered on moon
+    logo_layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    lx = int(round(MCX - def_logo_im.width / 2.0))
+    ly = int(round(MCY - def_logo_im.height / 2.0 + 3))
+    logo_layer.paste(def_logo_im, (lx, ly))
+    ser_im = Image.alpha_composite(ser_im, logo_layer)
+
     mm_out = os.path.join(g_dir, "main_menu.webp")
     ser_im.convert("RGB").save(mm_out, "WEBP", quality=94, method=4)
 
-    # --- 4. Synthesize Eclipse White-Outlined `月姫` Calligraphy (gui/title_eclipse_kanji.png) ---
-    kx0, ky0, kx1, ky1 = 1150, 160, 1510, 830
-    k_crop = kanji_full[ky0:ky1, kx0:kx1]
-    kw, kh = kx1 - kx0, ky1 - ky0
-    k_mask_im = Image.fromarray(np.clip(k_crop * 255.0, 0, 255).astype(np.uint8), mode="L")
-    stroke_l = k_mask_im.filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(radius=0.8))
-    stroke_arr = np.clip(np.array(stroke_l, dtype=np.float32) / 210.0, 0.0, 1.0)
-    glow_l = k_mask_im.filter(ImageFilter.MaxFilter(11)).filter(ImageFilter.GaussianBlur(radius=8.5))
-    glow_arr = np.clip(np.array(glow_l, dtype=np.float32) / 255.0, 0.0, 1.0) * 0.62
-
-    g_col = np.array([128.0, 184.0, 255.0], dtype=np.float32)
-    s_col = np.array([24.0, 32.0, 96.0], dtype=np.float32)
-    f_col = np.array([253.0, 254.0, 255.0], dtype=np.float32)
-    a_out = glow_arr
-    c_out = np.broadcast_to(g_col, (kh, kw, 3)).copy()
-    inv_sa = 1.0 - stroke_arr
-    new_a = stroke_arr + a_out * inv_sa
-    for ch in range(3):
-        c_out[:, :, ch] = (s_col[ch] * stroke_arr + c_out[:, :, ch] * a_out * inv_sa) / np.maximum(new_a, 1e-5)
-    a_out = new_a
-    inv_fa = 1.0 - k_crop
-    new_a = k_crop + a_out * inv_fa
-    for ch in range(3):
-        c_out[:, :, ch] = (f_col[ch] * k_crop + c_out[:, :, ch] * a_out * inv_fa) / np.maximum(new_a, 1e-5)
-    a_out = new_a
-    k_rgba = np.zeros((kh, kw, 4), dtype=np.uint8)
-    k_rgba[:, :, :3] = np.clip(c_out, 0, 255).astype(np.uint8)
-    k_rgba[:, :, 3] = np.clip(a_out * 255.0, 0, 255).astype(np.uint8)
-    Image.fromarray(k_rgba, mode="RGBA").save(os.path.join(g_dir, "title_eclipse_kanji.png"))
-
-    # --- 5. Synthesize Standalone Eclipse Full Moon Layer (gui/title_eclipse_moon.png, 960x960 at 850,16) ---
+    # --- 4. Synthesize Standalone Eclipse Full Moon Layer (gui/title_eclipse_moon.png, 960x960 at 850,16) ---
+    #     Seamless continuous pure-white radiant limb blooming directly from pale silver-lavender moon
+    #     into glowing pearl-aqua -> ice-cyan -> cobalt atmospheric corona (ZERO dark circular seam, ZERO hard donut ring!)
     CW = 960
     mx0, my0 = 850, 16
     moon_patch = np.zeros((CW, CW, 3), dtype=np.float32)
@@ -949,25 +1403,54 @@ def build_user_derived_title_art(title1_img, out_gui_dir=None):
 
     cyy, cxx = np.mgrid[0:CW, 0:CW].astype(np.float32)
     cdist = np.sqrt((cxx - CW / 2.0) ** 2 + (cyy - CW / 2.0) ** 2)
+    m_lum = 0.299 * moon_patch[:, :, 0] + 0.587 * moon_patch[:, :, 1] + 0.114 * moon_patch[:, :, 2]
+
+    # Delicate luminous silver-lavender lunar surface matching the reference mood
+    disc_inner = cdist < MR * 0.94
+    p_hi = float(np.percentile(m_lum[disc_inner], 96)) if np.any(disc_inner) else 248.0
+    p_lo = float(np.percentile(m_lum[disc_inner], 4)) if np.any(disc_inner) else 198.0
+    mare_t = np.clip((m_lum - p_lo) / max(28.0, p_hi - p_lo), 0.0, 1.0)
+    mare_t = 0.18 + 0.82 * (mare_t ** 0.92)
+    micro_lo = _periodic_fft_noise(CW, CW, beta=2.9, min_freq=5.0, max_freq=26.0, seed=907)
+    micro_hi = _periodic_fft_noise(CW, CW, beta=2.5, min_freq=18.0, max_freq=96.0, seed=909)
+    mare_t = np.clip(mare_t + micro_lo * 0.026 + micro_hi * 0.018, 0.0, 1.0)
+
+    c_mare = np.array([170.0, 180.0, 214.0], dtype=np.float32)
+    c_high = np.array([236.0, 241.0, 252.0], dtype=np.float32)
     m_rgb = np.zeros((CW, CW, 3), dtype=np.float32)
-    m_rgb[:, :, 0] = np.clip(moon_patch[:, :, 0] * 0.78 + 64.0, 0, 255)
-    m_rgb[:, :, 1] = np.clip(moon_patch[:, :, 1] * 0.78 + 66.0, 0, 255)
-    m_rgb[:, :, 2] = np.clip(moon_patch[:, :, 2] * 0.84 + 54.0, 0, 255)
-    core_l = np.exp(-((cdist / (MR * 0.96)) ** 2.1))
-    m_rgb[:, :, 0] = np.clip(m_rgb[:, :, 0] + 24.0 * core_l, 0, 255)
-    m_rgb[:, :, 1] = np.clip(m_rgb[:, :, 1] + 26.0 * core_l, 0, 255)
-    m_rgb[:, :, 2] = np.clip(m_rgb[:, :, 2] + 28.0 * core_l, 0, 255)
+    for ch in range(3):
+        graded = c_mare[ch] * (1.0 - mare_t) + c_high[ch] * mare_t
+        m_rgb[:, :, ch] = np.clip(graded * 0.84 + (moon_patch[:, :, ch] * 0.90) * 0.16, 0, 250)
 
-    disc_c = np.clip((MR + 3.0 - cdist) / 10.0, 0.0, 1.0)
+    # Continuous inner limb bloom up to blazing pure white (254, 255, 255) right at cdist == MR!
+    d_in = np.maximum(0.0, MR - cdist)
+    inner_bloom = np.exp(-((d_in / 24.0) ** 1.55))
+    inner_bloom_core = np.exp(-((d_in / 8.5) ** 1.70))
+    limb_w = np.clip(inner_bloom * 0.68 + inner_bloom_core * 0.32, 0.0, 1.0)
+    m_rgb[:, :, 0] = m_rgb[:, :, 0] * (1.0 - limb_w) + 254.0 * limb_w
+    m_rgb[:, :, 1] = m_rgb[:, :, 1] * (1.0 - limb_w) + 255.0 * limb_w
+    m_rgb[:, :, 2] = m_rgb[:, :, 2] * (1.0 - limb_w) + 255.0 * limb_w
+
+    # Smooth monotonic outer radiant bloom: white at MR -> luminous pearl-aqua -> glowing ice-cyan -> transparent
+    d_out = np.maximum(0.0, cdist - MR)
+    edge_fade = np.clip((CW / 2.0 - cdist) / 56.0, 0.0, 1.0)
+    edge_fade = edge_fade * edge_fade * (3.0 - 2.0 * edge_fade)
+    # Continuous alpha = 1.0 at d_out=0, smoothly decaying outward with radiant pearl-aqua -> ice-cyan aura!
+    halo_a = (
+        0.54 * np.exp(-((d_out / 24.0) ** 1.50))
+        + 0.34 * np.exp(-((d_out / 66.0) ** 1.45))
+        + 0.12 * np.exp(-((d_out / 128.0) ** 1.50))
+    ) * edge_fade
+    disc_c = np.clip((MR + 1.5 - cdist) / 4.0, 0.0, 1.0)
     disc_c = disc_c * disc_c * (3.0 - 2.0 * disc_c)
-    halo_a = np.exp(-((np.maximum(0.0, cdist - MR * 0.94) / 88.0) ** 1.65)) * 0.82
-    halo_a *= np.clip((CW / 2.0 - cdist) / 60.0, 0.0, 1.0)
-    tot_a = np.maximum(disc_c, halo_a)
+    tot_a = disc_c + (1.0 - disc_c) * halo_a
 
-    t_h = np.clip((cdist - MR * 0.92) / 130.0, 0.0, 1.0)
+    # Seamless color ramp: matches (254, 255, 255) at d_out=0, transitions cleanly to reference pearl-aqua -> ice-cyan!
+    t_aq = 1.0 - np.exp(-((d_out / 22.0) ** 1.35))
+    t_cy = 1.0 - np.exp(-((d_out / 74.0) ** 1.30))
     h_rgb = np.zeros((CW, CW, 3), dtype=np.float32)
-    h_rgb[:, :, 0] = 178.0 * (1.0 - t_h) + 124.0 * t_h
-    h_rgb[:, :, 1] = 236.0 * (1.0 - t_h) + 168.0 * t_h
+    h_rgb[:, :, 0] = 254.0 * (1.0 - t_aq) + (140.0 * (1.0 - t_cy) + 56.0 * t_cy) * t_aq
+    h_rgb[:, :, 1] = 255.0 * (1.0 - t_aq) + (246.0 * (1.0 - t_cy) + 186.0 * t_cy) * t_aq
     h_rgb[:, :, 2] = 255.0
 
     moon_rgba = np.zeros((CW, CW, 4), dtype=np.uint8)
@@ -976,13 +1459,121 @@ def build_user_derived_title_art(title1_img, out_gui_dir=None):
     moon_rgba[:, :, 3] = np.clip(tot_a * 255.0, 0, 255).astype(np.uint8)
     Image.fromarray(moon_rgba, mode="RGBA").save(os.path.join(g_dir, "title_eclipse_moon.png"))
 
-    print(f"[OK] Synthesized BYOA user-derived title art (main_menu.webp + eclipse moon & kanji) in {g_dir}")
+    print(f"[OK] Synthesized BYOA user-derived title art (main_menu.webp + seamless eclipse moon & crisp SDF kanji) in {g_dir}")
+
+
+def build_title_particle_sprites(out_gui_dir=None):
+    """
+    Build 5 original 4x-supersampled astronomical starry-night particle sprites
+    in gui/particles/ for real-time per-particle animation on both Default & Eclipse title screens:
+      1. star_glint.png        (96x96)  - needle-fine 4-point celestial starlight twinkle
+      2. moon_dust.png         (64x64)  - ultra-fine silver-ice-blue moonlight dust mote
+      3. moon_dust_violet.png  (64x64)  - ultra-fine pale-violet mist light dust mote (Eclipse crevices)
+      4. meteor_silver.png     (256x24) - slender silver-white shooting star with gossamer fading tail
+      5. meteor_cyan.png       (256x24) - slender pale-cyan shooting star with gossamer fading tail
+    Contains ZERO copyrighted artwork — 100% open-source procedural graphics!
+    """
+    g_dir = out_gui_dir or GUI_DIR
+    p_dir = os.path.join(g_dir, "particles")
+    os.makedirs(p_dir, exist_ok=True)
+
+    # Clean any legacy crystal-shard or unused bokeh sprites so zero dead assets remain
+    for stale_p in (
+        "glass_shard_cyan.png",
+        "glass_shard_silver.png",
+        "glass_shard_violet.png",
+        "bokeh_soft.png",
+    ):
+        sp = os.path.join(p_dir, stale_p)
+        if os.path.isfile(sp):
+            try:
+                os.remove(sp)
+            except OSError:
+                pass
+
+    # 1. Ultra-Refined Celestial 4-Point Starlight Twinkle (96x96 4x-SS — needle-fine silk rays)
+    S, sz = 4, 96
+    N = sz * S
+    yy, xx = np.mgrid[0:N, 0:N].astype(np.float32)
+    dx = (xx - N * 0.5) / float(N * 0.5)
+    dy = (yy - N * 0.5) / float(N * 0.5)
+    r = np.sqrt(dx * dx + dy * dy)
+    ray_v = np.exp(-np.abs(dx) * 76.0) * np.exp(-(np.abs(dy) / 0.52) ** 1.45)
+    ray_h = np.exp(-np.abs(dy) * 76.0) * np.exp(-(np.abs(dx) / 0.40) ** 1.45)
+    core = np.exp(-((r / 0.052) ** 1.80))
+    halo = np.exp(-((r / 0.18) ** 1.95)) * 0.30
+    edge_fade = np.clip((0.94 - r) / 0.24, 0.0, 1.0)
+    inten = np.clip((core * 1.15 + (ray_v + ray_h) * 0.78 + halo) * edge_fade, 0.0, 1.0)
+    core_w = np.clip(core * 1.45, 0.0, 1.0)
+    rgba = np.zeros((N, N, 4), dtype=np.uint8)
+    rgba[:, :, 0] = np.clip(184.0 + 71.0 * core_w, 0, 255).astype(np.uint8)
+    rgba[:, :, 1] = np.clip(228.0 + 27.0 * core_w, 0, 255).astype(np.uint8)
+    rgba[:, :, 2] = 255
+    rgba[:, :, 3] = np.clip(inten * 255.0, 0, 255).astype(np.uint8)
+    Image.fromarray(rgba, mode="RGBA").resize((sz, sz), Image.Resampling.LANCZOS).save(os.path.join(p_dir, "star_glint.png"))
+
+    # 2 & 3. Ultra-fine glowing moonlit dust motes (64x64 4x-SS — pinpoint jewel core + velvety aura)
+    def make_dust_mote(fname, halo_rgb):
+        sd, szd = 4, 64
+        Nd = szd * sd
+        yyd, xxd = np.mgrid[0:Nd, 0:Nd].astype(np.float32)
+        r_d = np.sqrt(((xxd - Nd * 0.5) / (Nd * 0.45)) ** 2 + ((yyd - Nd * 0.5) / (Nd * 0.45)) ** 2)
+        core_d = np.exp(-((r_d / 0.14) ** 2.0))
+        halo_d = np.exp(-((r_d / 0.46) ** 2.0)) * 0.40
+        alpha_d = np.clip((core_d + halo_d) * np.clip((1.0 - r_d) / 0.28, 0.0, 1.0), 0.0, 1.0)
+        out = np.zeros((Nd, Nd, 4), dtype=np.uint8)
+        for ch in range(3):
+            out[:, :, ch] = np.clip(halo_rgb[ch] + (255.0 - halo_rgb[ch]) * core_d, 0, 255).astype(np.uint8)
+        out[:, :, 3] = np.clip(alpha_d * 255.0, 0, 255).astype(np.uint8)
+        Image.fromarray(out, mode="RGBA").resize((szd, szd), Image.Resampling.LANCZOS).save(os.path.join(p_dir, fname))
+
+    make_dust_mote("moon_dust.png", (184.0, 228.0, 255.0))
+    make_dust_mote("moon_dust_violet.png", (216.0, 186.0, 255.0))
+
+    # 4 & 5. Slender Astronomical Shooting Star Streaks (256x24 4x-SS -> head at u=0.89, gossamer fading tail -> u=0.03)
+    def make_meteor_streak(fname, tail_rgb):
+        sm, mw, mh = 4, 256, 24
+        Nw, Nh = mw * sm, mh * sm
+        yym, xxm = np.mgrid[0:Nh, 0:Nw].astype(np.float32)
+        u = xxm / float(Nw)
+        v = (yym - Nh * 0.5) / float(Nh * 0.5)
+        u_head = 0.89
+
+        # Crisp pinpoint meteor head (slender luminous nucleus + tiny airy halo, never a fat blob)
+        du_h = (u - u_head) / 0.011
+        dv_h = v / 0.145
+        head_core = np.exp(-(du_h * du_h + dv_h * dv_h))
+        head_halo = np.exp(-(((u - u_head) / 0.030) ** 2 + (v / 0.34) ** 2)) * 0.34
+
+        # Razor-thin tapered tail trailing leftward from u_head -> 0.03
+        t_tail = np.clip((u_head - u) / (u_head - 0.03), 0.0, 1.0)
+        in_tail = np.clip((u_head + 0.012 - u) / 0.014, 0.0, 1.0) * np.clip((u - 0.025) / 0.075, 0.0, 1.0)
+        sigma_core = 0.072 * (1.0 - 0.72 * t_tail) + 0.015
+        sigma_sheath = 0.20 * (1.0 - 0.58 * t_tail) + 0.035
+        tail_falloff = (1.0 - t_tail) ** 2.30
+        tail_core = np.exp(-((v / sigma_core) ** 2)) * tail_falloff * in_tail * 0.92
+        tail_sheath = np.exp(-((v / sigma_sheath) ** 2)) * ((1.0 - t_tail) ** 2.75) * in_tail * 0.24
+
+        # Zero out cleanly before vertical borders so rotated GL2 bilinear sampling never clips
+        v_fade = np.clip((0.92 - np.abs(v)) / 0.22, 0.0, 1.0)
+        inten_m = np.clip((head_core * 1.15 + head_halo + tail_core + tail_sheath) * v_fade, 0.0, 1.0)
+        hot_w = np.clip(head_core * 1.25 + tail_core * 0.65, 0.0, 1.0)
+
+        out = np.zeros((Nh, Nw, 4), dtype=np.uint8)
+        for ch in range(3):
+            out[:, :, ch] = np.clip(tail_rgb[ch] * (1.0 - hot_w) + 255.0 * hot_w, 0, 255).astype(np.uint8)
+        out[:, :, 3] = np.clip(inten_m * 255.0, 0, 255).astype(np.uint8)
+        Image.fromarray(out, mode="RGBA").resize((mw, mh), Image.Resampling.LANCZOS).save(os.path.join(p_dir, fname))
+
+    make_meteor_streak("meteor_silver.png", (196.0, 220.0, 255.0))
+    make_meteor_streak("meteor_cyan.png", (130.0, 232.0, 255.0))
+    print(f"[OK] Built 5 astronomical 4x-SS starry-night particle sprites in {p_dir}")
 
 
 def build_eclipse_sky_and_clouds(out_gui_dir=None):
     """
-    Build 100% original procedural Eclipse sky, breathing lunar corona, 3 seamless
-    Beer-Lambert volumetric cloud layers, left readability veil & sapphire crystal shards.
+    Build 100% original procedural Eclipse sky, Default & Eclipse breathing lunar auras,
+    3 seamless Beer-Lambert volumetric cloud layers, left readability veil & optical particle sprites.
     Contains ZERO copyrighted artwork — safe to track directly in open-source Git!
     """
     g_dir = out_gui_dir or GUI_DIR
@@ -1021,55 +1612,69 @@ def build_eclipse_sky_and_clouds(out_gui_dir=None):
     sky[:, :, 2] += 118.0 * vg
 
     rng = np.random.default_rng(200012)
-    sky += rng.normal(0.0, 0.75, size=(H, W, 3)).astype(np.float32)
+    sky += rng.normal(0.0, 0.72, size=(H, W, 3)).astype(np.float32)
     sky_im = Image.fromarray(np.clip(sky, 0, 255).astype(np.uint8), mode="RGB").convert("RGBA")
-    sd = ImageDraw.Draw(sky_im)
-    for _ in range(95):
-        sx_i = int(rng.integers(40, W - 40))
-        sy_i = int(rng.integers(24, int(H * 0.68)))
-        if ((sx_i - MCX) ** 2 + (sy_i - MCY) ** 2) < (MR + 55) ** 2:
-            continue
-        br = int(rng.integers(80, 210))
-        r_s = 1 if rng.random() < 0.78 else 2
-        tint = (234, 226, 255, br) if rng.random() < 0.65 else (196, 232, 255, br)
-        sd.ellipse([sx_i, sy_i, sx_i + r_s, sy_i + r_s], fill=tint)
+    sky_im = _draw_multiscale_starfield(
+        sky_im, seed=200012, count=125, mcx=MCX, mcy=MCY, mr_excl=MR + 60,
+        x_min=40, y_max_ratio=0.68, left_soften_x=480,
+    )
 
     ecl_out = os.path.join(g_dir, "main_menu_eclipse_sky.webp")
     sky_im.convert("RGB").save(ecl_out, "WEBP", quality=94, method=4)
 
-    # --- B. Breathing Additive Lunar Corona Glow (960x960) ---
+    # --- B. Breathing Additive Lunar Corona & Default Subtle Midnight Aura (960x960, outer rim ONLY) ---
     CW = 960
     cyy, cxx = np.mgrid[0:CW, 0:CW].astype(np.float32)
     cdist = np.sqrt((cxx - CW / 2.0) ** 2 + (cyy - CW / 2.0) ** 2)
-    ring = np.exp(-(((cdist - MR * 0.97) / 66.0) ** 2)) * 0.85 + np.exp(-((cdist / 420.0) ** 2.2)) * 0.42
-    ring *= np.clip((CW / 2.0 - cdist) / 68.0, 0.0, 1.0)
+    outer_t = np.clip((cdist - MR * 0.86) / (MR * 0.16), 0.0, 1.0)
+    outer_mask = outer_t * outer_t * (3.0 - 2.0 * outer_t)
+    edge_clip = np.clip((CW / 2.0 - cdist) / 68.0, 0.0, 1.0)
+    edge_clip = edge_clip * edge_clip * (3.0 - 2.0 * edge_clip)
+    t_outer = np.clip((cdist - MR * 0.94) / 145.0, 0.0, 1.0)
+
+    # B1. Eclipse silky pearl-aqua -> ice-cyan atmospheric Rayleigh shimmer corona (wide soft breath, zero hard ring!)
+    ring = (
+        np.exp(-(((cdist - MR * 1.01) / 48.0) ** 2)) * 0.44
+        + np.exp(-((np.maximum(0.0, cdist - MR * 0.97) / 142.0) ** 1.48)) * 0.56
+    ) * outer_mask * edge_clip
     cor = np.zeros((CW, CW, 4), dtype=np.uint8)
-    t_outer = np.clip((cdist - MR * 0.85) / 170.0, 0.0, 1.0)
-    cor[:, :, 0] = np.clip(140.0 * (1.0 - t_outer) + 158.0 * t_outer, 0, 255).astype(np.uint8)
-    cor[:, :, 1] = np.clip(220.0 * (1.0 - t_outer) + 116.0 * t_outer, 0, 255).astype(np.uint8)
+    cor[:, :, 0] = np.clip(182.0 * (1.0 - t_outer) + 84.0 * t_outer, 0, 255).astype(np.uint8)
+    cor[:, :, 1] = np.clip(242.0 * (1.0 - t_outer) + 172.0 * t_outer, 0, 255).astype(np.uint8)
     cor[:, :, 2] = 255
-    cor[:, :, 3] = np.clip(ring * 145.0, 0, 255).astype(np.uint8)
+    cor[:, :, 3] = np.clip(ring * 86.0, 0, 255).astype(np.uint8)
     Image.fromarray(cor, mode="RGBA").save(os.path.join(g_dir, "title_eclipse_corona.png"))
+
+    # B2. Default Menu serene slow-breathing silver-ice -> sapphire rim aura
+    d_ring = (
+        np.exp(-(((cdist - MR * 1.01) / 48.0) ** 2)) * 0.38
+        + np.exp(-((np.maximum(0.0, cdist - MR * 0.97) / 136.0) ** 1.55)) * 0.44
+    ) * outer_mask * edge_clip
+    d_cor = np.zeros((CW, CW, 4), dtype=np.uint8)
+    d_cor[:, :, 0] = np.clip(198.0 * (1.0 - t_outer) + 106.0 * t_outer, 0, 255).astype(np.uint8)
+    d_cor[:, :, 1] = np.clip(226.0 * (1.0 - t_outer) + 148.0 * t_outer, 0, 255).astype(np.uint8)
+    d_cor[:, :, 2] = 255
+    d_cor[:, :, 3] = np.clip(d_ring * 66.0, 0, 255).astype(np.uint8)
+    Image.fromarray(d_cor, mode="RGBA").save(os.path.join(g_dir, "title_default_aura.png"))
 
     # --- C. Three Horizontally Seamless Volumetric Beer-Lambert Cloud Layers ---
     cloud_high = _render_volumetric_cloud_strip(
-        1920, 440, seed=108, mode="high",
-        palette=((54, 48, 168), (138, 114, 232), (222, 206, 255), (254, 250, 255)),
-        max_alpha=178, light_step=(10, 12), optical_k=0.95,
+        1920, 420, seed=108, mode="high",
+        palette=((44, 46, 158), (116, 112, 224), (210, 208, 255), (250, 250, 255)),
+        max_alpha=106, light_step=(12, 10), optical_k=0.86, res_scale=0.667,
     )
     cloud_high.save(os.path.join(g_dir, "title_cloud_high.png"))
 
     cloud_far = _render_volumetric_cloud_strip(
         1920, 560, seed=2026, mode="cumulus",
-        palette=((44, 28, 136), (130, 74, 218), (228, 178, 254), (255, 246, 255)),
-        max_alpha=246, light_step=(12, -16), optical_k=1.28,
+        palette=((38, 24, 122), (118, 66, 206), (222, 178, 252), (255, 248, 255)),
+        max_alpha=244, light_step=(12, -16), optical_k=1.28, res_scale=0.667,
     )
     cloud_far.save(os.path.join(g_dir, "title_cloud_far.png"))
 
     cloud_near = _render_volumetric_cloud_strip(
         1920, 430, seed=7741, mode="near",
-        palette=((54, 34, 152), (148, 90, 228), (236, 198, 255), (255, 250, 255)),
-        max_alpha=158, light_step=(10, -14), optical_k=1.05,
+        palette=((50, 32, 144), (140, 88, 222), (234, 202, 255), (255, 250, 255)),
+        max_alpha=146, light_step=(10, -14), optical_k=1.06, res_scale=0.667,
     )
     cloud_near.save(os.path.join(g_dir, "title_cloud_near.png"))
 
@@ -1087,45 +1692,16 @@ def build_eclipse_sky_and_clouds(out_gui_dir=None):
     veil[:, :, 3] = np.clip(hx * lower_boost * 218.0, 0, 255).astype(np.uint8)
     Image.fromarray(veil, mode="RGBA").save(os.path.join(g_dir, "title_eclipse_left_veil.png"))
 
-    # --- E. Crisp Floating Sapphire-Cyan & Silver Diamond Shards ---
-    def make_motes(seed, count, fname):
-        S = 2
-        mw, mh = 1040, 880
-        m_im = Image.new("RGBA", (mw * S, mh * S), (0, 0, 0, 0))
-        md = ImageDraw.Draw(m_im)
-        mrng = np.random.default_rng(seed)
-        for _ in range(count):
-            if mrng.random() < 0.78:
-                mx = int(mrng.normal(520, 145))
-                my = int(mrng.normal(560, 160))
-            else:
-                mx = int(mrng.integers(80, mw - 80))
-                my = int(mrng.integers(80, mh - 80))
-            mx = max(24, min(mw - 24, mx))
-            my = max(24, min(mh - 24, my))
-            sz = float(mrng.uniform(5.0, 13.0))
-            ratio = float(mrng.uniform(0.24, 0.38))
-            br = int(mrng.integers(155, 250))
-            pts = [
-                (mx * S, (my - sz) * S),
-                ((mx + sz * ratio) * S, my * S),
-                (mx * S, (my + sz) * S),
-                ((mx - sz * ratio) * S, my * S),
-            ]
-            if mrng.random() < 0.58:
-                col = (56, 178, 255, br)
-            elif mrng.random() < 0.82:
-                col = (210, 236, 255, br)
-            else:
-                col = (196, 152, 255, br)
-            md.polygon(pts, fill=col)
-        sharp = m_im.resize((mw, mh), Image.Resampling.LANCZOS)
-        bloom = sharp.filter(ImageFilter.GaussianBlur(radius=2.5))
-        Image.alpha_composite(bloom, sharp).save(os.path.join(g_dir, fname))
-
-    make_motes(3141, 32, "title_motes_a.png")
-    make_motes(2718, 24, "title_motes_b.png")
-    print(f"[OK] Built original procedural Eclipse sky, corona, 3 seamless clouds & motes in {g_dir}")
+    # --- E. Astronomical Starry-Night Particle Sprites (star glints, slender meteors & ultra-fine dust) ---
+    build_title_particle_sprites(out_gui_dir=g_dir)
+    for stale_mote in ("title_motes_a.png", "title_motes_b.png"):
+        stale_p = os.path.join(g_dir, stale_mote)
+        if os.path.isfile(stale_p):
+            try:
+                os.remove(stale_p)
+            except OSError:
+                pass
+    print(f"[OK] Built original procedural Eclipse sky, auras, 3 seamless clouds & optical particle sprites in {g_dir}")
 
 
 def main():

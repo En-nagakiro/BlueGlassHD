@@ -22,6 +22,7 @@ import sys
 import glob
 import argparse
 import subprocess
+from urllib.parse import quote as _url_quote
 from collections import defaultdict, deque
 from PIL import ImageFont
 
@@ -342,6 +343,38 @@ def verify_state_space_and_affection(game_dir):
     return true_max, len(cont_nodes), errs
 
 
+PERSONAL_PATH_PAT = re.compile(
+    r"(?:"
+    r"(?<![A-Za-z0-9_])[A-Za-z]:[/\\]+(?:Users|Documents and Settings)[/\\]+[^\s\"'`<>|/\\]+"
+    r"|(?<![A-Za-z0-9_])[A-Za-z]:[/\\]+(?:workspace|workspaces|projects|repos)[/\\]+[^\s\"'`<>|]+"
+    r"|(?<![A-Za-z0-9_])[A-Za-z]:[/\\]+Games[/\\]+[\u4e00-\u9fff]"
+    r"|(?:^|[\s\"'`(=,;\[])/(?:Users|home)/[A-Za-z0-9._-]+"
+    r"|file:///(?:Users|home)/[A-Za-z0-9._-]+"
+    r")",
+    re.IGNORECASE | re.MULTILINE,
+)
+
+
+def _build_runtime_local_needles(bases):
+    """Derive case-insensitive local path needles (slash, backslash, escaped, URL-encoded) safely."""
+    needles = set()
+    for raw_base in bases:
+        if not raw_base:
+            continue
+        norm_slash = raw_base.replace("\\", "/").rstrip("/")
+        # Require either a Windows drive path or a multi-segment POSIX path (e.g. /dir/subdir)
+        # so short single-segment container roots never cause substring false positives.
+        is_win_abs = bool(re.match(r"^[A-Za-z]:/", norm_slash)) and len(norm_slash) > 3
+        is_posix_multi = norm_slash.startswith("/") and norm_slash.strip("/").count("/") >= 1
+        if not (is_win_abs or is_posix_multi):
+            continue
+        norm_bslash = norm_slash.replace("/", "\\")
+        url_enc = _url_quote(norm_slash, safe="/:")
+        for variant in (raw_base, norm_slash, norm_bslash, norm_bslash.replace("\\", "\\\\"), url_enc):
+            needles.add(variant.lower())
+    return sorted(needles)
+
+
 def run_compliance_audit():
     """Verify BYOA open-source repository compliance (.gitignore coverage, licenses, font metadata)."""
     issues = []
@@ -350,6 +383,10 @@ def run_compliance_audit():
             issues.append(f"Missing required compliance file: {req}")
 
     gi = read_text(os.path.join(ROOT, ".gitignore")) if os.path.exists(os.path.join(ROOT, ".gitignore")) else ""
+    gi_rules = {
+        ln.strip() for ln in gi.splitlines()
+        if ln.strip() and not ln.strip().startswith("#")
+    }
     must_ignore = [
         "Tsukihime_HD/game/images/",
         "Tsukihime_HD/game/story/",
@@ -358,10 +395,49 @@ def run_compliance_audit():
         "Tsukihime_HD/game/gui/title_eclipse_moon.png",
         "Tsukihime_HD/game/gui/title_eclipse_kanji.png",
         "Tsukihime_HD/game/audio/se_*",
+        "Tsukihime_HD/game/cache/",
+        "*.rpyb",
     ]
     for pat in must_ignore:
-        if pat not in gi:
+        if pat not in gi_rules:
             issues.append(f".gitignore missing BYOA exclusion: {pat}")
+
+    # Verify zero BYOA assets, compiled bytecode, or cache files are tracked in Git index
+    if os.path.isdir(os.path.join(ROOT, ".git")):
+        try:
+            git_res = subprocess.run(
+                ["git", "-C", ROOT, "ls-files"],
+                capture_output=True, encoding="utf-8", errors="replace",
+            )
+            if git_res.returncode == 0:
+                forbidden_prefixes = (
+                    "Tsukihime_HD/game/images/",
+                    "Tsukihime_HD/game/story/",
+                    "Tsukihime_HD/game/cache/",
+                    "Tsukihime_HD/game/saves/",
+                    "Tsukihime_HD/game/gui/portraits/",
+                )
+                forbidden_exact = {
+                    "Tsukihime_HD/game/gui/main_menu.webp",
+                    "Tsukihime_HD/game/gui/title_eclipse_moon.png",
+                    "Tsukihime_HD/game/gui/title_eclipse_kanji.png",
+                    "Tsukihime_HD/game/core/story_variables.rpy",
+                    "Tsukihime_HD/game/core/image_definitions.rpy",
+                    "Tsukihime_HD/game/core/byoa_meta.rpy",
+                }
+                for tracked in git_res.stdout.splitlines():
+                    t_norm = tracked.strip().replace("\\", "/")
+                    if not t_norm:
+                        continue
+                    t_low = t_norm.lower()
+                    if (
+                        t_low.endswith((".rpyb", ".rpyc", ".rpymc"))
+                        or t_norm.startswith(forbidden_prefixes)
+                        or t_norm in forbidden_exact
+                    ):
+                        issues.append(f"Forbidden BYOA/bytecode file tracked in Git: {t_norm}")
+        except OSError:
+            pass
 
     # Verify zero commercial fonts in game/fonts/
     import struct
@@ -388,14 +464,9 @@ def run_compliance_audit():
 
     issues.extend(check_version_sync())
 
-    if issues:
-        print(f"[COMPLIANCE FAILED] {len(issues)} issue(s):")
-        for it in issues:
-            print("  -", it)
-        sys.exit(1)
-
     # Verify zero personal/local hardcoded machine paths in open-source scripts & docs
-    personal_pat = re.compile(r"(?:[A-Z]:[/\\]+Games[/\\]+月姬|C:[/\\]+Users[/\\]+86166|oct 5,2026)", re.IGNORECASE)
+    runtime_local_needles = _build_runtime_local_needles((ROOT, os.path.expanduser("~")))
+
     scan_exts = (".py", ".ps1", ".rpy", ".md", ".yml", ".yaml", ".txt")
     skip_dirs = {"tools", "release", "saves", "cache", "build_pyinstaller", "__pycache__", ".git", "story", "images", "tmp", "video"}
     for r_dir, dnames, fnames in os.walk(ROOT):
@@ -405,10 +476,11 @@ def run_compliance_audit():
                 continue
             full = os.path.join(r_dir, fn)
             rel = os.path.relpath(full, ROOT)
-            if rel.replace("\\", "/") in ("scripts/verify_project.py", "Tsukihime_HD/log.txt", "Tsukihime_HD/traceback.txt"):
+            if rel.replace("\\", "/") in ("Tsukihime_HD/log.txt", "Tsukihime_HD/traceback.txt", "Tsukihime_HD/errors.txt"):
                 continue
             txt = read_text(full)
-            if personal_pat.search(txt):
+            txt_low = txt.lower()
+            if PERSONAL_PATH_PAT.search(txt) or any(needle in txt_low for needle in runtime_local_needles):
                 issues.append(f"Hardcoded local path leaked in {rel}")
 
     if issues:

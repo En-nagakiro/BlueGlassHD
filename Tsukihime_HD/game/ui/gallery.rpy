@@ -170,7 +170,7 @@ screen cg_gallery():
         hbox:
             spacing 16
             yalign 0.5
-            text ui_tr("画廊鉴赏", "CG Gallery") size 30 color "#eef4fa" font "fonts/lxgw_xihei_screen.ttf" yalign 0.5
+            text ui_tr("画廊鉴赏", "CG Gallery") size 30 color "#eef4fa" font "fonts/lxgw_xihei.ttf" yalign 0.5
             text (cat_en if is_ui_en() else f"{cat_name}  ·  {cat_en}") size 14 color accent_col font "fonts/lxgw_xihei.ttf" yalign 0.58
 
         hbox:
@@ -206,7 +206,7 @@ screen cg_gallery():
                         background (Frame("gui/mist/pill_active.png", 20, 16) if is_act else None)
                         hover_background (Frame("gui/mist/pill_active.png", 20, 16) if is_act else Frame("gui/mist/pill_hover.png", 20, 16))
                         padding (20, 0)
-                        text ui_tr(clbl, cen.title()) size 14 color ("#ffffff" if is_act else "#a4b5c8") font ("fonts/lxgw_xihei_screen.ttf" if is_act else "fonts/lxgw_xihei.ttf") yalign 0.5
+                        text ui_tr(clbl, cen.title()) size 14 color ("#ffffff" if is_act else "#a4b5c8") font ("fonts/lxgw_xihei.ttf" if is_act else "fonts/lxgw_xihei.ttf") yalign 0.5
 
         hbox:
             xalign 1.0
@@ -253,14 +253,17 @@ screen cg_gallery():
                     spacing 12
                     xalign 0.5
 
-                    # 4:3 Artwork Viewport (392x294)
+                    # 4:3 Artwork Viewport (392x294, uniform 12px rounded corners)
                     fixed:
                         xsize 392
                         ysize 294
-                        add Solid("#0c1018", xsize=392, ysize=294)
+                        add Frame("gui/mist/thumb_bg.png", 16, 16) xsize 392 ysize 294
 
                         if is_u:
-                            add Transform(thumb_path, xysize=(392, 294)) xalign 0.5 yalign 0.5
+                            if thumb_path and renpy.loadable(thumb_path):
+                                add AlphaMask(Transform(thumb_path, xysize=(392, 294)), Frame("gui/mist/mask_rr12.png", 16, 16)) xalign 0.5 yalign 0.5
+                            else:
+                                text ui_tr("原画文件缺失", "Image Missing") size 13 color "#627488" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
 
                             if total_v > 1:
                                 frame:
@@ -271,7 +274,7 @@ screen cg_gallery():
                                     hbox:
                                         spacing 6
                                         add ("gui/mist/dot_gold.png" if all_got else "gui/mist/dot_accent.png") yalign 0.5
-                                        text (f"{got_v}/{total_v}" if is_ui_en() else f"{got_v}/{total_v} 差分") size 12 color ("#f5e4b4" if all_got else "#e4eef8") font "fonts/lxgw_xihei_screen.ttf"
+                                        text (f"{got_v}/{total_v}" if is_ui_en() else f"{got_v}/{total_v} 差分") size 12 color ("#f5e4b4" if all_got else "#e4eef8") font "fonts/lxgw_xihei.ttf"
                         else:
                             vbox:
                                 xalign 0.5
@@ -284,7 +287,7 @@ screen cg_gallery():
                         xsize 392
                         text f"NO.{scene_no:02d}  {gallery_cg_label(grp['base'])}" size 14 color ("#e6eef8" if is_u else "#627488") font "fonts/lxgw_xihei.ttf" yalign 0.5
                         if is_u:
-                            text (ui_tr("全差分", "Complete") if (total_v > 1 and all_got) else (ui_tr("浏览", "View") if total_v == 1 else (f"{got_v}/{total_v}" if is_ui_en() else f"已收 {got_v}/{total_v}"))) size 12 color (accent_col if all_got else "#90a4ba") font "fonts/lxgw_xihei_screen.ttf" xalign 1.0 yalign 0.5
+                            text (ui_tr("全差分", "Complete") if (total_v > 1 and all_got) else (ui_tr("浏览", "View") if total_v == 1 else (f"{got_v}/{total_v}" if is_ui_en() else f"已收 {got_v}/{total_v}"))) size 12 color (accent_col if all_got else "#90a4ba") font "fonts/lxgw_xihei.ttf" xalign 1.0 yalign 0.5
 
         for _i in range(8 - len(page_groups)):
             null
@@ -314,7 +317,7 @@ screen cg_gallery():
                     padding (20, 0)
                     text ui_tr("上一页", "Prev") size 14 color "#4f6074" font "fonts/lxgw_xihei.ttf" yalign 0.5
 
-            text (f"Page {safe_page + 1:02d} / {total_pages:02d}   ·   {len(groups)} Scenes ({all_u}/{all_t} Variants)" if is_ui_en() else f"第 {safe_page + 1:02d} 页 / 共 {total_pages:02d} 页   ·   {len(groups)} 组精选插画（{all_u}/{all_t} 差分）") size 14 color "#c4d2e2" font "fonts/lxgw_xihei.ttf" yalign 0.5
+            text (f"Page {safe_page + 1:02d} / {total_pages:02d}   ·   {len(groups)} Scenes ({cat_u}/{cat_t} Variants)" if is_ui_en() else f"第 {safe_page + 1:02d} 页 / 共 {total_pages:02d} 页   ·   {len(groups)} 组精选插画（{cat_u}/{cat_t} 差分）") size 14 color "#c4d2e2" font "fonts/lxgw_xihei.ttf" yalign 0.5
 
             if safe_page < total_pages - 1:
                 button:
@@ -360,13 +363,17 @@ screen cg_viewer(scene_list, start_scene_idx=0):
     $ prev_v = (safe_v - 1) if (safe_v > 0) else (len(scene_list[(safe_s - 1) % total_s]["variants"]) - 1)
 
     add Solid("#060910")
-    add Transform(cur_path, xysize=(1920, 1440), xalign=0.5, yalign=0.5, blur=48.0, matrixcolor=BrightnessMatrix(-0.56) * SaturationMatrix(0.45))
-    add Transform(cur_path, xysize=(1440, 1080), xalign=0.5, yalign=0.5)
+    if cur_path and renpy.loadable(cur_path):
+        add tsuki_make_fullscreen_ambient_blur(cur_path, blur_r=8.0, brightness=-0.56, saturation=0.45)
+        add Transform(cur_path, xysize=(1440, 1080), xalign=0.5, yalign=0.5)
+    else:
+        text ui_tr("原画文件缺失", "Image Missing") size 22 color "#7e90a6" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
 
     button:
         xfill True
         yfill True
         background None
+        hover_sound None
         action [SetScreenVariable("s_idx", next_s), SetScreenVariable("v_idx", next_v)]
 
     if show_hud:
@@ -387,7 +394,7 @@ screen cg_viewer(scene_list, start_scene_idx=0):
                     padding (12, 4)
                     text ui_tr("上一张", "Prev") size 13 color "#c8d6e6" hover_color "#ffffff" font "fonts/lxgw_xihei.ttf"
 
-                text f"{gallery_cg_label(cur_scene['base'])}  ·  {safe_s + 1:02d}/{total_s:02d}" size 14 color "#eef4fa" font "fonts/lxgw_xihei_screen.ttf" yalign 0.5
+                text f"{gallery_cg_label(cur_scene['base'])}  ·  {safe_s + 1:02d}/{total_s:02d}" size 14 color "#eef4fa" font "fonts/lxgw_xihei.ttf" yalign 0.5
 
                 if total_v > 1:
                     hbox:
@@ -401,7 +408,7 @@ screen cg_viewer(scene_list, start_scene_idx=0):
                                 background (Frame("gui/mist/pill_active.png", 14, 10) if is_cur_v else Frame("gui/mist/pill_idle.png", 14, 10))
                                 hover_background Frame("gui/mist/pill_hover.png", 14, 10)
                                 padding (10, 3)
-                                text f"{vi + 1:02d}" size 12 color ("#ffffff" if is_cur_v else "#a4b6ca") font "fonts/lxgw_xihei_screen.ttf"
+                                text f"{vi + 1:02d}" size 12 color ("#ffffff" if is_cur_v else "#a4b6ca") font "fonts/lxgw_xihei.ttf"
 
                 button:
                     action [SetScreenVariable("s_idx", next_s), SetScreenVariable("v_idx", next_v)]
@@ -422,7 +429,7 @@ screen cg_viewer(scene_list, start_scene_idx=0):
                     background None
                     hover_background Frame("gui/mist/pill_rose.png", 16, 12)
                     padding (12, 4)
-                    text ui_tr("关闭", "Close") size 13 color "#e8b0ba" hover_color "#ffffff" font "fonts/lxgw_xihei_screen.ttf"
+                    text ui_tr("关闭", "Close") size 13 color "#e8b0ba" hover_color "#ffffff" font "fonts/lxgw_xihei.ttf"
 
     key "K_ESCAPE" action Hide("cg_viewer")
     key "game_menu" action Hide("cg_viewer")

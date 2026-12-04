@@ -5,11 +5,17 @@
 init -1 python:
     # Dedicated looping ambient channel for NScripter `waveloop` (rain, cicadas, heartbeats)
     renpy.music.register_channel("ambient", mixer="sfx", loop=True, tight=True)
+    # Extra one-shot SFX channels so simultaneous / back-to-back SE calls never clip each other
+    for _sfx_ch in ("sfx_2", "sfx_3", "sfx_4"):
+        renpy.music.register_channel(_sfx_ch, mixer="sfx", loop=False)
+    for _stop_ch in ("ambient", "sfx_2", "sfx_3", "sfx_4"):
+        if _stop_ch not in config.main_menu_stop_channels:
+            config.main_menu_stop_channels.append(_stop_ch)
 
 init -1:
     define config.name = _("月姬 ～Classic HD～")
     define gui.show_name = False
-    define config.version = "2.0.4"
+    define config.version = "2.1.0"
     define gui.about = _("非官方开源 BYOA 兼容引擎（MIT）")
     define build.name = "BlueGlassHD"
 
@@ -68,7 +74,10 @@ init python:
     build.classify('log.txt', None)
     build.classify('traceback.txt', None)
 
-    # Hard BYOA Compliance Guard: NEVER pack user-imported original/derived assets or saves!
+    # Hard BYOA Compliance Guard: NEVER pack user-imported original/derived assets, saves, or bytecode cache!
+    # Prepend to early_base_patterns so Ren'Py 00build.rpy's BYTECODE_FILE ("all") rule can NEVER leak story bytecode!
+    build.early_base_patterns.insert(0, ("game/cache/**", None))
+    build.early_base_patterns.insert(0, ("**.rpyb", None))
     build.classify('game/images/**', None)
     build.classify('game/story/**', None)
     build.classify('game/saves/**', None)
@@ -80,6 +89,5 @@ init python:
     build.classify('game/core/story_variables.rpy*', None)
     build.classify('game/core/image_definitions.rpy*', None)
     build.classify('game/core/byoa_meta.rpy*', None)
-    build.classify('game/audio/0*', None)
-    build.classify('game/audio/1*', None)
-    build.classify('game/audio/se_*', None)
+    build.classify('game/audio/ui_*', 'all')
+    build.classify('game/audio/**', None)

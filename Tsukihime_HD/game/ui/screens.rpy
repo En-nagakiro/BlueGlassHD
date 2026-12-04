@@ -6,6 +6,12 @@
 init offset = -1
 
 init -1 python:
+    def get_main_vol_pct():
+        try:
+            return int(round(_preferences.get_mixer("main") * 100))
+        except Exception:
+            return 100
+
     def get_bgm_vol_pct():
         try:
             return int(round(_preferences.get_mixer("music") * 100))
@@ -22,7 +28,7 @@ init -1 python:
     NEAR_HEROINE_PROFILES = [
         ("arc",  "爱尔奎特", "ARCUEID", "ark_regard", "#dec894", [
             ("clear_ark_true", "s52a", "TRUE · 月姬",     "TRUE · Moon Princess"),
-            ("clear_ark_good", "s53a", "GOOD · 白昼之月", "GOOD · Dawn Moon"),
+            ("clear_ark_good", "s53a", "GOOD · 黎明之月", "GOOD · Dawn Moon"),
         ]),
         ("ciel", "希耶尔",   "CIEL",    "ciel_regard", "#98c2e2", [
             ("clear_ciel_true", "s310", "TRUE · 日光",     "TRUE · Sunlight"),
@@ -32,15 +38,15 @@ init -1 python:
 
     FAR_HEROINE_PROFILES = [
         ("akiha",  "远野秋叶", "AKIHA",  "akiha_regard",  "#d698a3", [
-            ("clear_akiha_true", "s385", "TRUE · 苍之月",     "TRUE · Blue Moon"),
-            ("clear_akiha_good", "s384", "NORMAL · 四季之梦", "NORMAL · Distant Dream"),
+            ("clear_akiha_true", "s385", "TRUE · 苍之月",       "TRUE · Blue Moon"),
+            ("clear_akiha_good", "s384", "NORMAL · 远方的苇莺", "NORMAL · Distant Warbler"),
         ]),
         ("hisui",  "翡翠",     "HISUI",  "hisui_regard",  "#9ac9cf", [
-            ("clear_hisui_true", "s412", "TRUE · 拂晓之梦", "TRUE · Dream at Dawn"),
-            ("clear_hisui_good", "s413", "GOOD · 阳向之梦", "GOOD · Sunny Dream"),
+            ("clear_hisui_true", "s412", "TRUE · 真昼之月", "TRUE · Midday Moon"),
+            ("clear_hisui_good", "s413", "GOOD · 日向之梦", "GOOD · Sunny Dream"),
         ]),
         ("kohaku", "琥珀",     "KOHAKU", "kohaku_regard", "#ddb692", [
-            ("clear_kohaku_true", "s429", "TRUE · 阳向之梦", "TRUE · Sunny Garden"),
+            ("clear_kohaku_true", "s429", "TRUE · 向阳之庭", "TRUE · Sunny Garden"),
         ]),
     ]
 
@@ -58,6 +64,522 @@ init -1 python:
             return max(0, int(getattr(store, var_name, 0)))
         except Exception:
             return 0
+
+    import math as _title_math
+    import random as _title_random
+    import time as _title_time
+
+    class _TitleParallaxTracker(NoRollback):
+        """
+        Frame-rate independent exponentially damped mouse tracker for the title screen.
+        Uses high-resolution perf_counter (QPC) timing and locks strictly to Ren'Py's
+        per-frame counter (`config.frames`) so all depth layers rendered in the same
+        frame share the exact same normalized offset in [-1, +1] with zero inter-layer
+        tearing, zero Windows 15.6ms GetTickCount64 judder, and zero startup corner snap.
+        """
+        def __init__(self):
+            self.cx = 0.0
+            self.cy = 0.0
+            self.last_t = None
+            self.last_frame = None
+            self.has_mouse = False
+
+        def __getstate__(self):
+            return {}
+
+        def __setstate__(self, state):
+            self.cx = 0.0
+            self.cy = 0.0
+            self.last_t = None
+            self.last_frame = None
+            self.has_mouse = False
+
+        def get_offset(self):
+            frame_id = getattr(config, "frames", None)
+            if frame_id is not None and self.last_frame == frame_id:
+                return self.cx, self.cy
+
+            now = _title_time.perf_counter()
+            try:
+                mx, my = renpy.get_mouse_pos()
+                mx_f, my_f = float(mx), float(my)
+            except Exception:
+                mx_f, my_f = 0.0, 0.0
+
+            iface = getattr(renpy.display, "interface", None)
+            mouse_focused = getattr(iface, "mouse_focused", True) if iface is not None else True
+
+            if mx_f != 0.0 or my_f != 0.0:
+                self.has_mouse = True
+
+            # Keep title centered on cold startup / keyboard launch / unfocused window
+            if (not self.has_mouse) or (not mouse_focused):
+                tx, ty = 0.0, 0.0
+            else:
+                hw = max(1.0, float(config.screen_width) * 0.5)
+                hh = max(1.0, float(config.screen_height) * 0.5)
+                tx = max(-1.0, min(1.0, (mx_f - hw) / hw))
+                ty = max(-1.0, min(1.0, (my_f - hh) / hh))
+
+            if self.last_t is None:
+                self.last_t = now
+                self.last_frame = frame_id
+                return self.cx, self.cy
+
+            dt = now - self.last_t
+            if dt > 0.0:
+                # Gently resume smoothing after returning from submenus without snapping
+                if dt > 0.25:
+                    dt = 0.016
+                k = 1.0 - _title_math.exp(-dt / 0.16)
+                self.cx += (tx - self.cx) * k
+                self.cy += (ty - self.cy) * k
+                self.last_t = now
+            self.last_frame = frame_id
+            return self.cx, self.cy
+
+    _TITLE_PARALLAX = _TitleParallaxTracker()
+
+    class _TitleParallaxFn(NoRollback):
+        """Pickle-safe, value-comparable ATL function driving soft 4-10px depth parallax."""
+        def __init__(self, amp_x=6.0, amp_y=4.0):
+            self.amp_x = float(amp_x)
+            self.amp_y = float(amp_y)
+
+        def __call__(self, trans, st, at):
+            nx, ny = _TITLE_PARALLAX.get_offset()
+            trans.subpixel = True
+            trans.xoffset = -nx * self.amp_x
+            trans.yoffset = -ny * self.amp_y
+            return 0.0
+
+        def __eq__(self, other):
+            return (
+                isinstance(other, _TitleParallaxFn)
+                and self.amp_x == other.amp_x
+                and self.amp_y == other.amp_y
+            )
+
+        def __hash__(self):
+            return hash(("_TitleParallaxFn", self.amp_x, self.amp_y))
+
+    class TitleParticleField(renpy.Displayable, NoRollback):
+        """
+        Stateless real-time GL2/ANGLE2 astronomical starry-night particle field.
+        Renders breathing high-altitude star glints, occasional slender shooting stars
+        with gossamer fading tails (every ~6-10s along sky edges), and ultra-fine
+        moonlight / cloud-crevice dust motes (~0.15ms/frame, pickle-safe, reentrant).
+        """
+
+        _duplicatable = False
+        _MCX = 1330.5
+        _MCY = 495.5
+        _MR = 346.0
+        _img_cache = None
+        _visit_imgs = None
+        nosave = ["_img_cache", "_visit_imgs"]
+
+        _SPRITE_PATHS = {
+            "glint":         "gui/particles/star_glint.png",
+            "dust":          "gui/particles/moon_dust.png",
+            "dust_violet":   "gui/particles/moon_dust_violet.png",
+            "meteor_silver": "gui/particles/meteor_silver.png",
+            "meteor_cyan":   "gui/particles/meteor_cyan.png",
+        }
+
+        def __init__(self, preset="eclipse_mid", **properties):
+            super(TitleParticleField, self).__init__(**properties)
+            self.preset = preset
+            self.specs, self.meteors, self.meteor_cycle, self.meteor_first_t = self._build_specs(preset)
+            self._img_cache = None
+            self._visit_imgs = None
+
+        def __getstate__(self):
+            return {"preset": self.preset}
+
+        def __setstate__(self, state):
+            super(TitleParticleField, self).__init__()
+            self.preset = state["preset"]
+            self.specs, self.meteors, self.meteor_cycle, self.meteor_first_t = self._build_specs(self.preset)
+            self._img_cache = None
+            self._visit_imgs = None
+
+        def __eq__(self, other):
+            return isinstance(other, TitleParticleField) and self.preset == other.preset
+
+        def __hash__(self):
+            return hash(("TitleParticleField", self.preset))
+
+        @staticmethod
+        def _build_specs(preset):
+            W, H = 1920.0, 1080.0
+            seed_map = {
+                "default_sky":   20041,
+                "default_dust":  20042,
+                "eclipse_sky":   20043,
+                "eclipse_mid":   20044,
+                "eclipse_front": 20045,
+            }
+            rng = _title_random.Random(seed_map.get(preset, 20044))
+            specs = []
+            meteors = []
+            meteor_cycle = 0.0
+            meteor_first_t = 0.0
+
+            def add_star(x0, y0, sc, alpha_pk, phase=None):
+                ph0 = rng.uniform(0.0, 6.283) if phase is None else (phase * 6.283)
+                specs.append((
+                    "glint", float(x0), float(y0), 0.0, 0.0, 0.0,
+                    0.0, 0.0, rng.uniform(0.0, 6.283),
+                    rng.uniform(0.62, 1.12), float(ph0),
+                    rng.uniform(-2.2, 2.2), rng.uniform(-1.4, 1.4),
+                    float(sc), float(alpha_pk),
+                ))
+
+            def add_dust(kind, x0, y_bot, y_span, vy, sc, alpha_pk, phase=None):
+                ph0 = rng.uniform(0.0, 1.0) if phase is None else (phase % 1.0)
+                specs.append((
+                    kind, float(x0), float(y_bot), float(y_span), float(vy), float(ph0),
+                    rng.uniform(5.0, 13.0), rng.uniform(0.22, 0.46), rng.uniform(0.0, 6.283),
+                    rng.uniform(0.75, 1.45), rng.uniform(0.0, 6.283),
+                    0.0, 0.0,
+                    float(sc), float(alpha_pk),
+                ))
+
+            def build_meteors(kind, tracks, intervals, first_t, len_range=(0.86, 1.12), thk_range=(0.58, 0.72), alpha_range=(0.76, 0.90)):
+                t_cur = 0.0
+                out = []
+                n_tr = len(tracks)
+                for idx, gap in enumerate(intervals):
+                    x0, y0, x1, y1 = tracks[(idx * 2 + (idx // n_tr)) % n_tr]
+                    jx = rng.uniform(-18.0, 18.0)
+                    jy = rng.uniform(-10.0, 10.0)
+                    sx0, sy0 = x0 + jx, y0 + jy
+                    sx1, sy1 = x1 + jx * 0.85, y1 + jy * 0.85
+                    ang = _title_math.atan2(sy1 - sy0, sx1 - sx0)
+                    dur = rng.uniform(0.76, 0.94)
+                    len_sc = rng.uniform(len_range[0], len_range[1])
+                    thk_sc = rng.uniform(thk_range[0], thk_range[1])
+                    apk = rng.uniform(alpha_range[0], alpha_range[1])
+                    out.append((kind, t_cur, dur, sx0, sy0, sx1, sy1, ang, len_sc, thk_sc, apk))
+                    t_cur += float(gap)
+                return out, t_cur, float(first_t)
+
+            if preset == "default_sky":
+                # 1. Clean high-altitude celestial starlight glints breathing in open midnight sky
+                glint_slots = [
+                    (585, 185), (735, 118), (870, 205), (635, 425),
+                    (810, 395), (705, 690), (1795, 185), (1840, 475),
+                    (1765, 715),
+                ]
+                for i, (gx, gy) in enumerate(glint_slots):
+                    add_star(
+                        gx + rng.uniform(-18.0, 18.0),
+                        gy + rng.uniform(-14.0, 14.0),
+                        rng.uniform(0.23, 0.36),
+                        rng.uniform(0.62, 0.92),
+                        phase=(i / float(len(glint_slots))) + rng.uniform(0.0, 0.08),
+                    )
+
+                # 2. Occasional slender silver-white shooting star along midnight sky edges (every 6.4-9.6s)
+                default_tracks = [
+                    (935.0,  62.0,  555.0, 255.0),
+                    (1902.0, 52.0, 1708.0, 222.0),
+                    (1145.0, 34.0,  775.0, 148.0),
+                    (830.0, 255.0,  545.0, 465.0),
+                    (1892.0, 250.0, 1776.0, 490.0),
+                ]
+                default_gaps = [7.4, 8.9, 6.4, 9.6, 7.1, 8.5, 6.8, 9.3, 7.8, 6.5]
+                meteors, meteor_cycle, meteor_first_t = build_meteors("meteor_silver", default_tracks, default_gaps, first_t=3.0)
+
+            elif preset == "default_dust":
+                # Sparse rising ultra-fine silver-blue moonlight dust motes
+                for i in range(14):
+                    band_x = 510.0 + (i + rng.uniform(0.18, 0.82)) * ((W - 550.0) / 14.0)
+                    y_bot = rng.uniform(660.0, H + 25.0)
+                    y_span = rng.uniform(360.0, 620.0)
+                    add_dust(
+                        "dust", band_x, y_bot, y_span,
+                        rng.uniform(9.0, 17.0),
+                        rng.uniform(0.16, 0.28),
+                        rng.uniform(0.36, 0.68),
+                        phase=(i / 14.0) + rng.uniform(0.0, 0.06),
+                    )
+
+            elif preset == "eclipse_sky":
+                # 1. High-altitude celestial star glints strictly in open upper cobalt sky
+                glint_slots_e = [
+                    (575, 190), (725, 128), (865, 225), (650, 385),
+                    (845, 420), (1685, 118), (1790, 175), (1835, 395),
+                ]
+                for i, (gx, gy) in enumerate(glint_slots_e):
+                    add_star(
+                        gx + rng.uniform(-16.0, 16.0),
+                        gy + rng.uniform(-12.0, 12.0),
+                        rng.uniform(0.25, 0.39),
+                        rng.uniform(0.68, 0.95),
+                        phase=(i / float(len(glint_slots_e))) + rng.uniform(0.0, 0.08),
+                    )
+
+                # 2. Occasional slender pale-cyan shooting star across upper cobalt sky edges (every 6.3-9.7s)
+                eclipse_tracks = [
+                    (940.0,  56.0,  565.0, 248.0),
+                    (1902.0, 56.0, 1705.0, 224.0),
+                    (1140.0, 32.0,  770.0, 146.0),
+                    (845.0, 220.0,  560.0, 415.0),
+                    (1904.0, 155.0, 1768.0, 365.0),
+                ]
+                eclipse_gaps = [7.8, 6.6, 9.4, 7.2, 8.7, 6.3, 9.7, 7.5, 8.2, 6.9]
+                meteors, meteor_cycle, meteor_first_t = build_meteors(
+                    "meteor_cyan", eclipse_tracks, eclipse_gaps, first_t=3.2,
+                    len_range=(0.94, 1.18), thk_range=(0.66, 0.78), alpha_range=(0.88, 0.98),
+                )
+
+            elif preset == "eclipse_mid":
+                # Ultra-fine ice-blue & pale-violet light dust emerging gently from violet cloud sea crevices
+                total_mid = 30
+                for i in range(total_mid):
+                    kind = "dust" if (i % 2 == 0) else "dust_violet"
+                    x0 = 540.0 + (i + rng.uniform(0.16, 0.84)) * ((W - 580.0) / float(total_mid))
+                    y_bot = rng.uniform(740.0, H + 30.0)
+                    y_span = rng.uniform(220.0, 420.0)
+                    add_dust(
+                        kind, x0, y_bot, y_span,
+                        rng.uniform(11.0, 22.0),
+                        rng.uniform(0.18, 0.32),
+                        rng.uniform(0.48, 0.84),
+                        phase=(i / float(total_mid)) + rng.uniform(0.0, 0.04),
+                    )
+
+            else:  # eclipse_front
+                # Sparse foreground ultra-fine ice-blue & pale-violet light dust gliding over near mist
+                total_fg = 11
+                for i in range(total_fg):
+                    kind = "dust" if (i % 2 == 0) else "dust_violet"
+                    x0 = 590.0 + (i + rng.uniform(0.18, 0.82)) * ((W - 650.0) / float(total_fg))
+                    y_bot = rng.uniform(880.0, H + 35.0)
+                    y_span = rng.uniform(180.0, 300.0)
+                    add_dust(
+                        kind, x0, y_bot, y_span,
+                        rng.uniform(18.0, 30.0),
+                        rng.uniform(0.18, 0.32),
+                        rng.uniform(0.36, 0.64),
+                        phase=(i / float(total_fg)) + rng.uniform(0.0, 0.07),
+                    )
+
+            return specs, meteors, meteor_cycle, meteor_first_t
+
+        def _ensure_imgs(self):
+            if getattr(self, "_img_cache", None) is not None:
+                return
+            img_cache = {}
+            needed = set()
+            for sp in self.specs:
+                needed.add(sp[0])
+            for mp in self.meteors:
+                needed.add(mp[0])
+            for k in needed:
+                path = self._SPRITE_PATHS.get(k)
+                if path and renpy.loadable(path):
+                    img_cache[k] = Image(path)
+            self._img_cache = img_cache
+            self._visit_imgs = list(img_cache.values())
+
+        def visit(self):
+            self._ensure_imgs()
+            return list(self._visit_imgs) if self._visit_imgs else []
+
+        def render(self, width, height, st, at):
+            self._ensure_imgs()
+            rv = renpy.Render(width, height)
+            img_cache = self._img_cache
+            if not img_cache:
+                return rv
+
+            base_renders = {}
+            for k, img in img_cache.items():
+                cr = renpy.render(img, width, height, st, at)
+                bw, bh = cr.get_size()
+                base_renders[k] = (cr, bw, bh, bw * 0.5, bh * 0.5)
+
+            sin = _title_math.sin
+            cos = _title_math.cos
+            hypot = _title_math.hypot
+            radians = _title_math.radians
+            Matrix2D = renpy.display.matrix.Matrix2D
+            add_blend = config.gl_blend_func.get("add")
+            mcx, mcy, mr = self._MCX, self._MCY, self._MR
+            is_default = self.preset.startswith("default_")
+
+            # 1. Breathing high-altitude star glints & ultra-fine rising moonlight / crevice dust
+            for spec in self.specs:
+                (kind, x0, y_bot, y_span, vy, ph0, sw_amp, sw_f, sw_p,
+                 tw_f, tw_p, rot0, rot_sp, sc, alpha_pk) = spec
+                entry = base_renders.get(kind)
+                if entry is None:
+                    continue
+
+                if kind == "glint":
+                    x = x0
+                    y = y_bot
+                    env = 1.0
+                else:
+                    prog = (ph0 + (st * vy) / y_span) % 1.0
+                    y = y_bot - prog * y_span
+                    x = x0 + sin(st * sw_f + sw_p) * sw_amp + cos(st * sw_f * 0.43 + sw_p) * (sw_amp * 0.35)
+                    fi = 1.0 if prog >= 0.22 else (prog / 0.22)
+                    fo = 1.0 if prog <= 0.72 else ((1.0 - prog) / 0.28)
+                    env = (fi * fi * (3.0 - 2.0 * fi)) * (fo * fo * (3.0 - 2.0 * fo))
+
+                # Soft left-menu readability guard (x < 520 fades smoothly so left UI text is spotless)
+                if x < 520.0:
+                    lx_t = max(0.0, (x - 380.0) / 140.0)
+                    env *= lx_t * lx_t * (3.0 - 2.0 * lx_t)
+
+                # Continuous moon-disc & `月姫` calligraphy corridor protection at live (x, y)
+                d_moon = hypot(x - mcx, y - mcy)
+                if kind == "glint":
+                    if d_moon <= mr + 68.0:
+                        continue
+                    if d_moon < mr + 112.0:
+                        gt = (d_moon - (mr + 68.0)) / 44.0
+                        env *= gt * gt * (3.0 - 2.0 * gt)
+                elif is_default:
+                    if 145.0 < y < 805.0:
+                        dx_logo = abs(x - mcx)
+                        if dx_logo < 112.0:
+                            continue
+                        if dx_logo < 152.0:
+                            lt = (dx_logo - 112.0) / 40.0
+                            env *= lt * lt * (3.0 - 2.0 * lt)
+                    if d_moon <= mr + 24.0:
+                        continue
+                    if d_moon < mr + 72.0:
+                        mt = (d_moon - (mr + 24.0)) / 48.0
+                        env *= mt * mt * (3.0 - 2.0 * mt)
+                else:
+                    if 150.0 < y < 790.0:
+                        dx_logo = abs(x - mcx)
+                        if dx_logo < 104.0:
+                            continue
+                        if dx_logo < 142.0:
+                            lt = (dx_logo - 104.0) / 38.0
+                            env *= lt * lt * (3.0 - 2.0 * lt)
+                    if y < 695.0:
+                        cloud_lift = max(0.0, (y - 635.0) / 60.0)
+                        cloud_lift = cloud_lift * cloud_lift * (3.0 - 2.0 * cloud_lift)
+                        if d_moon < mr + 48.0:
+                            mt = max(0.0, (d_moon - (mr + 12.0)) / 36.0)
+                            mt = mt * mt * (3.0 - 2.0 * mt)
+                            env *= max(mt, cloud_lift)
+
+                tw_raw = 0.5 + 0.5 * sin(st * tw_f + tw_p)
+                if kind == "glint":
+                    tw = 0.16 + 0.84 * (tw_raw ** 2.1)
+                    cur_sc = sc * (0.86 + 0.16 * tw_raw)
+                else:
+                    tw = 0.52 + 0.48 * tw_raw
+                    cur_sc = sc
+
+                a = alpha_pk * env * tw
+                if a <= 0.012:
+                    continue
+
+                base_cr, bw, bh, cx, cy = entry
+                pr = renpy.Render(bw, bh)
+                if kind == "glint":
+                    ang = radians(rot0 + sin(st * 0.28 + sw_p) * rot_sp)
+                    ca, sa = cos(ang), sin(ang)
+                    r00, r01 = ca * cur_sc, -sa * cur_sc
+                    r10, r11 = sa * cur_sc, ca * cur_sc
+                    pr.reverse = Matrix2D(r00, r01, r10, r11)
+                    pr.forward = Matrix2D(ca / cur_sc, sa / cur_sc, -sa / cur_sc, ca / cur_sc)
+                    ocx = cx * r00 + cy * r01
+                    ocy = cx * r10 + cy * r11
+                else:
+                    pr.reverse = Matrix2D(cur_sc, 0.0, 0.0, cur_sc)
+                    pr.forward = Matrix2D(1.0 / cur_sc, 0.0, 0.0, 1.0 / cur_sc)
+                    ocx = cx * cur_sc
+                    ocy = cy * cur_sc
+
+                pr.add_shader("renpy.alpha")
+                pr.add_uniform("u_renpy_alpha", a)
+                pr.add_uniform("u_renpy_over", 1.0)
+                if add_blend is not None:
+                    pr.add_property("blend_func", add_blend)
+                pr.blit(base_cr, (0, 0))
+                rv.subpixel_blit(pr, (x - ocx, y - ocy))
+
+            # 2. Occasional slender astronomical shooting star along night-sky margins
+            if self.meteors and self.meteor_cycle > 0.0 and st >= self.meteor_first_t:
+                t_mod = (st - self.meteor_first_t) % self.meteor_cycle
+                for mspec in self.meteors:
+                    mkind, t_start, dur, mx0, my0, mx1, my1, mang, len_sc, thk_sc, mapk = mspec
+                    dt_m = t_mod - t_start
+                    if dt_m < 0.0:
+                        dt_m += self.meteor_cycle
+                    if dt_m > dur:
+                        continue
+                    entry = base_renders.get(mkind)
+                    if entry is None:
+                        continue
+
+                    u = dt_m / dur
+                    hx = mx0 + (mx1 - mx0) * u
+                    hy = my0 + (my1 - my0) * u
+
+                    # Swift ignition -> crisp luminous peak -> smooth atmospheric burn-out
+                    if u < 0.18:
+                        t_in = u / 0.18
+                        m_env = t_in * t_in * (3.0 - 2.0 * t_in)
+                    elif u > 0.52:
+                        m_env = ((1.0 - u) / 0.48) ** 1.65
+                    else:
+                        m_env = 1.0
+
+                    # Tail elongates quickly on entry and gently contracts as it extinguishes
+                    if u < 0.26:
+                        l_env = 0.42 + 0.58 * (u / 0.26)
+                    elif u > 0.68:
+                        l_env = 1.0 - 0.35 * ((u - 0.68) / 0.32)
+                    else:
+                        l_env = 1.0
+
+                    a_m = mapk * m_env
+                    if a_m <= 0.012:
+                        continue
+
+                    base_cr, bw, bh, _, cy = entry
+                    px = bw * 0.89
+                    py = cy
+                    sx = len_sc * l_env
+                    sy = thk_sc
+                    ca, sa = cos(mang), sin(mang)
+                    r00, r01 = ca * sx, -sa * sy
+                    r10, r11 = sa * sx, ca * sy
+
+                    pr = renpy.Render(bw, bh)
+                    pr.reverse = Matrix2D(r00, r01, r10, r11)
+                    pr.forward = Matrix2D(ca / sx, sa / sx, -sa / sy, ca / sy)
+                    ocx = px * r00 + py * r01
+                    ocy = px * r10 + py * r11
+
+                    pr.add_shader("renpy.alpha")
+                    pr.add_uniform("u_renpy_alpha", a_m)
+                    pr.add_uniform("u_renpy_over", 1.0)
+                    if add_blend is not None:
+                        pr.add_property("blend_func", add_blend)
+                    pr.blit(base_cr, (0, 0))
+                    rv.subpixel_blit(pr, (hx - ocx, hy - ocy))
+
+            renpy.redraw(self, 0)
+            return rv
+
+    TITLE_PARTICLES_DEFAULT_SKY = TitleParticleField("default_sky")
+    TITLE_PARTICLES_DEFAULT_DUST = TitleParticleField("default_dust")
+    TITLE_PARTICLES_ECLIPSE_SKY = TitleParticleField("eclipse_sky")
+    TITLE_PARTICLES_ECLIPSE_MID = TitleParticleField("eclipse_mid")
+    TITLE_PARTICLES_ECLIPSE_FRONT = TitleParticleField("eclipse_front")
 
 
 ## ==============================================================================
@@ -81,13 +603,25 @@ transform modal_editorial_in:
     alpha 0.0 yoffset 10
     easein 0.22 alpha 1.0 yoffset 0
 
-# Eclipse (月蝕) Animated Title Screen GL2 Parallax Cloud, Corona & Crystal Shard Transforms
-transform title_cloud_loop_ltr(period=60.0, y_pos=520, alpha_val=1.0):
+# Default & Eclipse (月蝕) Animated Title Screen GL2 Parallax, Cloud & Lunar Aura Transforms
+transform title_parallax_bg(amp_x=4.5, amp_y=3.2, base_zoom=1.014):
+    subpixel True
+    xalign 0.5
+    yalign 0.5
+    zoom base_zoom
+    function _TitleParallaxFn(amp_x, amp_y)
+
+transform title_parallax_layer(amp_x=6.0, amp_y=4.0):
+    subpixel True
+    function _TitleParallaxFn(amp_x, amp_y)
+
+transform title_cloud_loop_ltr(period=60.0, y_pos=520, alpha_val=1.0, y_zoom=1.0):
     subpixel True
     ypos y_pos
+    yzoom y_zoom
     alpha alpha_val
-    xpos -1920
-    linear period xpos 0
+    xpos -2880
+    linear period xpos -960
     repeat
 
 transform title_corona_breathe:
@@ -95,26 +629,19 @@ transform title_corona_breathe:
     blend "add"
     xpos 850
     ypos 16
-    alpha 0.36
-    easein_quad 3.4 alpha 0.72
-    easeout_quad 3.4 alpha 0.36
+    alpha 0.32
+    easein_quad 3.6 alpha 0.68
+    easeout_quad 3.6 alpha 0.32
     repeat
 
-transform title_motes_float(period=11.0, start_y=160, rise=72, x_pos=810, sway=12):
+transform title_default_aura_breathe:
     subpixel True
-    xpos x_pos
-    ypos start_y
-    xoffset 0
-    alpha 0.0
-    parallel:
-        linear period ypos (start_y - rise)
-    parallel:
-        easein (period * 0.25) alpha 0.92
-        pause (period * 0.45)
-        easeout (period * 0.30) alpha 0.0
-    parallel:
-        ease (period * 0.5) xoffset sway
-        ease (period * 0.5) xoffset 0
+    blend "add"
+    xpos 850
+    ypos 16
+    alpha 0.18
+    easein_quad 4.4 alpha 0.46
+    easeout_quad 4.4 alpha 0.18
     repeat
 
 
@@ -137,7 +664,8 @@ style gui_text:
     properties gui.text_properties("interface")
 
 style button:
-    properties gui.button_properties("button")
+    background None
+    padding (0, 0)
     hover_sound "audio/ui_hover.wav"
     activate_sound "audio/ui_click.wav"
 
@@ -386,35 +914,59 @@ default quick_menu = True
 screen quick_menu():
     zorder 100
 
-    if quick_menu and not main_menu:
-        frame:
-            xalign 0.986
-            yalign 0.988
-            background Frame("gui/mist/quick_pill.png", 20, 16)
-            padding (18, 7)
+    if quick_menu and not main_menu and not renpy.showing("phase_a") and not renpy.showing("phase_b"):
+        $ qbuttons = [
+            ("Q.SAVE", QuickSave()),
+            ("Q.LOAD", QuickLoad()),
+            ("SAVE", ShowMenu("save")),
+            ("LOAD", ShowMenu("load")),
+            ("AUTO", Preference("auto-forward", "toggle")),
+            ("SKIP", Skip()),
+            ("TREE", ShowMenu("flowchart")),
+            ("LOG", ShowMenu("history")),
+            ("CONFIG", ShowMenu("preferences")),
+        ]
 
-            hbox:
-                spacing 16
+        if persistent.aspect_mode != "16x9_full":
+            # 4:3 mode: sleek dark-frosted vertical dock centered cleanly inside the right 240px pillar (x=1680..1920)
+            # Uses quick_pill.png (dark translucent glass) so controls stay legible over bright white/daytime pillars!
+            frame:
+                xpos 1800
+                xanchor 0.5
+                yalign 0.96
+                xsize 104
+                background Frame("gui/mist/quick_pill.png", 20, 16)
+                padding (10, 12)
 
-                $ qbuttons = [
-                    ("Q.SAVE", QuickSave()),
-                    ("Q.LOAD", QuickLoad()),
-                    ("SAVE", ShowMenu("save")),
-                    ("LOAD", ShowMenu("load")),
-                    ("AUTO", Preference("auto-forward", "toggle")),
-                    ("SKIP", Skip()),
-                    ("TREE", ShowMenu("flowchart")),
-                    ("LOG", ShowMenu("history")),
-                    ("CONFIG", ShowMenu("preferences")),
-                ]
+                vbox:
+                    xalign 0.5
+                    spacing 4
+                    for label_text, act in qbuttons:
+                        button:
+                            action act
+                            xsize 84
+                            ysize 30
+                            background None
+                            hover_background Frame("gui/mist/nav_hover.png", 12, 10)
+                            padding (0, 0)
+                            text label_text size 12 color "#b2c4d8" hover_color "#ffffff" selected_color "#a2c6e6" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
+        else:
+            # 16:9 widescreen mode: compact bottom-right floating capsule
+            frame:
+                xalign 0.988
+                yalign 0.990
+                background Frame("gui/mist/quick_pill.png", 20, 16)
+                padding (16, 6)
 
-                for label_text, act in qbuttons:
-                    button:
-                        action act
-                        background None
-                        hover_background None
-                        padding (2, 1)
-                        text label_text size 12 color "#92a5ba" hover_color "#ffffff" selected_color "#a2c6e6" font "fonts/lxgw_xihei.ttf"
+                hbox:
+                    spacing 14
+                    for label_text, act in qbuttons:
+                        button:
+                            action act
+                            background None
+                            hover_background None
+                            padding (2, 1)
+                            text label_text size 12 color "#92a5ba" hover_color "#ffffff" selected_color "#a2c6e6" font "fonts/lxgw_xihei.ttf"
 
 
 init python:
@@ -435,40 +987,70 @@ screen main_menu():
         $ cleared_cnt = get_cleared_endings_count()
 
         if tsuki_unlocked and renpy.loadable("gui/title_eclipse_moon.png") and renpy.loadable("gui/title_eclipse_kanji.png"):
-            # Post-5-Route Clear (Eclipse / 月蝕): Rich Saturated Cobalt-Violet Sky + Live Seamless Parallax Clouds
-            add "gui/main_menu_eclipse_sky.webp"
+            # Post-5-Route Clear (Eclipse / 月蝕): Cobalt-Violet Starry Sky + Depth Mouse Micro-Parallax (4-10px)
+            add "gui/main_menu_eclipse_sky.webp" at title_parallax_bg(amp_x=4.0, amp_y=2.8, base_zoom=1.014)
+            add TITLE_PARTICLES_ECLIPSE_SKY at title_parallax_layer(amp_x=4.0, amp_y=2.8)
 
-            # Layer 1: Upper-sky moonlit cotton wisps drifting gently BEHIND the moon
-            hbox at title_cloud_loop_ltr(period=94.0, y_pos=0, alpha_val=0.86):
-                spacing 0
-                add "gui/title_cloud_high.png"
-                add "gui/title_cloud_high.png"
+            # Layer 1: Upper-sky moonlit cotton wisps drifting gently BEHIND the moon (3 seamless tiles for zero edge gaps)
+            fixed at title_parallax_layer(amp_x=5.0, amp_y=3.5):
+                xsize 1920
+                ysize 1080
+                hbox at title_cloud_loop_ltr(period=94.0, y_pos=0, alpha_val=0.86):
+                    spacing 0
+                    add "gui/title_cloud_high.png"
+                    add "gui/title_cloud_high.png"
+                    add "gui/title_cloud_high.png"
 
             # Layer 2: Radiant Full Moon + Breathing Additive Ice-Cyan / Amethyst Corona
-            add "gui/title_eclipse_moon.png" xpos 850 ypos 16
-            add "gui/title_eclipse_corona.png" at title_corona_breathe
+            fixed at title_parallax_layer(amp_x=6.0, amp_y=4.2):
+                xsize 1920
+                ysize 1080
+                add "gui/title_eclipse_moon.png" xpos 850 ypos 16
+                add "gui/title_eclipse_corona.png" at title_corona_breathe
 
-            # Layer 3: Billowing moonlit violet-lavender cumulus sea (mid-far parallax)
-            hbox at title_cloud_loop_ltr(period=56.0, y_pos=520, alpha_val=0.96):
-                spacing 0
-                add "gui/title_cloud_far.png"
-                add "gui/title_cloud_far.png"
+            # Layer 3: Billowing moonlit violet-lavender cumulus sea (3 tiles + vertical bottom overscan)
+            fixed at title_parallax_layer(amp_x=7.5, amp_y=5.0):
+                xsize 1920
+                ysize 1080
+                hbox at title_cloud_loop_ltr(period=56.0, y_pos=520, alpha_val=0.96, y_zoom=1.024):
+                    spacing 0
+                    add "gui/title_cloud_far.png"
+                    add "gui/title_cloud_far.png"
+                    add "gui/title_cloud_far.png"
 
-            # Layer 4: Authentic white-filled, deep-indigo-outlined `月姫` calligraphy + drifting blue glass shards
-            add "gui/title_eclipse_kanji.png" xpos 1150 ypos 160
-            add "gui/title_motes_a.png" at title_motes_float(period=11.0, start_y=165, rise=66, x_pos=810, sway=12)
-            add "gui/title_motes_b.png" at title_motes_float(period=15.0, start_y=190, rise=82, x_pos=825, sway=-14)
+            # Layer 4: Ultra-fine ice-blue & pale-violet cloud-crevice dust + carved pearl `月姫` calligraphy
+            add TITLE_PARTICLES_ECLIPSE_MID at title_parallax_layer(amp_x=8.0, amp_y=5.4)
+            fixed at title_parallax_layer(amp_x=8.4, amp_y=5.6):
+                xsize 1920
+                ysize 1080
+                add "gui/title_eclipse_kanji.png" xpos 1150 ypos 160
 
-            # Layer 5: Foreground silky translucent amethyst mist gliding smoothly across lower moon rim
-            hbox at title_cloud_loop_ltr(period=34.0, y_pos=650, alpha_val=0.84):
-                spacing 0
-                add "gui/title_cloud_near.png"
-                add "gui/title_cloud_near.png"
+            # Layer 5: Foreground silky translucent amethyst mist & sparse foreground crevice dust
+            fixed at title_parallax_layer(amp_x=10.0, amp_y=6.5):
+                xsize 1920
+                ysize 1080
+                hbox at title_cloud_loop_ltr(period=34.0, y_pos=650, alpha_val=0.82, y_zoom=1.032):
+                    spacing 0
+                    add "gui/title_cloud_near.png"
+                    add "gui/title_cloud_near.png"
+                    add "gui/title_cloud_near.png"
+                add TITLE_PARTICLES_ECLIPSE_FRONT
 
-            # Layer 6: Velvet-indigo left spine readability gradient (keeps left menu text crystal-clear)
+            # Layer 6: Fixed velvet-indigo left spine readability gradient (anchored to UI plane, 0px shift)
             add "gui/title_eclipse_left_veil.png" xpos 0 ypos 0
         else:
-            add "gui/main_menu.webp"
+            # Default Astronomical Night Title Screen + Depth Mouse Micro-Parallax (4.5-9px)
+            fixed at title_parallax_bg(amp_x=4.5, amp_y=3.2, base_zoom=1.014):
+                xsize 1920
+                ysize 1080
+                add "gui/main_menu.webp"
+                if renpy.loadable("gui/title_default_aura.png"):
+                    fixed at title_parallax_layer(amp_x=1.5, amp_y=1.0):
+                        xsize 1920
+                        ysize 1080
+                        add "gui/title_default_aura.png" at title_default_aura_breathe
+            add TITLE_PARTICLES_DEFAULT_SKY at title_parallax_layer(amp_x=5.5, amp_y=3.8)
+            add TITLE_PARTICLES_DEFAULT_DUST at title_parallax_layer(amp_x=9.0, amp_y=6.0)
 
         # Editorial Epigraph & Edition Header (Top-Left Spine X=136)
         vbox:
@@ -649,7 +1231,7 @@ screen main_menu():
                         add "gui/mist/dot_gold.png" xpos 4 yalign 0.5
                         text "ECLIPSE" xpos 24 yalign 0.5 size 20 font "fonts/lora_reg.ttf" kerning 3.5 color "#ebd49a" hover_color "#fff6dc"
                         if not is_ui_en():
-                            text "「月蝕」" xpos 238 yalign 0.52 size 15 font "fonts/lxgw_xihei_screen.ttf" color "#cbb378" hover_color "#fae7b8"
+                            text "「月蝕」" xpos 238 yalign 0.52 size 15 font "fonts/lxgw_xihei.ttf" color "#cbb378" hover_color "#fae7b8"
 
         hbox:
             xpos 136
@@ -694,7 +1276,7 @@ screen navigation():
             ypos 38
             spacing 6
 
-            text "月 姫" size 36 color "#eef4fa" font "fonts/lxgw_xihei_screen.ttf"
+            text "月 姫" size 36 color "#eef4fa" font "fonts/lxgw_xihei.ttf"
             text f"CLASSIC HD  ·  v{config.version}" size 12 color "#7e92a8" font "fonts/lxgw_xihei.ttf" kerning 2.0
 
         vbox:
@@ -750,7 +1332,7 @@ screen navigation():
                         yfill True
                         if is_cur_nav:
                             add "gui/mist/dot_accent.png" xpos 18 yalign 0.5
-                        text zh_lbl xpos (38 if is_cur_nav else 28) yalign 0.5 size 17 font ("fonts/lxgw_xihei_screen.ttf" if is_cur_nav else "fonts/lxgw_xihei.ttf") color ("#ffffff" if is_cur_nav else ("#b0becf" if is_quit else "#b2c1d3")) hover_color ("#f2b6c0" if is_quit else "#ffffff")
+                        text zh_lbl xpos (38 if is_cur_nav else 28) yalign 0.5 size 17 font ("fonts/lxgw_xihei.ttf" if is_cur_nav else "fonts/lxgw_xihei.ttf") color ("#ffffff" if is_cur_nav else ("#b0becf" if is_quit else "#b2c1d3")) hover_color ("#f2b6c0" if is_quit else "#ffffff")
 
 
 screen game_menu(title, scroll=None, subtitle=""):
@@ -764,7 +1346,7 @@ screen game_menu(title, scroll=None, subtitle=""):
         xpos 384
         ypos 50
         spacing 20
-        text title size 32 color "#eef4fa" font "fonts/lxgw_xihei_screen.ttf" yalign 0.5
+        text title size 32 color "#eef4fa" font "fonts/lxgw_xihei.ttf" yalign 0.5
         if subtitle:
             text subtitle size 14 color "#7e92a8" font "fonts/lxgw_xihei.ttf" yalign 0.62
 
@@ -864,50 +1446,68 @@ screen file_slots(title, subtitle=""):
 
             grid 3 2:
                 xalign 0.5
-                ypos 16
-                spacing 34
+                ypos 8
+                spacing 28
 
                 for i in range(6):
                     $ slot = i + 1
+                    $ slot_occupied = FileLoadable(slot)
 
-                    button:
-                        action FileAction(slot)
+                    fixed:
                         xsize 452
-                        ysize 322
-                        background Frame("gui/mist/card.png", 24, 24)
-                        hover_background Frame("gui/mist/card_sel.png", 24, 24)
-                        padding (24, 20)
+                        ysize 336
 
-                        vbox:
-                            spacing 12
-                            xalign 0.5
+                        button:
+                            action FileAction(slot)
+                            xfill True
+                            yfill True
+                            background Frame("gui/mist/card.png", 24, 24)
+                            hover_background Frame("gui/mist/card_sel.png", 24, 24)
+                            padding (24, 16)
 
-                            frame:
-                                xsize 404
-                                ysize 229
-                                background Solid("#0c1018")
-                                padding (2, 2)
+                            vbox:
+                                spacing 8
+                                xalign 0.5
 
                                 fixed:
-                                    xfill True
-                                    yfill True
-                                    add Solid("#0d121b")
+                                    xsize 404
+                                    ysize 229
+                                    add Frame("gui/mist/thumb_bg.png", 16, 16) xsize 404 ysize 229
                                     text ui_tr("空栏位", "Empty") size 15 color "#526275" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
-                                    add FileScreenshot(slot) xalign 0.5 yalign 0.5
+                                    if slot_occupied:
+                                        add AlphaMask(FileScreenshot(slot), Frame("gui/mist/mask_rr12.png", 16, 16)) xalign 0.5 yalign 0.5
 
-                            hbox:
-                                xsize 404
-                                text (f"Slot {slot:02d}" if is_ui_en() else f"存档 {slot:02d}") size 15 color "#a2c6e6" font "fonts/lxgw_xihei_screen.ttf" yalign 0.5
-                                text FileTime(slot, format=_("{#file_time}%Y-%m-%d  %H:%M"), empty=ui_tr("尚未保存", "Empty")) size 13 color "#8b9db2" font "fonts/lxgw_xihei.ttf" xalign 1.0 yalign 0.5
+                                hbox:
+                                    xsize 404
+                                    ysize 22
+                                    text (f"Slot {slot:02d}" if is_ui_en() else f"存档 {slot:02d}") size 15 color "#a2c6e6" font "fonts/lxgw_xihei.ttf" yalign 0.5
+                                    text FileTime(slot, format=_("{#file_time}%Y-%m-%d  %H:%M"), empty=ui_tr("尚未保存", "Empty")) size 13 color "#8b9db2" font "fonts/lxgw_xihei.ttf" xalign 1.0 yalign 0.5
 
-                            text FileSaveName(slot) size 13 color "#d2deec" font "fonts/lxgw_xihei.ttf"
+                                fixed:
+                                    xsize 340
+                                    ysize 24
+                                    clipping True
+                                    text FileSaveName(slot) size 13 color "#d2deec" font "fonts/lxgw_xihei.ttf" yalign 0.5
 
-                        key "save_delete" action FileDelete(slot)
+                            key "save_delete" action FileDelete(slot)
+
+                        if slot_occupied:
+                            button:
+                                action FileDelete(slot)
+                                activate_sound "audio/ui_cancel.wav"
+                                xpos 428
+                                xanchor 1.0
+                                ypos 282
+                                xsize 54
+                                ysize 26
+                                background Frame("gui/mist/pill_idle.png", 12, 10)
+                                hover_background Frame("gui/mist/pill_rose.png", 12, 10)
+                                text ui_tr("删除", "Del") size 12 color "#a8b9cc" hover_color "#fae0e4" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
 
             # Soft Rounded Capsule Pagination Bar
             frame:
                 xalign 0.5
-                ypos 742
+                ypos 748
                 background Frame("gui/mist/seg_track.png", 26, 22)
                 padding (10, 6)
 
@@ -970,6 +1570,7 @@ screen preferences():
 
     default pref_tab = "display"
 
+    $ main_pct = get_main_vol_pct()
     $ bgm_pct = get_bgm_vol_pct()
     $ sfx_pct = get_sfx_vol_pct()
     $ cleared_cnt = get_cleared_endings_count()
@@ -989,7 +1590,7 @@ screen preferences():
             spacing 26
 
             # ------------------------------------------------------------------
-            # Floating Capsule Segmented Tab Bar + Bilingual ZH / EN Toggle
+            # Floating Capsule Segmented Tab Bar + Reset Defaults + Bilingual Toggle
             # ------------------------------------------------------------------
             hbox:
                 xsize 1444
@@ -1009,13 +1610,26 @@ screen preferences():
                                 ysize 42
                                 background (Frame("gui/mist/pill_active.png", 20, 16) if is_t else None)
                                 hover_background (Frame("gui/mist/pill_active.png", 20, 16) if is_t else Frame("gui/mist/pill_hover.png", 20, 16))
-                                text tlbl size 16 color ("#ffffff" if is_t else "#a8b8cb") font ("fonts/lxgw_xihei_screen.ttf" if is_t else "fonts/lxgw_xihei.ttf") xalign 0.5 yalign 0.5
+                                text tlbl size 16 color ("#ffffff" if is_t else "#a8b8cb") font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
 
-                # Right-aligned UI Language Capsule Switcher (简体中文 | English)
+                # Right-aligned Reset Defaults + UI Language Capsule Switcher (简体中文 | English)
                 hbox:
                     xalign 1.0
                     yalign 0.5
-                    spacing 12
+                    spacing 14
+
+                    button:
+                        action Confirm(
+                            ui_tr("确定要将所有画面、阅读、声音与快进设置恢复为默认值吗？", "Restore all display, reading, audio, and skip settings to defaults?"),
+                            Function(tsuki_reset_default_preferences),
+                        )
+                        ysize 40
+                        background Frame("gui/mist/pill_idle.png", 18, 14)
+                        hover_background Frame("gui/mist/pill_rose.png", 18, 14)
+                        padding (16, 0)
+                        yalign 0.5
+                        text ui_tr("恢复默认", "Defaults") size 13 color "#b8c7d8" hover_color "#fae0e4" font "fonts/lxgw_xihei.ttf" yalign 0.5
+
                     text ui_tr("界面语言", "UI Language") size 13 color "#8294aa" font "fonts/lxgw_xihei.ttf" yalign 0.5
                     frame:
                         xsize 204
@@ -1030,14 +1644,14 @@ screen preferences():
                                 ysize 38
                                 background (Frame("gui/mist/pill_active.png", 18, 14) if not is_en else None)
                                 hover_background (Frame("gui/mist/pill_active.png", 18, 14) if not is_en else Frame("gui/mist/pill_hover.png", 18, 14))
-                                text "简体中文" size 13 color ("#ffffff" if not is_en else "#a4b5c8") font ("fonts/lxgw_xihei_screen.ttf" if not is_en else "fonts/lxgw_xihei.ttf") xalign 0.5 yalign 0.5
+                                text "简体中文" size 13 color ("#ffffff" if not is_en else "#a4b5c8") font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
                             button:
                                 action SetField(persistent, "ui_lang", "en")
                                 xsize 96
                                 ysize 38
                                 background (Frame("gui/mist/pill_active.png", 18, 14) if is_en else None)
                                 hover_background (Frame("gui/mist/pill_active.png", 18, 14) if is_en else Frame("gui/mist/pill_hover.png", 18, 14))
-                                text "English" size 13 color ("#ffffff" if is_en else "#a4b5c8") font ("fonts/lxgw_xihei_screen.ttf" if is_en else "fonts/lxgw_xihei.ttf") xalign 0.5 yalign 0.5
+                                text "English" size 13 color ("#ffffff" if is_en else "#a4b5c8") font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
 
             # ==================================================================
             # TAB 1: DISPLAY & STAGE FX (Exact 1:1 Proposal A Layout!)
@@ -1059,7 +1673,7 @@ screen preferences():
                             yalign 0.5
                             vbox:
                                 spacing 5
-                                text ui_tr("显示模式", "Display Mode") size 18 color "#eef4fa" font "fonts/lxgw_xihei_screen.ttf"
+                                text ui_tr("显示模式", "Display Mode") size 18 color "#eef4fa" font "fonts/lxgw_xihei.ttf"
                                 text ui_tr("快捷键 Alt+Enter / F", "Shortcut: Alt+Enter / F") size 13 color "#8294aa" font "fonts/lxgw_xihei.ttf"
 
                             frame:
@@ -1095,7 +1709,7 @@ screen preferences():
                         hbox:
                             xpos 8
                             spacing 16
-                            text ui_tr("画面比例", "Aspect Ratio") size 18 color "#eef4fa" font "fonts/lxgw_xihei_screen.ttf" yalign 0.5
+                            text ui_tr("画面比例", "Aspect Ratio") size 18 color "#eef4fa" font "fonts/lxgw_xihei.ttf" yalign 0.5
                             text ui_tr("默认 4:3 柔焦边，完整保留原画", "Default 4:3 ambient framing preserves full artwork") size 13 color "#8294aa" font "fonts/lxgw_xihei.ttf" yalign 0.55
 
                         hbox:
@@ -1121,7 +1735,7 @@ screen preferences():
                                         spacing 14
 
                                         add sch_img xalign 0.5
-                                        text albl size 17 color ("#ffffff" if is_a else "#c2d0e0") font "fonts/lxgw_xihei_screen.ttf" xalign 0.5
+                                        text albl size 17 color ("#ffffff" if is_a else "#c2d0e0") font "fonts/lxgw_xihei.ttf" xalign 0.5
                                         text adesc size 13 color ("#a4bfd9" if is_a else "#7e90a6") font "fonts/lxgw_xihei.ttf" xalign 0.5
 
                     # Card 3: Grouped Frosted Panel for Stage FX Pill Toggle Switches
@@ -1144,7 +1758,7 @@ screen preferences():
                                     yalign 0.5
                                     vbox:
                                         spacing 5
-                                        text ui_tr("环境光调色", "Ambient Sprite Tint") size 18 color "#eef4fa" font "fonts/lxgw_xihei_screen.ttf"
+                                        text ui_tr("环境光调色", "Ambient Sprite Tint") size 18 color "#eef4fa" font "fonts/lxgw_xihei.ttf"
                                         text ui_tr("随场景时段调整立绘色调", "Adjust character tint to match scene time") size 13 color "#8294aa" font "fonts/lxgw_xihei.ttf"
                                     button:
                                         action [ToggleField(persistent, "enable_ambient_lighting"), Function(tsuki_refresh_stage)]
@@ -1164,7 +1778,7 @@ screen preferences():
                                     yalign 0.5
                                     vbox:
                                         spacing 5
-                                        text ui_tr("镜头微动", "Subtle Camera Motion") size 18 color "#eef4fa" font "fonts/lxgw_xihei_screen.ttf"
+                                        text ui_tr("镜头微动", "Subtle Camera Motion") size 18 color "#eef4fa" font "fonts/lxgw_xihei.ttf"
                                         text ui_tr("在 CG 与转场叠加微幅缓动", "Gentle camera drift on event CGs") size 13 color "#8294aa" font "fonts/lxgw_xihei.ttf"
                                     button:
                                         action [ToggleField(persistent, "enable_cinematic_motion"), Function(tsuki_refresh_stage)]
@@ -1182,49 +1796,51 @@ screen preferences():
                     xsize 1444
                     spacing 22
 
-                    # Rounded Frosted Frame around Live NVL Preview Stage
+                    # Rounded Frosted Frame around Live NVL Preview Stage (252px net height + clipping + 12px corners)
                     frame:
                         xsize 1444
-                        ysize 236
+                        ysize 276
                         background Frame("gui/mist/card.png", 24, 24)
                         padding (12, 12)
 
                         fixed:
                             xsize 1420
-                            ysize 212
+                            ysize 252
+                            clipping True
+                            add Frame("gui/mist/thumb_bg.png", 16, 16) xsize 1420 ysize 252
                             if renpy.loadable("images/bg/bg_40d.webp"):
-                                add Transform("images/bg/bg_40d.webp", crop=(0.0, 0.34, 1.0, 0.200), crop_relative=True, xysize=(1420, 212))
-                            else:
-                                add Solid("#121a28", xsize=1420, ysize=212)
-                            add Transform(Solid("#060a12"), alpha=persistent.nvl_opacity, xsize=1420, ysize=212)
+                                add AlphaMask(Transform("images/bg/bg_40d.webp", crop=(0.0, 0.30, 1.0, 0.236), crop_relative=True, xysize=(1420, 252)), Frame("gui/mist/mask_rr12.png", 16, 16))
+                            add AlphaMask(Transform(Solid("#060a12"), alpha=persistent.nvl_opacity, xsize=1420, ysize=252), Frame("gui/mist/mask_rr12.png", 16, 16))
 
                             frame:
-                                xpos 24
-                                ypos 14
+                                xpos 22
+                                ypos 12
                                 background Frame("gui/mist/quick_pill.png", 18, 12)
                                 padding (14, 4)
                                 text ui_tr("实时预览", "LIVE PREVIEW") size 12 color "#a2c6e6" font "fonts/lxgw_xihei.ttf"
 
                             vbox:
-                                xpos 30
-                                ypos 58
-                                xsize 1350
-                                spacing 10
+                                xpos 28
+                                ypos 50
+                                xsize 1364
+                                spacing 8
                                 text ui_tr("——啊，今晚的月色，竟然如此动人。", "—Ah, the moon is so beautiful tonight."):
                                     font get_story_font()
                                     size int(persistent.nvl_font_size)
                                     color "#eef4fa"
+                                    line_spacing 8
                                     outlines [(1, "#000000cc", 0, 1)]
-                                text ui_tr("推开坡道尽头洋馆的铁门，夜风轻轻拂过被苍蓝月光照亮的庭院。", "Pushing open the iron gate at the top of the hill, a cool breeze drifts across the moonlit courtyard."):
+                                text ui_tr("推开坡道尽头洋馆的铁门，夜风轻轻拂过被苍蓝月光照亮的庭院。", "Pushing open the iron gate at the hilltop, a cool breeze drifts across the moonlit courtyard."):
                                     font get_story_font()
                                     size int(persistent.nvl_font_size)
                                     color "#eef4fa"
+                                    line_spacing 8
                                     outlines [(1, "#000000cc", 0, 1)]
 
                     # Story Font Selector (3 Rounded Frosted Cards)
                     vbox:
                         spacing 12
-                        text ui_tr("正文字体", "Story Font") xpos 8 size 18 color "#eef4fa" font "fonts/lxgw_xihei_screen.ttf"
+                        text ui_tr("正文字体", "Story Font") xpos 8 size 18 color "#eef4fa" font "fonts/lxgw_xihei.ttf"
                         hbox:
                             spacing 22
                             for fkey, flbl, fdesc in [
@@ -1266,16 +1882,16 @@ screen preferences():
                                     spacing 12
                                     hbox:
                                         xfill True
-                                        text ui_tr("正文字号", "Font Size") size 16 color "#eef4fa" font "fonts/lxgw_xihei_screen.ttf"
-                                        text f"{int(persistent.nvl_font_size)} px" size 16 color "#a2c6e6" font "fonts/lxgw_xihei_screen.ttf" xalign 1.0
+                                        text ui_tr("正文字号", "Font Size") size 16 color "#eef4fa" font "fonts/lxgw_xihei.ttf"
+                                        text f"{int(persistent.nvl_font_size)} px" size 16 color "#a2c6e6" font "fonts/lxgw_xihei.ttf" xalign 1.0
                                     bar value FieldValue(persistent, "nvl_font_size", range=14, offset=26, step=1) xfill True
 
                                 vbox:
                                     spacing 12
                                     hbox:
                                         xfill True
-                                        text ui_tr("NVL 暗幕浓度", "NVL Veil Opacity") size 16 color "#eef4fa" font "fonts/lxgw_xihei_screen.ttf"
-                                        text f"{int(round(persistent.nvl_opacity * 100))}%" size 16 color "#a2c6e6" font "fonts/lxgw_xihei_screen.ttf" xalign 1.0
+                                        text ui_tr("NVL 暗幕浓度", "NVL Veil Opacity") size 16 color "#eef4fa" font "fonts/lxgw_xihei.ttf"
+                                        text f"{int(round(persistent.nvl_opacity * 100))}%" size 16 color "#a2c6e6" font "fonts/lxgw_xihei.ttf" xalign 1.0
                                     bar value FieldValue(persistent, "nvl_opacity", range=0.55, offset=0.35, step=0.02) xfill True
 
                             vbox:
@@ -1286,7 +1902,7 @@ screen preferences():
                                     spacing 12
                                     hbox:
                                         xfill True
-                                        text ui_tr("文字显示速度", "Text Speed") size 16 color "#eef4fa" font "fonts/lxgw_xihei_screen.ttf"
+                                        text ui_tr("文字显示速度", "Text Speed") size 16 color "#eef4fa" font "fonts/lxgw_xihei.ttf"
                                         text ui_tr("最右侧即瞬间全显", "Rightmost = instant") size 13 color "#8294aa" font "fonts/lxgw_xihei.ttf" xalign 1.0 yalign 0.5
                                     bar value Preference("text speed") xfill True
 
@@ -1294,7 +1910,7 @@ screen preferences():
                                     spacing 12
                                     hbox:
                                         xfill True
-                                        text ui_tr("自动阅读等待", "Auto-Forward Delay") size 16 color "#eef4fa" font "fonts/lxgw_xihei_screen.ttf"
+                                        text ui_tr("自动阅读等待", "Auto-Forward Delay") size 16 color "#eef4fa" font "fonts/lxgw_xihei.ttf"
                                         text ui_tr("控制 AUTO 翻页停顿", "Controls AUTO advance pace") size 13 color "#8294aa" font "fonts/lxgw_xihei.ttf" xalign 1.0 yalign 0.5
                                     bar value Preference("auto-forward time") xfill True
 
@@ -1304,65 +1920,98 @@ screen preferences():
             elif pref_tab == "audio":
                 vbox:
                     xsize 1444
-                    spacing 26
+                    spacing 22
 
-                    # Card 1: Audio Mixer
+                    # Card 1: Audio Mixer (Master + BGM + SFX with Mute & Test)
                     frame:
                         xsize 1444
-                        ysize 284
+                        ysize 380
                         background Frame("gui/mist/card.png", 24, 24)
-                        padding (34, 22)
+                        padding (34, 20)
 
                         vbox:
                             xfill True
                             yalign 0.5
-                            spacing 24
+                            spacing 18
 
                             vbox:
-                                spacing 14
+                                spacing 10
                                 hbox:
                                     xfill True
                                     vbox:
-                                        spacing 4
-                                        text ui_tr("背景音乐（BGM）", "Music Volume (BGM)") size 18 color "#eef4fa" font "fonts/lxgw_xihei_screen.ttf"
-                                        text ui_tr("2000 原版原声带", "2000 Original Soundtrack") size 13 color "#8294aa" font "fonts/lxgw_xihei.ttf"
+                                        spacing 3
+                                        text ui_tr("总音量（Master）", "Master Volume") size 17 color "#eef4fa" font "fonts/lxgw_xihei.ttf"
+                                        text ui_tr("统一缩放全部音乐与音效通道", "Global scale for all audio channels") size 12 color "#8294aa" font "fonts/lxgw_xihei.ttf"
                                     hbox:
                                         xalign 1.0
                                         yalign 0.5
-                                        spacing 18
-                                        text f"{bgm_pct}%" size 20 color "#a2c6e6" font "fonts/lxgw_xihei_screen.ttf" yalign 0.5 min_width 60
+                                        spacing 14
+                                        text f"{main_pct}%" size 19 color "#a2c6e6" font "fonts/lxgw_xihei.ttf" yalign 0.5 min_width 58
                                         button:
-                                            action Preference("music mute", "toggle")
-                                            xsize 112
-                                            ysize 38
+                                            action Preference("all mute", "toggle")
+                                            xsize 116
+                                            ysize 36
                                             background Frame("gui/mist/pill_idle.png", 20, 16)
                                             hover_background Frame("gui/mist/pill_hover.png", 20, 16)
                                             selected_background Frame("gui/mist/pill_rose.png", 20, 16)
-                                            text ui_tr("静音", "Mute") size 14 color "#b8c7d8" hover_color "#ffffff" selected_color "#fae0e4" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
+                                            text ui_tr("全部静音", "Mute All") size 13 color "#b8c7d8" hover_color "#ffffff" selected_color "#fae0e4" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
+                                bar value Preference("main volume") xfill True
+
+                            add Solid("#dce8f51a", xsize=1376, ysize=1)
+
+                            vbox:
+                                spacing 10
+                                hbox:
+                                    xfill True
+                                    vbox:
+                                        spacing 3
+                                        text ui_tr("背景音乐（BGM）", "Music Volume (BGM)") size 17 color "#eef4fa" font "fonts/lxgw_xihei.ttf"
+                                        text ui_tr("2000 原版原声带", "2000 Original Soundtrack") size 12 color "#8294aa" font "fonts/lxgw_xihei.ttf"
+                                    hbox:
+                                        xalign 1.0
+                                        yalign 0.5
+                                        spacing 14
+                                        text f"{bgm_pct}%" size 19 color "#a2c6e6" font "fonts/lxgw_xihei.ttf" yalign 0.5 min_width 58
+                                        button:
+                                            action Preference("music mute", "toggle")
+                                            xsize 116
+                                            ysize 36
+                                            background Frame("gui/mist/pill_idle.png", 20, 16)
+                                            hover_background Frame("gui/mist/pill_hover.png", 20, 16)
+                                            selected_background Frame("gui/mist/pill_rose.png", 20, 16)
+                                            text ui_tr("静音", "Mute") size 13 color "#b8c7d8" hover_color "#ffffff" selected_color "#fae0e4" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
                                 bar value Preference("music volume") xfill True
 
                             add Solid("#dce8f51a", xsize=1376, ysize=1)
 
                             vbox:
-                                spacing 14
+                                spacing 10
                                 hbox:
                                     xfill True
                                     vbox:
-                                        spacing 4
-                                        text ui_tr("音效音量（SFX）", "Sound Volume (SFX)") size 18 color "#eef4fa" font "fonts/lxgw_xihei_screen.ttf"
-                                        text ui_tr("环境音效与界面按键音", "Ambient & UI sound effects") size 13 color "#8294aa" font "fonts/lxgw_xihei.ttf"
+                                        spacing 3
+                                        text ui_tr("音效音量（SFX）", "Sound Volume (SFX)") size 17 color "#eef4fa" font "fonts/lxgw_xihei.ttf"
+                                        text ui_tr("环境音效与界面按键音", "Ambient & UI sound effects") size 12 color "#8294aa" font "fonts/lxgw_xihei.ttf"
                                     hbox:
                                         xalign 1.0
                                         yalign 0.5
-                                        spacing 18
-                                        text f"{sfx_pct}%" size 20 color "#a2c6e6" font "fonts/lxgw_xihei_screen.ttf" yalign 0.5 min_width 60
+                                        spacing 12
+                                        text f"{sfx_pct}%" size 19 color "#a2c6e6" font "fonts/lxgw_xihei.ttf" yalign 0.5 min_width 58
+                                        button:
+                                            action Preference("sound mute", "toggle")
+                                            xsize 92
+                                            ysize 36
+                                            background Frame("gui/mist/pill_idle.png", 20, 16)
+                                            hover_background Frame("gui/mist/pill_hover.png", 20, 16)
+                                            selected_background Frame("gui/mist/pill_rose.png", 20, 16)
+                                            text ui_tr("静音", "Mute") size 13 color "#b8c7d8" hover_color "#ffffff" selected_color "#fae0e4" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
                                         button:
                                             action Play("sound", "audio/ui_choice.wav")
-                                            xsize 112
-                                            ysize 38
+                                            xsize 104
+                                            ysize 36
                                             background Frame("gui/mist/pill_active.png", 20, 16)
                                             hover_background Frame("gui/mist/pill_hover.png", 20, 16)
-                                            text ui_tr("试听音效", "Test SFX") size 14 color "#eef4fa" hover_color "#ffffff" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
+                                            text ui_tr("试听音效", "Test SFX") size 13 color "#eef4fa" hover_color "#ffffff" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
                                 bar value Preference("sound volume") xfill True
 
                     # Card 2: Skipping Pill Switches
@@ -1385,7 +2034,7 @@ screen preferences():
                                     yalign 0.5
                                     vbox:
                                         spacing 5
-                                        text ui_tr("允许快进未读文本", "Skip Unseen Text") size 18 color "#eef4fa" font "fonts/lxgw_xihei_screen.ttf"
+                                        text ui_tr("允许快进未读文本", "Skip Unseen Text") size 18 color "#eef4fa" font "fonts/lxgw_xihei.ttf"
                                         text ui_tr("开启后按住 Ctrl 或点击 SKIP 可快进未读剧情", "Allow Ctrl / SKIP to fast-forward unread lines") size 13 color "#8294aa" font "fonts/lxgw_xihei.ttf"
                                     button:
                                         action Preference("skip", "toggle")
@@ -1405,7 +2054,7 @@ screen preferences():
                                     yalign 0.5
                                     vbox:
                                         spacing 5
-                                        text ui_tr("选择后继续快进", "Continue Skipping After Choices") size 18 color "#eef4fa" font "fonts/lxgw_xihei_screen.ttf"
+                                        text ui_tr("选择后继续快进", "Continue Skipping After Choices") size 18 color "#eef4fa" font "fonts/lxgw_xihei.ttf"
                                         text ui_tr("做出选择支后保持快进状态", "Stay in skip mode after selecting a choice") size 13 color "#8294aa" font "fonts/lxgw_xihei.ttf"
                                     button:
                                         action Preference("after choices", "toggle")
@@ -1429,7 +2078,7 @@ screen preferences():
                         hbox:
                             xpos 6
                             xsize 1432
-                            text ui_tr("表线 · 近月篇（Near Side）", "Near Side of the Moon") size 16 color "#a2c6e6" font "fonts/lxgw_xihei_screen.ttf" yalign 0.5
+                            text ui_tr("表线 · 近月篇（Near Side）", "Near Side of the Moon") size 16 color "#a2c6e6" font "fonts/lxgw_xihei.ttf" yalign 0.5
                             text (ui_tr("当前周目好感度", "Current playthrough affection") if not main_menu else ui_tr("进入游戏后显示当前周目好感度", "Start or load a game to view live affection")) size 12 color "#7e90a6" font "fonts/lxgw_xihei.ttf" xalign 1.0 yalign 0.5
 
                         hbox:
@@ -1456,7 +2105,15 @@ screen preferences():
                                             ysize 292
                                             background Frame(f"gui/mist/pbox_{hkey}.png", 22, 22)
                                             padding (2, 2)
-                                            add p_img xalign 0.5 yalign 0.5
+                                            if renpy.loadable(p_img):
+                                                add p_img xalign 0.5 yalign 0.5
+                                            else:
+                                                vbox:
+                                                    xalign 0.5
+                                                    yalign 0.5
+                                                    spacing 6
+                                                    text (hen[0] if is_en else hzh[0]) size 44 color hcol font "fonts/lora_reg.ttf" xalign 0.5
+                                                    text ui_tr("未导入立绘", "No Portrait") size 12 color "#72869c" font "fonts/lxgw_xihei.ttf" xalign 0.5
 
                                         vbox:
                                             xsize 404
@@ -1467,9 +2124,9 @@ screen preferences():
                                                 xfill True
                                                 vbox:
                                                     spacing 3
-                                                    text (hen.title() if is_en else hzh) size 26 color "#eef4fa" font "fonts/lxgw_xihei_screen.ttf"
+                                                    text (hen.title() if is_en else hzh) size 26 color "#eef4fa" font "fonts/lxgw_xihei.ttf"
                                                     text (hzh if is_en else hen) size 12 color hcol font "fonts/lxgw_xihei.ttf" kerning 2
-                                                text (f"{hval:02d}" if not main_menu else "—") size 42 color hcol font "fonts/lxgw_xihei_screen.ttf" xalign 1.0 yalign 0.5
+                                                text (f"{hval:02d}" if not main_menu else "—") size 42 color hcol font "fonts/lxgw_xihei.ttf" xalign 1.0 yalign 0.5
 
                                             vbox:
                                                 spacing 10
@@ -1492,7 +2149,7 @@ screen preferences():
                                                         xsize 192
                                                         ysize 36
                                                         background (Frame(f"gui/mist/epill_{hkey}.png", 18, 14) if ok else Frame("gui/mist/pill_idle.png", 18, 14))
-                                                        text ui_tr(elbl_zh, elbl_en) size 13 color ("#ffffff" if ok else "#7f92a8") font ("fonts/lxgw_xihei_screen.ttf" if ok else "fonts/lxgw_xihei.ttf") xalign 0.5 yalign 0.5
+                                                        text ui_tr(elbl_zh, elbl_en) size 13 color ("#ffffff" if ok else "#7f92a8") font ("fonts/lxgw_xihei.ttf" if ok else "fonts/lxgw_xihei.ttf") xalign 0.5 yalign 0.5
 
                     # Bottom Tier: Far Side (3 Balanced Frosted Portrait Cards)
                     vbox:
@@ -1500,16 +2157,16 @@ screen preferences():
                         hbox:
                             xpos 6
                             xsize 1432
-                            text ui_tr("里线 · 远月篇（Far Side）", "Far Side of the Moon") size 16 color "#d698a3" font "fonts/lxgw_xihei_screen.ttf" yalign 0.5
+                            text ui_tr("里线 · 远月篇（Far Side）", "Far Side of the Moon") size 16 color "#d698a3" font "fonts/lxgw_xihei.ttf" yalign 0.5
                             hbox:
                                 xalign 1.0
                                 yalign 0.5
                                 spacing 18
                                 if persistent.unlock_all_routes:
                                     text ui_tr("全解锁彩蛋开启（连点标签 7 次可还原）", "All Unlocked (7x tab click to revert)") size 12 color "#a2c6e6" font "fonts/lxgw_xihei.ttf" yalign 0.5
-                                text (f"Endings {cleared_cnt} / 9" if is_en else f"已达成结局 {cleared_cnt} / 9") size 13 color "#dec894" font "fonts/lxgw_xihei_screen.ttf" yalign 0.5
+                                text (f"Endings {cleared_cnt} / 9" if is_en else f"已达成结局 {cleared_cnt} / 9") size 13 color "#dec894" font "fonts/lxgw_xihei.ttf" yalign 0.5
                                 if tsuki_ok:
-                                    text ui_tr("「月蝕」终章已解锁", "ECLIPSE Unlocked") size 13 color "#f5e4b4" font "fonts/lxgw_xihei_screen.ttf" yalign 0.5
+                                    text ui_tr("「月蝕」终章已解锁", "ECLIPSE Unlocked") size 13 color "#f5e4b4" font "fonts/lxgw_xihei.ttf" yalign 0.5
 
                         hbox:
                             spacing 23
@@ -1535,7 +2192,15 @@ screen preferences():
                                             ysize 316
                                             background Frame(f"gui/mist/pbox_{hkey}.png", 22, 22)
                                             padding (2, 6)
-                                            add p_img xalign 0.5 yalign 0.5
+                                            if renpy.loadable(p_img):
+                                                add p_img xalign 0.5 yalign 0.5
+                                            else:
+                                                vbox:
+                                                    xalign 0.5
+                                                    yalign 0.5
+                                                    spacing 6
+                                                    text (hen[0] if is_en else hzh[0]) size 38 color hcol font "fonts/lora_reg.ttf" xalign 0.5
+                                                    text ui_tr("未导入", "Missing") size 12 color "#72869c" font "fonts/lxgw_xihei.ttf" xalign 0.5
 
                                         vbox:
                                             xsize 236
@@ -1544,7 +2209,7 @@ screen preferences():
 
                                             vbox:
                                                 spacing 2
-                                                text (hen.title() if is_en else hzh) size 23 color "#eef4fa" font "fonts/lxgw_xihei_screen.ttf"
+                                                text (hen.title() if is_en else hzh) size 23 color "#eef4fa" font "fonts/lxgw_xihei.ttf"
                                                 text (hzh if is_en else hen) size 11 color hcol font "fonts/lxgw_xihei.ttf" kerning 2
 
                                             vbox:
@@ -1552,7 +2217,7 @@ screen preferences():
                                                 hbox:
                                                     xfill True
                                                     text ui_tr(f"好感度 /{hmax}", f"Affection /{hmax}") size 13 color "#8b9db2" font "fonts/lxgw_xihei.ttf" yalign 0.65
-                                                    text (f"{hval:02d}" if not main_menu else "—") size 36 color hcol font "fonts/lxgw_xihei_screen.ttf" xalign 1.0 yalign 0.5
+                                                    text (f"{hval:02d}" if not main_menu else "—") size 36 color hcol font "fonts/lxgw_xihei.ttf" xalign 1.0 yalign 0.5
                                                 fixed:
                                                     xsize 234
                                                     ysize 10
@@ -1568,7 +2233,7 @@ screen preferences():
                                                         xsize 234
                                                         ysize 36
                                                         background (Frame(f"gui/mist/epill_{hkey}.png", 18, 14) if ok else Frame("gui/mist/pill_idle.png", 18, 14))
-                                                        text ui_tr(elbl_zh, elbl_en) size 13 color ("#ffffff" if ok else "#7f92a8") font ("fonts/lxgw_xihei_screen.ttf" if ok else "fonts/lxgw_xihei.ttf") xalign 0.5 yalign 0.5
+                                                        text ui_tr(elbl_zh, elbl_en) size 13 color ("#ffffff" if ok else "#7f92a8") font ("fonts/lxgw_xihei.ttf" if ok else "fonts/lxgw_xihei.ttf") xalign 0.5 yalign 0.5
                                                 if len(hends) == 1:
                                                     null height 36
 
@@ -1580,32 +2245,38 @@ screen history():
     tag menu
     predict False
 
-    $ clean_hist = [renpy.filter_text_tags(h.what, allow=gui.history_allow_tags) for h in _history_list]
-    $ clean_hist = [w for w in clean_hist if w and w.strip()]
+    $ clean_hist = [(h, renpy.filter_text_tags(h.what, allow=gui.history_allow_tags)) for h in _history_list]
+    $ clean_hist = [(h, w) for h, w in clean_hist if w and w.strip()]
 
-    use game_menu(ui_tr("文本履历", "History"), scroll="viewport_bottom", subtitle=ui_tr("回溯已阅读的剧情文本", "Review recent dialogue lines")):
+    use game_menu(ui_tr("文本履历", "History"), scroll="viewport_bottom", subtitle=ui_tr("回溯已阅读的剧情文本 · 点击任意条目可直跳回放", "Review recent dialogue · Click an entry to roll back")):
         if clean_hist:
             frame:
                 xsize 1420
                 background Frame("gui/mist/card.png", 24, 24)
-                padding (36, 26)
+                padding (28, 22)
 
                 vbox:
-                    xsize 1348
+                    xsize 1364
                     spacing 0
 
-                    for hi, what in enumerate(clean_hist):
+                    for hi, (h_entry, what) in enumerate(clean_hist):
                         if hi > 0:
-                            add Solid("#dce8f516", xsize=1348, ysize=1)
-                        frame:
+                            add Solid("#dce8f516", xsize=1364, ysize=1)
+                        $ rb_id = getattr(h_entry, "rollback_identifier", None)
+                        $ rb_act = RollbackToIdentifier(rb_id) if (not main_menu and rb_id is not None) else None
+                        button:
+                            action rb_act
                             xfill True
                             background None
-                            padding (0, 16)
+                            hover_background Frame("gui/mist/nav_hover.png", 14, 12)
+                            padding (14, 15)
                             text what:
                                 substitute False
                                 font get_story_font()
                                 size 24
                                 color "#e4edf7"
+                                hover_color "#ffffff"
+                                insensitive_color "#8b9cb0"
                                 line_spacing 10
         else:
             text ui_tr("尚无阅读履历记录。", "No dialogue history yet.") size 18 color "#7f92a8" font "fonts/lxgw_xihei.ttf" xalign 0.5 yoffset 80
@@ -1635,6 +2306,7 @@ screen help():
                     (ui_tr("F / Alt + Enter", "F / Alt + Enter"), ui_tr("快速切换全屏 / 窗口模式", "Toggle Fullscreen / Windowed")),
                     ("S", ui_tr("保存当前画面高清截图", "Save screenshot")),
                     (ui_tr("画廊全屏：← / → / H", "Gallery Viewer: ← / → / H"), ui_tr("切换差分或上下张 CG，H 隐藏控制栏，Esc 关闭", "Switch variant/CG, H hides HUD, Esc closes")),
+                    (ui_tr("音乐鉴赏：Space / ← / →", "Sound Test: Space / ← / →"), ui_tr("播放或暂停当前曲目，左右键切换上下曲", "Play/pause track, Left/Right switch tracks")),
                 ]
 
                 for bi, (kname, kdesc) in enumerate(bindings):
@@ -1646,7 +2318,7 @@ screen help():
                         hbox:
                             yalign 0.5
                             spacing 36
-                            text kname size 15 color "#a2c6e6" font "fonts/lxgw_xihei_screen.ttf" min_width 280 yalign 0.5
+                            text kname size 15 color "#a2c6e6" font "fonts/lxgw_xihei.ttf" min_width 280 yalign 0.5
                             text kdesc size 16 color "#e2ecf7" font "fonts/lxgw_xihei.ttf" yalign 0.5
 
 
@@ -1695,7 +2367,7 @@ screen about():
                             hbox:
                                 yalign 0.5
                                 spacing 36
-                                text role size 15 color "#8ea2b8" font "fonts/lxgw_xihei_screen.ttf" min_width 160 yalign 0.5
+                                text role size 15 color "#8ea2b8" font "fonts/lxgw_xihei.ttf" min_width 160 yalign 0.5
                                 text val size 15 color "#e4eef9" font "fonts/lxgw_xihei.ttf" yalign 0.5
 
                 add Solid("#dce8f51c", xsize=1340, ysize=1)
@@ -1715,7 +2387,7 @@ screen about():
                             background Frame("gui/mist/pill_active.png", 18, 14)
                             hover_background Frame("gui/mist/pill_hover.png", 18, 14)
                             padding (20, 0)
-                            text ui_tr("GitHub 开源仓库", "GitHub Repository") size 14 color "#eef4fa" hover_color "#ffffff" font "fonts/lxgw_xihei_screen.ttf" yalign 0.5
+                            text ui_tr("GitHub 开源仓库", "GitHub Repository") size 14 color "#eef4fa" hover_color "#ffffff" font "fonts/lxgw_xihei.ttf" yalign 0.5
 
                         button:
                             action OpenURL(OFFICIAL_BILIBILI_URL)
@@ -1740,13 +2412,13 @@ screen about():
                                 background Frame("gui/mist/pill_gold.png", 18, 14)
                                 hover_background Frame("gui/mist/pill_hover.png", 18, 14)
                                 padding (18, 0)
-                                text (f"New Release {_upd_ver} · Download" if is_ui_en() else f"发现新版本 {_upd_ver} · 点击前往") size 14 color "#fff5d8" font "fonts/lxgw_xihei_screen.ttf" yalign 0.5
+                                text (f"New Release {_upd_ver} · Download" if is_ui_en() else f"发现新版本 {_upd_ver} · 点击前往") size 14 color "#fff5d8" font "fonts/lxgw_xihei.ttf" yalign 0.5
                         elif _upd_st == "latest":
                             text (f"Up to date ({_upd_ver})" if is_ui_en() else f"当前已是最新版本（{_upd_ver}）") size 13 color "#8ee6c6" font "fonts/lxgw_xihei.ttf" yalign 0.5
                         elif _upd_st == "unavailable":
                             text ui_tr("暂未检测到公开发行版本，可直接访问 GitHub 查看", "No public release detected yet; check GitHub directly") size 13 color "#93a5bc" font "fonts/lxgw_xihei.ttf" yalign 0.5
                         elif _upd_st == "error":
-                            text ui_tr("检查超时，请直接点击左侧 GitHub 按钮访问", "Request timed out; open GitHub directly") size 13 color "#e0a2ac" font "fonts/lxgw_xihei.ttf" yalign 0.5
+                            text ui_tr("检查失败或超时，请直接点击左侧 GitHub 按钮访问", "Update check failed; open GitHub directly") size 13 color "#e0a2ac" font "fonts/lxgw_xihei.ttf" yalign 0.5
                         elif _upd_st == "idle":
                             text ui_tr(f"当前版本 v{config.version}（仅手动触发，启动不自动联网）", f"v{config.version} (manual check only; never connects automatically)") size 13 color "#7e90a6" font "fonts/lxgw_xihei.ttf" yalign 0.5
 
@@ -1800,7 +2472,7 @@ screen confirm(message, yes_action, no_action):
                 xalign 0.5
                 spacing 8
                 add "gui/mist/dot_accent.png" yalign 0.5
-                text ui_tr("操作确认", "Confirm") size 14 color "#a2c6e6" font "fonts/lxgw_xihei_screen.ttf" yalign 0.5
+                text ui_tr("操作确认", "Confirm") size 14 color "#a2c6e6" font "fonts/lxgw_xihei.ttf" yalign 0.5
 
             $ confirm_text = message if is_ui_en() else CONFIRM_PROMPT_TRANSLATIONS.get(message, _(message))
             text confirm_text:
@@ -1821,7 +2493,7 @@ screen confirm(message, yes_action, no_action):
                     ysize 46
                     background Frame("gui/mist/pill_active.png", 20, 16)
                     hover_background Frame("gui/mist/pill_rose.png", 20, 16)
-                    text ui_tr("确认", "Confirm") size 16 color "#ffffff" font "fonts/lxgw_xihei_screen.ttf" xalign 0.5 yalign 0.5
+                    text ui_tr("确认", "Confirm") size 16 color "#ffffff" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
 
                 button:
                     action no_action
@@ -1850,7 +2522,7 @@ screen skip_indicator():
             spacing 8
             yalign 0.5
             add "gui/mist/dot_accent.png" yalign 0.5
-            text ui_tr("快进中", "Skipping") size 14 color "#eef4fa" font "fonts/lxgw_xihei_screen.ttf" yalign 0.5
+            text ui_tr("快进中", "Skipping") size 14 color "#eef4fa" font "fonts/lxgw_xihei.ttf" yalign 0.5
             text "▶" at delayed_blink(0.0, 0.9) size 10 color "#a2c6e6" font "fonts/notosans_med.otf" yalign 0.5
             text "▶" at delayed_blink(0.2, 0.9) size 10 color "#c4dcf2" font "fonts/notosans_med.otf" yalign 0.5
             text "▶" at delayed_blink(0.4, 0.9) size 10 color "#eef4fa" font "fonts/notosans_med.otf" yalign 0.5

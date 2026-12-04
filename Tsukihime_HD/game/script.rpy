@@ -16,7 +16,7 @@ label start:
     nvl clear
     stop music fadeout 1.0
     stop ambient fadeout 0.8
-    stop sound
+    $ tsuki_stop_sfx()
 
     $ tsuki_solid("#000000", "crossfade_fst")
 

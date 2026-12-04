@@ -9,22 +9,26 @@ default _stage_name = "#000000"
 default _stage_monocro = None        # None or "#rrggbb"
 default _stage_ambient = "day"       # "day" | "sunset" | "night" | "deep_night"
 default _stage_slots = {"l": None, "c": None, "r": None}
+default _stage_render_prefs = None   # (aspect_mode, enable_ambient_lighting, enable_cinematic_motion)
 
 init -2:
-    ## Smooth cinematic camera drift transforms (16:9 mode when cinematic motion is enabled)
+    ## Smooth cinematic camera drift transforms (when cinematic motion is enabled)
     transform tsuki_cg_drift_down:
+        subpixel True
         xysize (1920, 1440)
         xalign 0.5
         yalign 0.02
         zoom 1.0
         easein 7.5 yalign 0.40
 
-    transform tsuki_cg_slow_zoom:
-        xysize (1920, 1440)
+    transform tsuki_cg_drift_4x3:
+        subpixel True
+        xysize (1440, 1080)
         xalign 0.5
-        yalign 0.14
-        zoom 1.0
-        easein 6.5 zoom 1.06
+        yalign 0.5
+        zoom 1.045
+        yoffset 16
+        easein 7.5 zoom 1.0 yoffset 0
 
     transform tsuki_bg_fit_16x9:
         xysize (1920, 1440)
@@ -62,17 +66,23 @@ init -2:
     define flash_red = Fade(0.08, 0.0, 0.28, color="#ff0000")
     define flash_white = Fade(0.08, 0.0, 0.28, color="#ffffff")
     define flash_black = Fade(0.15, 0.0, 0.35, color="#000000")
-    define flash_blue = Fade(0.08, 0.0, 0.25, color="#0044ff")
 
 init -2 python:
+    # Dedicated overlay layer above "master" (and below "screens") so 4:3 cinema pillars
+    # cleanly mask wide sprites & directional CropMove/PushMove transitions without being dragged!
+    renpy.add_layer("pillars", above="master", menu_clear=True)
+
     CINEMATIC_DRIFT_CGS = {
         "aki_e01", "aki_e01b", "ao_01", "ao_02", "ark_e01",
         "his_e08", "cmo_04a", "cmo_04b", "cmo_16", "cmo_20",
     }
 
+    # NScripter semantics:
+    #   0 / waitdisp   = defer display until the next transition (None)
+    #   1 / nowaitdisp = immediate single-beat cut so consecutive flashes/cuts stay visible (Pause(0.05))
     TSUKI_TRANSITIONS = {
-        "nowaitdisp": None,
-        "waitdisp": Dissolve(0.15),
+        "nowaitdisp": Pause(0.05),
+        "waitdisp": None,
         "crossfade_fst": Dissolve(0.28),
         "crossfade_mid": Dissolve(0.60),
         "crossfade_slw": Dissolve(1.25),
@@ -118,12 +128,31 @@ init -2 python:
         "flash_blue": Fade(0.08, 0.0, 0.25, color="#0044ff"),
     }
 
+    TSUKI_DIRECTIONAL_TRANS = {
+        k for k in TSUKI_TRANSITIONS
+        if any(tok in k for tok in ("shutter", "cartain", "scroll"))
+    }
+
+    # Uniform solid-color original backgrounds (ima_13 has blood-splatter edges so it keeps soft blur)
+    TSUKI_SOLID_BG_COLORS = {
+        "ima_10": "#000000",
+        "ima_11": "#ffffff",
+        "ima_11b": "#9d011f",
+    }
+
     def tsuki_get_transition(name):
         if name is None:
             return None
         if not isinstance(name, str):
             return name
         return TSUKI_TRANSITIONS.get(name, Dissolve(0.45))
+
+    def _current_stage_prefs():
+        return (
+            persistent.aspect_mode,
+            bool(persistent.enable_ambient_lighting),
+            bool(persistent.enable_cinematic_motion),
+        )
 
     def _compute_monocro_matrix(hex_col):
         if not hex_col:
@@ -158,56 +187,105 @@ init -2 python:
     def _resolve_stage_displayable(kind, name):
         if kind == "bg":
             path = BG_FILES.get(name)
-            return Image(path) if path else Solid("#000000")
+            return Image(path) if (path and renpy.loadable(path)) else Solid("#000000")
         elif kind == "cg":
             path = CG_FILES.get(name)
-            return Image(path) if path else Solid("#000000")
+            return Image(path) if (path and renpy.loadable(path)) else Solid("#000000")
         elif kind == "word":
             path = WORD_FILES.get(name)
-            return Image(path) if path else Solid("#000000")
+            return Image(path) if (path and renpy.loadable(path)) else Solid("#000000")
         else:
             col = name if (isinstance(name, str) and name.startswith("#")) else "#000000"
             return Solid(col)
 
+    def _harmonize_pillar_solid(hex_col, monocro):
+        """Derive a hue-matched ambient pillar fill + subtle edge hairline for pure-solid scenes."""
+        raw = str(hex_col or "#000000").strip().lstrip("#").lower()
+        if len(raw) == 3:
+            raw = "".join(c * 2 for c in raw)
+        try:
+            r = int(raw[0:2], 16)
+            g = int(raw[2:4], 16)
+            b = int(raw[4:6], 16)
+        except Exception:
+            r, g, b = 0, 0, 0
+        if r <= 8 and g <= 8 and b <= 8:
+            return Solid("#000000", xsize=240, ysize=1080), None
+        if r >= 245 and g >= 245 and b >= 245:
+            # Soft cool pearl flanking white screens (ima_11 / #ffffff) without harsh black bars
+            fill_col = "#d8dde6"
+            rim_col = "#8ea2ba48"
+        else:
+            # Multiplicative darken preserves exact crimson/indigo hue (e.g., ima_11b #9d011f -> #620113)
+            k = 0.62
+            fill_col = f"#{int(round(r * k)):02x}{int(round(g * k)):02x}{int(round(b * k)):02x}"
+            rim_col = f"#{min(255, int(round(r * 0.90 + 24))):02x}{min(255, int(round(g * 0.90 + 24))):02x}{min(255, int(round(b * 0.90 + 24))):02x}50"
+        mat = _compute_monocro_matrix(monocro)
+        return Transform(Solid(fill_col, xsize=240, ysize=1080), matrixcolor=mat), rim_col
+
+    def tsuki_make_fullscreen_ambient_blur(base, blur_r=8.0, brightness=-0.56, saturation=0.45, monocro=None):
+        """Downsampled GL2 FBO blur (360x270 -> blur -> 1920x1440) for low GPU overhead & zero border fade."""
+        # Multiplicative dim preserves shadow gradations without crushing midtones to flat black
+        dim_k = max(0.20, min(1.0, 1.0 + brightness * 0.85))
+        c_hex = f"#{int(round(255 * dim_k)):02x}{int(round(255 * dim_k)):02x}{int(round(255 * min(1.0, dim_k * 1.06))):02x}"
+        mat = _compute_monocro_matrix(monocro) * TintMatrix(c_hex) * BrightnessMatrix(-0.04) * SaturationMatrix(saturation)
+        small = Flatten(
+            Transform(base, xysize=(360, 270), blur=blur_r, matrixcolor=mat),
+            drawable_resolution=False,
+        )
+        return Transform(small, crop=(16, 12, 328, 246), xysize=(1920, 1440), xalign=0.5, yalign=0.5)
+
     def _render_pillars(kind, name, monocro):
-        """Render outer 240px left/right cinema bands at zorder 25 (cleanly clips 4:3 stage & wide tachi)."""
+        """Render outer 240px left/right cinema bands on dedicated 'pillars' layer above master."""
         mode = persistent.aspect_mode
         if mode == "16x9_full":
-            renpy.hide("pillar_left")
-            renpy.hide("pillar_right")
+            renpy.hide("pillar_left", layer="pillars")
+            renpy.hide("pillar_right", layer="pillars")
             return
 
-        if mode == "4x3_black" or kind == "solid" or (kind == "bg" and name in ("ima_10", "ima_11")):
+        if mode == "4x3_black":
             left_band = Solid("#000000", xsize=240, ysize=1080)
             right_band = Solid("#000000", xsize=240, ysize=1080)
+        elif kind == "solid" or (kind == "bg" and name in TSUKI_SOLID_BG_COLORS):
+            solid_hex = name if kind == "solid" else TSUKI_SOLID_BG_COLORS[name]
+            fill_disp, rim_col = _harmonize_pillar_solid(solid_hex, monocro)
+            if rim_col:
+                left_band = Composite((240, 1080), (0, 0), fill_disp, (239, 0), Solid(rim_col, xsize=1, ysize=1080))
+                right_band = Composite((240, 1080), (0, 0), fill_disp, (0, 0), Solid(rim_col, xsize=1, ysize=1080))
+            else:
+                left_band = fill_disp
+                right_band = fill_disp
         else:
+            # Downsample to 360x270 with 12px overscan margin -> small-radius FBO blur -> horizon-aligned side strips
+            # (55x246 matches 240x1080 aspect 1:1 while keeping top/bottom aligned with the 4:3 center artwork;
+            # multiplicative cool-slate TintMatrix dims gracefully without crushing foliage/shadows to flat black!)
             base = _resolve_stage_displayable(kind, name)
-            mat = _compute_monocro_matrix(monocro) * BrightnessMatrix(-0.44) * SaturationMatrix(0.62)
-            blurred_full = Transform(
-                base,
-                xysize=(1920, 1440),
-                blur=44.0,
-                matrixcolor=mat,
+            mat = _compute_monocro_matrix(monocro) * TintMatrix("#6e7888") * BrightnessMatrix(-0.04) * SaturationMatrix(0.66)
+            blurred_small = Flatten(
+                Transform(base, xysize=(360, 270), blur=7.5, matrixcolor=mat),
+                drawable_resolution=False,
             )
-            # Crop left 240px and right 240px from the centered 1920x1080 band (y=180..1260)
+            left_strip = Transform(Crop((12, 12, 55, 246), blurred_small), xysize=(240, 1080))
+            right_strip = Transform(Crop((293, 12, 55, 246), blurred_small), xysize=(240, 1080))
             left_band = Composite(
                 (240, 1080),
-                (0, 0), Crop((0, 180, 240, 1080), blurred_full),
+                (0, 0), left_strip,
                 (239, 0), Solid("#3b648f55", xsize=1, ysize=1080),
             )
             right_band = Composite(
                 (240, 1080),
-                (0, 0), Crop((1680, 180, 240, 1080), blurred_full),
+                (0, 0), right_strip,
                 (0, 0), Solid("#3b648f55", xsize=1, ysize=1080),
             )
 
-        renpy.show("pillar_left", what=left_band, at_list=[Transform(xpos=0, ypos=0)], zorder=25)
-        renpy.show("pillar_right", what=right_band, at_list=[Transform(xpos=1680, ypos=0)], zorder=25)
+        renpy.show("pillar_left", what=left_band, at_list=[Transform(xpos=0, ypos=0)], zorder=25, layer="pillars")
+        renpy.show("pillar_right", what=right_band, at_list=[Transform(xpos=1680, ypos=0)], zorder=25, layer="pillars")
 
     def _render_stage_bg(kind, name, monocro):
         base = _resolve_stage_displayable(kind, name)
         mat = _compute_monocro_matrix(monocro)
         mode = persistent.aspect_mode
+        store._stage_render_prefs = _current_stage_prefs()
 
         if kind == "solid":
             disp = Transform(base, matrixcolor=mat)
@@ -215,24 +293,22 @@ init -2 python:
             return
 
         if mode == "16x9_full" and kind != "word":
-            if kind == "cg":
-                if persistent.enable_cinematic_motion and name in CINEMATIC_DRIFT_CGS:
-                    disp = Transform(base, matrixcolor=mat)
-                    renpy.show("stage_bg", what=disp, at_list=[tsuki_cg_drift_down], zorder=10)
-                else:
-                    disp = Transform(base, matrixcolor=mat)
-                    renpy.show("stage_bg", what=disp, at_list=[tsuki_cg_fit_16x9], zorder=10)
+            if persistent.enable_cinematic_motion and name in CINEMATIC_DRIFT_CGS:
+                disp = Transform(base, matrixcolor=mat)
+                renpy.show("stage_bg", what=disp, at_list=[tsuki_cg_drift_down], zorder=10)
+            elif kind == "cg":
+                disp = Transform(base, matrixcolor=mat)
+                renpy.show("stage_bg", what=disp, at_list=[tsuki_cg_fit_16x9], zorder=10)
             else:
-                if persistent.enable_cinematic_motion and name in CINEMATIC_DRIFT_CGS:
-                    disp = Transform(base, matrixcolor=mat)
-                    renpy.show("stage_bg", what=disp, at_list=[tsuki_cg_drift_down], zorder=10)
-                else:
-                    disp = Transform(base, matrixcolor=mat)
-                    renpy.show("stage_bg", what=disp, at_list=[tsuki_bg_fit_16x9], zorder=10)
+                disp = Transform(base, matrixcolor=mat)
+                renpy.show("stage_bg", what=disp, at_list=[tsuki_bg_fit_16x9], zorder=10)
         else:
-            # 4:3 zero-crop presentation (1440x1080 centered, exact aspect fidelity!)
+            # 4:3 zero-crop presentation (1440x1080 centered); optional subtle motion on iconic CGs
             disp = Transform(base, matrixcolor=mat)
-            renpy.show("stage_bg", what=disp, at_list=[tsuki_fit_4x3], zorder=10)
+            if kind != "word" and persistent.enable_cinematic_motion and name in CINEMATIC_DRIFT_CGS:
+                renpy.show("stage_bg", what=disp, at_list=[tsuki_cg_drift_4x3], zorder=10)
+            else:
+                renpy.show("stage_bg", what=disp, at_list=[tsuki_fit_4x3], zorder=10)
 
     _TACHI_ZOOM_CACHE = {}
 
@@ -255,7 +331,7 @@ init -2 python:
             renpy.hide(tag)
             return
         path = TACHI_FILES.get(tname)
-        if not path:
+        if not path or not renpy.loadable(path):
             return
 
         if persistent.aspect_mode == "16x9_full":
@@ -282,14 +358,28 @@ init -2 python:
         store._stage_monocro = None
         store._stage_ambient = "day"
         store._stage_slots = {"l": None, "c": None, "r": None}
-        for tag in ("tachi_l", "tachi_c", "tachi_r", "phase_a", "phase_b", "pillar_left", "pillar_right"):
+        for tag in ("tachi_l", "tachi_c", "tachi_r", "phase_a", "phase_b"):
             renpy.hide(tag)
+        for ptag in ("pillar_left", "pillar_right"):
+            renpy.hide(ptag, layer="pillars")
+            renpy.hide(ptag)
         renpy.hide("stage_bg")
         renpy.show("stage_bg", what=Solid("#000000"), at_list=[tsuki_solid_fit], zorder=10)
+        store._stage_render_prefs = _current_stage_prefs()
 
     def _apply_trans(trans):
         t = tsuki_get_transition(trans)
-        if t is not None:
+        if t is None:
+            return
+        if persistent.aspect_mode != "16x9_full" and isinstance(trans, str) and trans in TSUKI_DIRECTIONAL_TRANS:
+            t_args = getattr(t, "args", None)
+            dur = float(t_args[0]) if (t_args and len(t_args) > 0) else float(getattr(t, "delay", 0.45) or 0.45)
+            renpy.with_statement({
+                "master": t,
+                "pillars": Dissolve(min(dur, 0.35)),
+                None: Pause(dur),
+            })
+        else:
             renpy.with_statement(t)
 
     def tsuki_bg(name, trans="crossfade_mid"):
@@ -395,30 +485,56 @@ init -2 python:
     def _refresh_context_stage_layers():
         # Hide before re-showing so no prior ATLTransform state leaks across 16:9 <-> 4:3 switches
         renpy.hide("stage_bg")
+        # Clear any legacy pillars from older v2.0.4 saves that placed them on "master"
+        renpy.hide("pillar_left")
+        renpy.hide("pillar_right")
         _render_stage_bg(store._stage_kind, store._stage_name, store._stage_monocro)
         _render_pillars(store._stage_kind, store._stage_name, store._stage_monocro)
         for s, tname in store._stage_slots.items():
             if tname:
                 renpy.hide(f"tachi_{s}")
                 _render_tachi_slot(s, tname)
+        store._stage_render_prefs = _current_stage_prefs()
 
     def tsuki_refresh_stage():
-        """Re-render active stage immediately after changing aspect_mode / lighting in Preferences."""
+        """Re-render active gameplay stage immediately after changing aspect_mode / lighting in Preferences."""
         if getattr(renpy.context(), "_main_menu", False):
             return
-        # ShowMenu("preferences") runs in a child _game_menu context; update the underlying
-        # gameplay context(s) too so returning from Preferences reflects the change immediately
-        # and saves created from the pause menu capture the refreshed stage.
+        # ShowMenu("preferences") runs in a child _menu context; ONLY update underlying gameplay
+        # context(s) (_menu == False) so we NEVER pollute the pause menu's master/pillars layers!
         saved_contexts = list(renpy.game.contexts)
-        targets = [ctx for ctx in saved_contexts if not getattr(ctx, "_main_menu", False)]
+        targets = [
+            ctx for ctx in saved_contexts
+            if not getattr(ctx, "_main_menu", False) and not getattr(ctx, "_menu", False)
+        ]
         if not targets:
             return
         try:
             for ctx in targets:
                 renpy.game.contexts[:] = [ctx]
-                _refresh_context_stage_layers()
+                if renpy.showing("stage_bg"):
+                    _refresh_context_stage_layers()
         finally:
             renpy.game.contexts[:] = saved_contexts
+
+    def _tsuki_sync_stage_after_rollback(force=False):
+        """Ensure stage layers match current aspect/ambient/motion prefs immediately after Rollback or Load."""
+        ctx = renpy.game.context()
+        if getattr(ctx, "init_phase", False) or getattr(ctx, "_main_menu", False) or getattr(ctx, "_menu", False):
+            return
+        if not renpy.showing("stage_bg"):
+            return
+        want_pillars = (persistent.aspect_mode != "16x9_full")
+        has_pillars = bool(renpy.showing("pillar_left", layer="pillars") or renpy.showing("pillar_right", layer="pillars"))
+        # Always refresh after rollback (Ren'Py delta rollback restores prior scene_lists even when
+        # store._stage_render_prefs didn't differ between two consecutive old checkpoints!).
+        if (
+            force
+            or getattr(renpy.game, "after_rollback", False)
+            or (want_pillars != has_pillars)
+            or getattr(store, "_stage_render_prefs", None) != _current_stage_prefs()
+        ):
+            _refresh_context_stage_layers()
 
     def _compute_phase_card_rect(path, side, is_day_badge=False):
         """
@@ -443,6 +559,10 @@ init -2 python:
         return px, py, tw, th
 
     config.after_load_callbacks.append(tsuki_refresh_stage)
+    if _tsuki_sync_stage_after_rollback not in config.after_default_callbacks:
+        config.after_default_callbacks.append(_tsuki_sync_stage_after_rollback)
+    if _tsuki_sync_stage_after_rollback not in config.start_interact_callbacks:
+        config.start_interact_callbacks.append(_tsuki_sync_stage_after_rollback)
 
 
 ## ==============================================================================
@@ -464,15 +584,15 @@ label tsuki_left_phase:
             tsuki_solid("#000000", "crossfade_fst")
 
         # 2. Chapter title calligraphy on LEFT half (preserves exact native aspect ratio!)
-        if phase_title_a and phase_title_a in WORD_FILES:
+        if phase_title_a and phase_title_a in WORD_FILES and renpy.loadable(WORD_FILES[phase_title_a]):
             p_a = WORD_FILES[phase_title_a]
             px_a, py_a, w_a, h_a = _compute_phase_card_rect(p_a, "left", is_day_badge=False)
             disp_a = Transform(Image(p_a), xysize=(w_a, h_a), xpos=px_a, ypos=py_a)
             renpy.show("phase_a", what=disp_a, zorder=22)
-            renpy.with_statement(tsuki_get_transition("rcartain_fst"))
+            _apply_trans("rcartain_fst")
 
         # 3. Day badge fades in at top-left (NScripter 0, 48 -> 240, 108 in 1080p 4:3)
-        if phase_title_b and phase_title_b in WORD_FILES:
+        if phase_title_b and phase_title_b in WORD_FILES and renpy.loadable(WORD_FILES[phase_title_b]):
             p_b = WORD_FILES[phase_title_b]
             px_b, py_b, w_b, h_b = _compute_phase_card_rect(p_b, "left", is_day_badge=True)
             renpy.show("phase_b", what=Image(p_b), at_list=[tsuki_phase_day_fade(px_b, py_b, w_b, h_b)], zorder=23)
@@ -500,15 +620,15 @@ label tsuki_right_phase:
             tsuki_solid("#000000", "crossfade_fst")
 
         # 2. Chapter title banner/calligraphy on RIGHT half (bottom-aligned, exact native aspect ratio!)
-        if phase_title_a and phase_title_a in WORD_FILES:
+        if phase_title_a and phase_title_a in WORD_FILES and renpy.loadable(WORD_FILES[phase_title_a]):
             p_a = WORD_FILES[phase_title_a]
             px_a, py_a, w_a, h_a = _compute_phase_card_rect(p_a, "right", is_day_badge=False)
             disp_a = Transform(Image(p_a), xysize=(w_a, h_a), xpos=px_a, ypos=py_a)
             renpy.show("phase_a", what=disp_a, zorder=22)
-            renpy.with_statement(tsuki_get_transition("lcartain_fst"))
+            _apply_trans("lcartain_fst")
 
         # 3. Day badge fades in at bottom-right (NScripter 320, 440 -> 960, 990 in 1080p 4:3)
-        if phase_title_b and phase_title_b in WORD_FILES:
+        if phase_title_b and phase_title_b in WORD_FILES and renpy.loadable(WORD_FILES[phase_title_b]):
             p_b = WORD_FILES[phase_title_b]
             px_b, py_b, w_b, h_b = _compute_phase_card_rect(p_b, "right", is_day_badge=True)
             renpy.show("phase_b", what=Image(p_b), at_list=[tsuki_phase_day_fade(px_b, py_b, w_b, h_b)], zorder=23)

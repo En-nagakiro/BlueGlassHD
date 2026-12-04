@@ -6,20 +6,17 @@ under OSI-approved font licenses (SIL OFL 1.1 and IPA Font License v1.0):
 
 1. lxgw_xihei.ttf        : LXGW Neo XiHei Plus v1.309 (https://github.com/lxgw/LxgwNeoXiHei)
                            Copyright (c) 2021-2026 LXGW; IPA (IPAex Gothic)
-                           License: IPA Font License Agreement v1.0
-2. lxgw_xihei_screen.ttf : LXGW Neo XiHei Screen Full 26.11.11 (https://github.com/lxgw/LxgwNeoXiZhi-Screen)
-                           Copyright (c) 2021-2026 LXGW; IPA (IPAex Gothic)
-                           License: IPA Font License Agreement v1.0
-3. notoserif_sc.otf      : Noto Serif SC Regular (https://github.com/notofonts/noto-cjk)
+                           License: IPA Font License Agreement v1.0 (unmodified)
+2. notoserif_sc.otf      : Noto Serif SC Regular (https://github.com/notofonts/noto-cjk)
                            Copyright (c) 2017-2024 Adobe / Google
                            License: SIL Open Font License 1.1
-4. lxgw_wenkai.ttf       : LXGW WenKai Lite Regular v1.530 (https://github.com/lxgw/LxgwWenKai-Lite)
+3. lxgw_wenkai.ttf       : LXGW WenKai Lite Regular v1.530 (https://github.com/lxgw/LxgwWenKai-Lite)
                            Copyright (c) 2021-2026 LXGW
                            License: SIL Open Font License 1.1
-5. notosans_med.otf      : Noto Sans SC Medium (https://github.com/notofonts/noto-cjk)
+4. notosans_med.otf      : Noto Sans SC Medium (https://github.com/notofonts/noto-cjk)
                            Copyright (c) 2014-2020 Adobe / Google
                            License: SIL Open Font License 1.1
-6. lora_reg.ttf /        : Lora Regular & Italic (https://github.com/cyrealtype/Lora-Cyrillic)
+5. lora_reg.ttf /        : Lora Regular & Italic (https://github.com/cyrealtype/Lora-Cyrillic)
    lora_italic.ttf         Copyright (c) 2011 The Lora Project Authors
                            License: SIL Open Font License 1.1
 

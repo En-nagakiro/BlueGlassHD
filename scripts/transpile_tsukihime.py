@@ -12,13 +12,11 @@ Clean-room rewrite targeting Tsukihime_HD/game/:
   - Scene-layer monochrome MatrixColor (never obscures NVL text)
   - Fixed waveloop ambient channel, staffrollwait 4s pacing, if %flgE>=1 skip branching,
     and clean endofplay -> return (eliminates title_tochu infinite freeze loop)
-  - Automatic mathematical Bad-End choice graph extraction for optional Guide HUD
 """
 
 import os
 import re
 import sys
-from collections import defaultdict, deque
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC_0TXT = os.environ.get("TSUKIHIME_SCRIPT", "")
@@ -44,6 +42,22 @@ PERSISTENT_VARS = {
     "clear_hisui_true", "clear_hisui_good",
 }
 
+# Local single-playthrough variables read by engine/UI screens (always kept & declared)
+ENGINE_REQUIRED_LOCAL_VARS = {
+    "ark_regard", "ciel_regard", "akiha_regard", "hisui_regard", "kohaku_regard",
+}
+BUILTIN_STAGE_VARS = {
+    "phase_bg", "phase_bg_kind", "phase_title_a", "phase_title_b", "staffrollwait",
+}
+ENGINE_LOCAL_VARS = ENGINE_REQUIRED_LOCAL_VARS | {"staffrollwait"}
+
+# Strict NScripter variable arithmetic & conditional jump patterns (never match English prose)
+_IF_SCENESKIP_RE = re.compile(r"^if\s+%sceneskip\b")
+_MOV_FLUSHCOUNT_RE = re.compile(r"^mov\s+%flushcount\b")
+_IF_GOTO_RE = re.compile(r"^if\s+([^;]+?)\s+goto\s+\*([a-zA-Z0-9_]+)\s*(?:;.*)?$")
+_ARITH_BIN_RE = re.compile(r"^(mov|add|sub)\s+%([a-zA-Z0-9_]+)\s*,\s*(-?[0-9]+|%[a-zA-Z0-9_]+)\s*(?:;.*)?$")
+_ARITH_UNARY_RE = re.compile(r"^(inc|dec)\s+%([a-zA-Z0-9_]+)\s*(?:;.*)?$")
+
 DEAD_SYSTEM_LABELS = {
     "define", "start", "title", "title_tochu", "title2", "gamestart_menu",
     "option", "gallery", "gallery1", "gallery2", "endinglist", "gameopt",
@@ -58,14 +72,28 @@ DEAD_SYSTEM_LABELS = {
 
 ENGINE_COMMANDS_TO_IGNORE = {
     "!sd", "resettimer", "autoclick", "setwindow", "setcursor", "windoweffect",
-    "lsp", "csp", "msp", "print", "btn", "btndef", "btnwait", "systemcall",
+    "lsp", "csp", "msp", "btndef", "btnwait", "systemcall",
     "rubyon", "rubyparent", "defsub", "kinsoku", "humanorder", "isskip",
-    "caption", "versionstr", "numalias", "stralias", "nsa", "effect",
-    "effectblank", "mp3fadeout", "clickstr", "menusetwindow", "menuselectcolor",
-    "rmenu", "savenumber", "savename", "lookbackbutton", "lookbackcolor",
-    "globalon", "filelog", "game", "selectcolor", "cmp", "csel", "tablegoto",
-    "fchk", "bar", "barclear", "prnum", "prnumclear", "notif", "selgosub",
+    "versionstr", "numalias", "stralias", "effectblank", "mp3fadeout",
+    "clickstr", "menusetwindow", "menuselectcolor", "rmenu", "savenumber",
+    "savename", "lookbackbutton", "lookbackcolor", "globalon", "filelog",
+    "selectcolor", "csel", "tablegoto", "fchk", "barclear", "prnum",
+    "prnumclear", "notif", "selgosub",
 }
+
+# Ambiguous English-word NScripter commands checked with strict lowercase & argument syntax
+# so un-backticked English dialogue ("Print it", "Game", "Bar the door.") is NEVER dropped!
+_STRICT_IGNORED_CMD_RE = re.compile(
+    r"^(?:"
+    r"(?:game|nsa)\s*(?:;.*)?$"
+    r"|print\s+(?:\d+|%[a-zA-Z0-9_]+|waitdisp|nowaitdisp|type_[a-zA-Z0-9_]+)\s*(?:,.*|;.*)?$"
+    r"|btn\s+\d+\s*,"
+    r"|bar\s+\d+\s*,"
+    r"|effect\s+[a-zA-Z0-9_]+\s*,"
+    r"|caption\s+\"[^\"]*\"\s*(?:;.*)?$"
+    r"|cmp\s+%[a-zA-Z0-9_]+\s*,"
+    r")"
+)
 
 TERMINOLOGY_REPLACEMENTS = [
     (r"阿鲁奎特", "爱尔奎特"),
@@ -101,18 +129,35 @@ def normalize_transition(raw_trans):
     return t if t else "crossfade_mid"
 
 
-def resolve_audio_stem(token):
-    token = token.strip().strip('"')
-    if token.startswith("*") and token[1:].isdigit():
-        return f"{int(token[1:]):02d}"
-    if token in AUDIO_MAP:
-        return os.path.splitext(AUDIO_MAP[token])[0].lower()
-    bname = os.path.basename(token.replace("\\", "/"))
-    return os.path.splitext(bname)[0].lower()
+def resolve_audio_stem(token, bgm_cd_offset=0):
+    raw = token.split(";")[0].strip().strip('"').strip("'")
+    low = raw.lower()
+    if low.startswith("*") and low[1:].isdigit():
+        num = int(low[1:])
+        mapped = num + bgm_cd_offset
+        if 1 <= mapped <= 10:
+            return f"{mapped:02d}"
+        return f"{num:02d}"
+    if low in AUDIO_MAP:
+        return os.path.splitext(AUDIO_MAP[low])[0].lower()
+    bname = os.path.basename(raw.replace("\\", "/"))
+    stem = os.path.splitext(bname)[0].lower()
+    if stem in AUDIO_MAP:
+        return os.path.splitext(AUDIO_MAP[stem])[0].lower()
+    # Normalize direct-path BGM references (e.g. "bgm\track01.ogg", "cd\track02.mp3", "bgm\3.wav") -> "01".."10"
+    m = re.match(r"^(?:track|bgm|cd|m)?[_-]?0*(\d{1,2})$", stem)
+    if m:
+        num = int(m.group(1))
+        mapped = num + bgm_cd_offset
+        if 1 <= mapped <= 10:
+            return f"{mapped:02d}"
+        if 1 <= num <= 10:
+            return f"{num:02d}"
+    return stem
 
 
-def resolve_audio(token, audio_ext_map=None):
-    base_low = resolve_audio_stem(token)
+def resolve_audio(token, audio_ext_map=None, bgm_cd_offset=0):
+    base_low = resolve_audio_stem(token, bgm_cd_offset=bgm_cd_offset)
     if audio_ext_map and base_low in audio_ext_map:
         return audio_ext_map[base_low]
     return f"{base_low}.wav"
@@ -230,24 +275,23 @@ class TsukihimeASTTranspiler:
         self.edition_lang = edition_lang or "zh_hans"
         self.detected_encoding = "utf-8"
         self.audio_ext_map = audio_ext_map or {}
+        self.bgm_cd_offset = 0
         self.labels = {}
         self.label_order = []
         self.local_variables = set()
-        self.bad_end_menu_indices = {}  # (f_label, choice_idx) -> True
-        self.all_menus = {}             # f_label -> [(choice_text, target_label)]
+        self.read_local_vars = set()
+        self.live_local_vars = set(ENGINE_LOCAL_VARS)
         self.load_and_parse()
-        self.analyze_bad_end_choices()
+        self._scan_read_local_vars()
+        self._detect_script_bgm_offset()
 
     def load_and_parse(self):
         if self.script_text is None:
-            print(f"[1/4] Reading original script: {self.script_path} ...")
+            print(f"[1/3] Reading original script: {self.script_path} ...")
             raw_bytes = open(self.script_path, "rb").read()
             is_enc = os.path.basename(self.script_path).lower() == "nscript.dat"
             self.script_text, self.detected_encoding, auto_lang = decode_nscripter_bytes(raw_bytes, is_encrypted=is_enc)
-            if not self.edition_lang:
-                self.edition_lang = auto_lang
-            else:
-                self.edition_lang = auto_lang
+            self.edition_lang = auto_lang
             print(f"      Detected encoding={self.detected_encoding}, edition_lang={self.edition_lang}, encrypted={is_enc}")
         raw_lines = self.script_text.splitlines()
 
@@ -283,69 +327,118 @@ class TsukihimeASTTranspiler:
 
         print(f"      Parsed {len(self.labels)} labels ({len(raw_lines)} lines).")
 
-    def analyze_bad_end_choices(self):
-        """Mathematically compute every choice trap that cannot reach any of the 9 endings."""
-        f_edges = defaultdict(list)
-        good_end_fs = set()
+    def _detect_script_bgm_offset(self):
+        """Detect CD-DA 02..11 direct-path BGM numbering inside the script itself."""
+        direct_nums = set()
         for lbl, lines in self.labels.items():
             if lbl in DEAD_SYSTEM_LABELS:
                 continue
-            i = 0
-            while i < len(lines):
-                s = lines[i].strip()
-                i += 1
-                if not s or s.startswith(";"):
+            for raw in lines:
+                s = raw.strip()
+                m_cd = re.match(r'^play\s+"?\*(\d{1,2})"?(?:\s|$|;)', s, re.IGNORECASE)
+                if m_cd:
+                    direct_nums.add(int(m_cd.group(1)))
                     continue
-                if s.startswith("inc %clear"):
-                    good_end_fs.add(lbl)
-                elif s.startswith("goto "):
-                    tgt = s.split("*")[-1].strip().split()[0].lower()
-                    f_edges[lbl].append(tgt)
-                elif s.startswith("if "):
-                    m = re.search(r"if\s+(.+)\s+goto\s+\*([a-zA-Z0-9_]+)", s)
-                    if m:
-                        f_edges[lbl].append(m.group(2).lower())
-                elif s.startswith("select ") or s.startswith("select\t"):
-                    sel_lines = [s]
-                    while i < len(lines) and (sel_lines[-1].endswith(",") or lines[i].strip().startswith(('"', "`"))):
-                        sel_lines.append(lines[i].strip())
+                m = re.match(r'^(?:mp3loop|mp3|play)\s+"([^"]+)"', s, re.IGNORECASE)
+                if not m:
+                    continue
+                bname = os.path.basename(m.group(1).replace("\\", "/"))
+                stem = os.path.splitext(bname)[0].lower()
+                mm = re.match(r"^(?:track|bgm|cd|m)?[_-]?0*(\d{1,2})$", stem)
+                if mm:
+                    direct_nums.add(int(mm.group(1)))
+        if 1 not in direct_nums and 2 in direct_nums and 11 in direct_nums:
+            self.bgm_cd_offset = -1
+            print("      [INFO] Detected CD-DA 02..11 direct BGM paths in script; normalizing to 01..10.")
+
+    def _scan_read_local_vars(self):
+        """Pre-scan active story labels to collect local %vars read in conditions, delays, or live RHS copies."""
+        read_vars = set()
+        var_deps = {}  # local dst_var -> set(local src_var) from mov/add/sub %dst, %src
+
+        def _record_rhs_dep(dst_raw, rhs_raw):
+            if not rhs_raw.startswith("%"):
+                return
+            src_v = map_var(rhs_raw[1:])
+            if src_v.startswith("persistent."):
+                return
+            dst_v = map_var(dst_raw)
+            if dst_v.startswith("persistent."):
+                read_vars.add(src_v)
+            else:
+                var_deps.setdefault(dst_v, set()).add(src_v)
+
+        for lbl in self.label_order:
+            if lbl in DEAD_SYSTEM_LABELS or lbl == "endofplay":
+                continue
+            lines = self.labels.get(lbl, [])
+            i = 0
+            n_lines = len(lines)
+            while i < n_lines:
+                sline = lines[i].strip()
+                i += 1
+                if not sline or sline.startswith(";") or sline.startswith("`"):
+                    continue
+                if _IF_SCENESKIP_RE.match(sline):
+                    while i < n_lines:
+                        nxt = lines[i].strip()
                         i += 1
-                        if not sel_lines[-1].endswith(","):
+                        m_mov = _ARITH_BIN_RE.match(nxt)
+                        if m_mov and m_mov.group(1) == "mov":
+                            _record_rhs_dep(m_mov.group(2), m_mov.group(3))
+                        elif nxt.startswith("*skip"):
+                            while i < n_lines and (lines[i].strip() in ("return", "") or lines[i].strip().startswith(";gosub")):
+                                i += 1
                             break
-                    full = " ".join(sel_lines)
-                    choices = [
-                        (c1 or c2, cl.lower())
-                        for c1, c2, cl in re.findall(r'(?:"([^"]+)"|`([^`]+)`)\s*,\s*\*([a-zA-Z0-9_]+)', full)
-                    ]
-                    self.all_menus[lbl] = choices
-                    for _, cl in choices:
-                        f_edges[lbl].append(cl)
+                    continue
+                if _MOV_FLUSHCOUNT_RE.match(sline):
+                    while i < n_lines:
+                        nxt = lines[i].strip()
+                        i += 1
+                        if "skip -" in nxt:
+                            break
+                    continue
+                if re.match(r"^if\s+%flgE\s*>=\s*1\s+skip\s+\d+", sline):
+                    read_vars.add(map_var("flgE"))
+                    continue
+                m_goto = _IF_GOTO_RE.match(sline)
+                if m_goto:
+                    for mv in re.finditer(r"%([a-zA-Z0-9_]+)", m_goto.group(1)):
+                        v = map_var(mv.group(1))
+                        if not v.startswith("persistent."):
+                            read_vars.add(v)
+                    continue
+                m_bin = _ARITH_BIN_RE.match(sline)
+                if m_bin:
+                    _record_rhs_dep(m_bin.group(2), m_bin.group(3))
+                    continue
+                m_wait = re.match(r"^(?:!w(\d+)|(?:waittimer|delay)\s+(\d+|%[a-zA-Z0-9_]+))\s*(?:;.*)?$", sline)
+                if m_wait and m_wait.group(2) and m_wait.group(2).startswith("%"):
+                    v = map_var(m_wait.group(2)[1:])
+                    if not v.startswith("persistent."):
+                        read_vars.add(v)
 
-        rev = defaultdict(set)
-        for u, tgts in f_edges.items():
-            for v in tgts:
-                rev[v].add(u)
+        # Propagate transitive reads for register-to-register arithmetic into live targets
+        live = set(ENGINE_LOCAL_VARS) | read_vars
+        changed = True
+        while changed:
+            changed = False
+            for dst_v in list(live):
+                for src_v in var_deps.get(dst_v, ()):
+                    if src_v not in live:
+                        live.add(src_v)
+                        read_vars.add(src_v)
+                        changed = True
 
-        can_reach_ending = set(good_end_fs)
-        q = deque(good_end_fs)
-        while q:
-            u = q.popleft()
-            for p in rev[u]:
-                if p not in can_reach_ending:
-                    can_reach_ending.add(p)
-                    q.append(p)
+        self.read_local_vars = read_vars
+        self.live_local_vars = live
 
-        for f, choices in self.all_menus.items():
-            if any(t == "endofplay" for _, t in choices):
-                continue
-            has_safe = any(t in can_reach_ending for _, t in choices)
-            if not has_safe:
-                continue
-            for idx, (_, t) in enumerate(choices):
-                if t not in can_reach_ending:
-                    self.bad_end_menu_indices[(f, idx)] = True
-
-        print(f"[2/4] Computed {len(self.bad_end_menu_indices)} exact Bad-End choice traps across {len(self.all_menus)} menus.")
+    def _should_emit_write(self, raw_var):
+        """Return True only for persistent flags or local variables read by story/engine."""
+        v = map_var(raw_var)
+        if v.startswith("persistent."):
+            return True
+        return v in self.live_local_vars
 
     def _track_var(self, raw_var):
         v = map_var(raw_var)
@@ -386,7 +479,7 @@ class TsukihimeASTTranspiler:
             out.append("    nvl clear\n")
             out.append("    stop music fadeout 1.5\n")
             out.append("    stop ambient fadeout 1.0\n")
-            out.append("    stop sound\n")
+            out.append("    $ tsuki_stop_sfx()\n")
             out.append("    $ current_fc_node_id = None\n")
             out.append("    $ tsuki_reset_run_state()\n")
             out.append("    $ tsuki_solid('#000000', 'crossfade_mid')\n")
@@ -517,398 +610,400 @@ class TsukihimeASTTranspiler:
                     out.append("    pause\n")
                 continue
 
-            first_token = sline.split()[0].split(",")[0].lower()
+            # Explicitly backtick-quoted lines in ONScripter EN scripts are ALWAYS dialogue text!
+            if not sline.startswith("`"):
+                first_token = sline.split()[0].split(",")[0].lower()
 
-            # Ignore pure legacy engine commands
-            if first_token in ENGINE_COMMANDS_TO_IGNORE:
-                continue
-
-            # Text color toggles
-            if sline.lower() in ("#ffffff", "#ff0000", "#0000ff"):
-                flush_chunk(clear_after=False)
-                current_text_color = None if sline.lower() == "#ffffff" else sline.lower()
-                continue
-
-            # Handle special `if %flgE>=1 skip N` Day-6 Arcueid/Ciel phase card branch
-            if re.match(r"^if\s+%flgE\s*>=\s*1\s+skip\s+\d+", sline):
-                flush_chunk(clear_after=True)
-                self._track_var("flgE")
-                # Consume both branches cleanly up through the second `gosub *left_phase`
-                branch_a = []
-                branch_b = []
-                in_b = False
-                while i < n_lines:
-                    nxt = lines[i].strip()
-                    i += 1
-                    if not nxt or nxt.startswith(";"):
+                # Ignore pure legacy engine commands (never match lines ending with dialogue click markers \ / @)
+                if not sline.endswith(("\\", "@")):
+                    if first_token in ENGINE_COMMANDS_TO_IGNORE or _STRICT_IGNORED_CMD_RE.match(sline):
                         continue
-                    if nxt.startswith("skip "):
-                        in_b = True
-                        continue
-                    if not in_b:
-                        branch_a.append(nxt)
-                    else:
-                        branch_b.append(nxt)
-                        if nxt.startswith("gosub *left_phase") or nxt.startswith("gosub *right_phase"):
-                            break
 
-                def emit_phase_branch(blist, ind):
-                    for bl in blist:
-                        if bl.startswith("mov $phasebg"):
-                            m = re.search(r'image[\\/](bg|event)[\\/]([^"]+)', bl, re.IGNORECASE)
-                            if m:
-                                bkind = "cg" if m.group(1).lower() == "event" else "bg"
-                                out.append(f'{ind}$ phase_bg = "{os.path.splitext(m.group(2))[0]}"\n')
-                                out.append(f'{ind}$ phase_bg_kind = "{bkind}"\n')
-                        elif bl.startswith("mov $phasetitle_a"):
-                            m = re.search(r'image[\\/]word[\\/]([^"]+)', bl, re.IGNORECASE)
-                            if m:
-                                out.append(f'{ind}$ phase_title_a = "{os.path.splitext(m.group(1))[0]}"\n')
-                        elif bl.startswith("mov $phasetitle_b"):
-                            m = re.search(r'image[\\/]word[\\/]([^"]+)', bl, re.IGNORECASE)
-                            if m:
-                                out.append(f'{ind}$ phase_title_b = "{os.path.splitext(m.group(1))[0]}"\n')
-                        elif bl.startswith("gosub *left_phase"):
-                            out.append(f"{ind}call tsuki_left_phase\n")
-                        elif bl.startswith("gosub *right_phase"):
-                            out.append(f"{ind}call tsuki_right_phase\n")
+                # Text color toggles
+                if sline.lower() in ("#ffffff", "#ff0000", "#0000ff"):
+                    flush_chunk(clear_after=False)
+                    current_text_color = None if sline.lower() == "#ffffff" else sline.lower()
+                    continue
 
-                out.append("    if flgE >= 1:\n")
-                emit_phase_branch(branch_b, "        ")
-                out.append("    else:\n")
-                emit_phase_branch(branch_a, "        ")
-                continue
-
-            # Handle `mov %flushcount, 0` flash loop (s180 & s289a)
-            if sline.startswith("mov %flushcount"):
-                flush_chunk(clear_after=False)
-                flash_col = "#ffffff"
-                restore_bg = None
-                while i < n_lines:
-                    nxt = lines[i].strip()
-                    i += 1
-                    if nxt.startswith("bg #"):
-                        flash_col = nxt.split()[1].split(",")[0]
-                    elif nxt.startswith('bg "image\\bg\\'):
-                        m = re.search(r'image\\bg\\([^"]+)', nxt)
-                        if m:
-                            restore_bg = os.path.splitext(m.group(1))[0]
-                    elif "skip -" in nxt:
-                        break
-                out.append(f'    $ tsuki_flash("{flash_col}")\n')
-                if restore_bg:
-                    out.append(f'    $ tsuki_bg("{restore_bg}", "nowaitdisp")\n')
-                out.append("    with vpunch\n")
-                continue
-
-            # Ignore stray `skip N` (if any left)
-            if first_token == "skip":
-                continue
-
-            # Phase title variables (3-layer authentic chapter title cards!)
-            if sline.startswith("mov $phasebg"):
-                m = re.search(r'image[\\/](bg|event)[\\/]([^"]+)', sline, re.IGNORECASE)
-                if m:
+                # Handle special `if %flgE>=1 skip N` Day-6 Arcueid/Ciel phase card branch
+                if re.match(r"^if\s+%flgE\s*>=\s*1\s+skip\s+\d+", sline):
                     flush_chunk(clear_after=True)
-                    folder, fn = m.groups()
-                    bname = os.path.splitext(fn)[0]
-                    out.append(f'    $ phase_bg = "{bname}"\n')
-                    out.append(f'    $ phase_bg_kind = "{"cg" if folder.lower() == "event" else "bg"}"\n')
-                continue
-
-            if sline.startswith("mov $phasetitle_a"):
-                m = re.search(r'image[\\/]word[\\/]([^"]+)', sline, re.IGNORECASE)
-                if m:
-                    flush_chunk(clear_after=True)
-                    out.append(f'    $ phase_title_a = "{os.path.splitext(m.group(1))[0]}"\n')
-                else:
-                    out.append('    $ phase_title_a = ""\n')
-                continue
-
-            if sline.startswith("mov $phasetitle_b"):
-                m = re.search(r'image[\\/]word[\\/]([^"]+)', sline, re.IGNORECASE)
-                if m:
-                    flush_chunk(clear_after=True)
-                    out.append(f'    $ phase_title_b = "{os.path.splitext(m.group(1))[0]}"\n')
-                else:
-                    out.append('    $ phase_title_b = ""\n')
-                continue
-
-            # Background / CG / Full-RGB Word / Solid Fill
-            if sline.startswith("bg "):
-                flush_chunk(clear_after=True)
-                m = re.search(r'bg\s+(?:(?:"image[\\/](bg|event|word)[\\/]([^"]+)")|(#\w+))(?:\s*,\s*(.+))?', sline, re.IGNORECASE)
-                if m:
-                    folder, fname, color, raw_tr = m.groups()
-                    folder = folder.lower() if folder else folder
-                    tr = normalize_transition(raw_tr)
-                    if color:
-                        out.append(f'    $ tsuki_solid("{color.lower()}", "{tr}")\n')
-                    elif folder == "bg":
-                        bname = os.path.splitext(fname)[0]
-                        # Optional subtle cinematic beats (gated by persistent.enable_cinematic_motion in runtime)
-                        if lbl == "s20" and bname == "cmo_03":
-                            out.append('    $ tsuki_play_se("se_02")\n')
-                            out.append("    with hpunch\n")
-                            out.append('    $ tsuki_bg("ima_11", "flash_white")\n')
-                            out.append(f'    $ tsuki_bg("{bname}", "{tr}")\n')
-                        elif lbl == "s65" and bname in ("ima_11b", "ima_13"):
-                            out.append(f'    $ tsuki_bg("{bname}", "flash_red")\n')
-                            out.append("    with vpunch\n")
-                        else:
-                            out.append(f'    $ tsuki_bg("{bname}", "{tr}")\n')
-                    elif folder == "event":
-                        cname = os.path.splitext(fname)[0]
-                        out.append(f'    $ tsuki_cg("{cname}", "{tr}")\n')
-                        if cname == "ark_e01" and lbl == "s65":
-                            s65_saw_ark_e01 = True
-                            out.append("    with vpunch\n")
-                    elif folder == "word":
-                        wname = os.path.splitext(fname)[0]
-                        out.append(f'    $ tsuki_word_bg("{wname}", "{tr}")\n')
-                continue
-
-            # Monochrome mode (true scene-layer MatrixColor)
-            if sline.startswith("monocro"):
-                flush_chunk(clear_after=False)
-                parts = sline.split()
-                if len(parts) > 1 and parts[1].lower() != "off":
-                    out.append(f'    $ tsuki_monocro("{parts[1].lower()}")\n')
-                else:
-                    out.append("    $ tsuki_monocro(None)\n")
-                continue
-
-            # Character Standing Sprite (3-slot dynamic engine!)
-            if sline.startswith("ld "):
-                flush_chunk(clear_after=False)
-                m = re.search(r'ld\s+([lcr]),\s*":[^;]*;image[\\/]tachi[\\/]([^"]+)"(?:\s*,\s*(.+))?', sline, re.IGNORECASE)
-                if m:
-                    slot, fname, raw_tr = m.groups()
-                    tname = os.path.splitext(fname)[0]
-                    tr = normalize_transition(raw_tr)
-                    out.append(f'    $ tsuki_ld("{slot}", "{tname}", "{tr}")\n')
-                continue
-
-            # Clear Standing Sprite (3-slot dynamic engine!)
-            if sline.startswith("cl "):
-                flush_chunk(clear_after=False)
-                m = re.search(r"cl\s+([lcra])(?:\s*,\s*(.+))?", sline)
-                if m:
-                    slot, raw_tr = m.groups()
-                    tr = normalize_transition(raw_tr)
-                    out.append(f'    $ tsuki_cl("{slot}", "{tr}")\n')
-                continue
-
-            # Scene-skip wrapper in *f labels (keep inner gosub *sXX and mov %var, 1)
-            if sline.startswith("if %sceneskip"):
-                flush_chunk(clear_after=True)
-                while i < n_lines:
-                    nxt = lines[i].strip()
-                    i += 1
-                    if nxt.startswith("gosub *s"):
-                        target_s = nxt.split("*")[-1].strip().split()[0].lower()
-                        out.append(f"    call {target_s}\n")
-                    elif nxt.startswith("mov %"):
-                        m_mov = re.search(r"mov\s+%([a-zA-Z0-9_]+)\s*,\s*([0-9]+)", nxt)
-                        if m_mov:
-                            v = self._track_var(m_mov.group(1))
-                            out.append(f"    $ {v} = {m_mov.group(2)}\n")
-                    elif nxt.startswith("*skip"):
-                        while i < n_lines and (lines[i].strip() in ("return", "") or lines[i].strip().startswith(";gosub")):
-                            i += 1
-                        break
-                continue
-
-            if sline.startswith("*skip"):
-                while i < n_lines and (lines[i].strip() in ("return", "") or lines[i].strip().startswith(";gosub")):
-                    i += 1
-                continue
-
-            # User Selection Menus
-            if sline.startswith("select ") or sline.startswith("select\t"):
-                flush_chunk(clear_after=True)
-                sel_lines = [sline]
-                while i < n_lines:
-                    prev_code = sel_lines[-1].split(";")[0].strip()
-                    nxt_raw = lines[i].strip()
-                    if prev_code.endswith(",") or nxt_raw.startswith(('"', "`")):
-                        sel_lines.append(nxt_raw)
+                    self._track_var("flgE")
+                    # Consume both branches cleanly up through the second `gosub *left_phase`
+                    branch_a = []
+                    branch_b = []
+                    in_b = False
+                    while i < n_lines:
+                        nxt = lines[i].strip()
                         i += 1
-                        if not nxt_raw.split(";")[0].strip().endswith(","):
-                            break
-                    else:
-                        break
-                full_select_str = " ".join(sel_lines)
-                choices = [
-                    (c1 or c2, cl)
-                    for c1, c2, cl in re.findall(r'(?:"([^"]+)"|`([^`]+)`)\s*,\s*\*([a-zA-Z0-9_]+)', full_select_str)
-                ]
-                if choices:
-                    out.append(f'    $ _current_menu_id = "{lbl}"\n')
-                    out.append("    menu:\n")
-                    for ctext, clbl in choices:
-                        cleaned_ctext = escape_renpy_text(sanitize_text(ctext, apply_zh_fixes=apply_zh_hans_fixes))
-                        target_lbl = clbl.strip().lower()
-                        out.append(f'        "{cleaned_ctext}":\n')
-                        out.append(f"            jump {target_lbl}\n")
-                continue
+                        if not nxt or nxt.startswith(";"):
+                            continue
+                        if nxt.startswith("skip "):
+                            in_b = True
+                            continue
+                        if not in_b:
+                            branch_a.append(nxt)
+                        else:
+                            branch_b.append(nxt)
+                            if nxt.startswith("gosub *left_phase") or nxt.startswith("gosub *right_phase"):
+                                break
 
-            # Conditional Jumps
-            if sline.startswith("if "):
-                flush_chunk(clear_after=False)
-                m_goto = re.search(r"if\s+(.+)\s+goto\s+\*([a-zA-Z0-9_]+)", sline)
+                    def emit_phase_branch(blist, ind):
+                        for bl in blist:
+                            if bl.startswith("mov $phasebg"):
+                                m = re.search(r'image[\\/](bg|event)[\\/]([^"]+)', bl, re.IGNORECASE)
+                                if m:
+                                    bkind = "cg" if m.group(1).lower() == "event" else "bg"
+                                    out.append(f'{ind}$ phase_bg = "{os.path.splitext(m.group(2))[0].lower()}"\n')
+                                    out.append(f'{ind}$ phase_bg_kind = "{bkind}"\n')
+                            elif bl.startswith("mov $phasetitle_a"):
+                                m = re.search(r'image[\\/]word[\\/]([^"]+)', bl, re.IGNORECASE)
+                                if m:
+                                    out.append(f'{ind}$ phase_title_a = "{os.path.splitext(m.group(1))[0].lower()}"\n')
+                            elif bl.startswith("mov $phasetitle_b"):
+                                m = re.search(r'image[\\/]word[\\/]([^"]+)', bl, re.IGNORECASE)
+                                if m:
+                                    out.append(f'{ind}$ phase_title_b = "{os.path.splitext(m.group(1))[0].lower()}"\n')
+                            elif bl.startswith("gosub *left_phase"):
+                                out.append(f"{ind}call tsuki_left_phase\n")
+                            elif bl.startswith("gosub *right_phase"):
+                                out.append(f"{ind}call tsuki_right_phase\n")
+
+                    out.append("    if flgE >= 1:\n")
+                    emit_phase_branch(branch_b, "        ")
+                    out.append("    else:\n")
+                    emit_phase_branch(branch_a, "        ")
+                    continue
+
+                # Handle `mov %flushcount, 0` flash loop (s180 & s289a)
+                if _MOV_FLUSHCOUNT_RE.match(sline):
+                    flush_chunk(clear_after=False)
+                    flash_col = "#ffffff"
+                    restore_bg = None
+                    while i < n_lines:
+                        nxt = lines[i].strip()
+                        i += 1
+                        if nxt.startswith("bg #"):
+                            flash_col = nxt.split()[1].split(",")[0].lower()
+                        elif re.match(r'^bg\s+"image[\\/]bg[\\/]', nxt, re.IGNORECASE):
+                            m = re.search(r'image[\\/]bg[\\/]([^"]+)', nxt, re.IGNORECASE)
+                            if m:
+                                restore_bg = os.path.splitext(m.group(1))[0].lower()
+                        elif "skip -" in nxt:
+                            break
+                    out.append(f'    $ tsuki_flash("{flash_col}")\n')
+                    if restore_bg:
+                        out.append(f'    $ tsuki_bg("{restore_bg}", "nowaitdisp")\n')
+                    out.append("    with vpunch\n")
+                    continue
+
+                # Ignore stray `skip N` (strict numeric syntax so English "Skip this..." is never dropped!)
+                if re.match(r"^skip\s+-?\d+\s*(?:;.*)?$", sline, re.IGNORECASE):
+                    continue
+
+                # Phase title variables (3-layer authentic chapter title cards!)
+                if sline.startswith("mov $phasebg"):
+                    m = re.search(r'image[\\/](bg|event)[\\/]([^"]+)', sline, re.IGNORECASE)
+                    if m:
+                        flush_chunk(clear_after=True)
+                        folder, fn = m.groups()
+                        bname = os.path.splitext(fn)[0].lower()
+                        out.append(f'    $ phase_bg = "{bname}"\n')
+                        out.append(f'    $ phase_bg_kind = "{"cg" if folder.lower() == "event" else "bg"}"\n')
+                    continue
+
+                if sline.startswith("mov $phasetitle_a"):
+                    m = re.search(r'image[\\/]word[\\/]([^"]+)', sline, re.IGNORECASE)
+                    if m:
+                        flush_chunk(clear_after=True)
+                        out.append(f'    $ phase_title_a = "{os.path.splitext(m.group(1))[0].lower()}"\n')
+                    else:
+                        out.append('    $ phase_title_a = ""\n')
+                    continue
+
+                if sline.startswith("mov $phasetitle_b"):
+                    m = re.search(r'image[\\/]word[\\/]([^"]+)', sline, re.IGNORECASE)
+                    if m:
+                        flush_chunk(clear_after=True)
+                        out.append(f'    $ phase_title_b = "{os.path.splitext(m.group(1))[0].lower()}"\n')
+                    else:
+                        out.append('    $ phase_title_b = ""\n')
+                    continue
+
+                # Background / CG / Full-RGB Word / Solid Fill (strict syntax!)
+                if sline.startswith("bg "):
+                    m = re.match(r'^bg\s+(?:(?:"image[\\/](bg|event|word)[\\/]([^"]+)")|(#\w+))(?:\s*,\s*(.+))?', sline, re.IGNORECASE)
+                    if m:
+                        flush_chunk(clear_after=True)
+                        folder, fname, color, raw_tr = m.groups()
+                        folder = folder.lower() if folder else folder
+                        tr = normalize_transition(raw_tr)
+                        if color:
+                            out.append(f'    $ tsuki_solid("{color.lower()}", "{tr}")\n')
+                        elif folder == "bg":
+                            bname = os.path.splitext(fname)[0].lower()
+                            # Optional subtle cinematic beats (strictly gated by persistent.enable_cinematic_motion!)
+                            if lbl == "s20" and bname == "cmo_03":
+                                out.append("    if persistent.enable_cinematic_motion:\n")
+                                out.append("        with hpunch\n")
+                                out.append('        $ tsuki_bg("ima_11", "flash_white")\n')
+                                out.append(f'    $ tsuki_bg("{bname}", "{tr}")\n')
+                            elif lbl == "s65" and bname in ("ima_11b", "ima_13"):
+                                out.append("    if persistent.enable_cinematic_motion:\n")
+                                out.append(f'        $ tsuki_bg("{bname}", "flash_red")\n')
+                                out.append("        with vpunch\n")
+                                out.append("    else:\n")
+                                out.append(f'        $ tsuki_bg("{bname}", "{tr}")\n')
+                            else:
+                                out.append(f'    $ tsuki_bg("{bname}", "{tr}")\n')
+                        elif folder == "event":
+                            cname = os.path.splitext(fname)[0].lower()
+                            out.append(f'    $ tsuki_cg("{cname}", "{tr}")\n')
+                            if cname == "ark_e01" and lbl == "s65":
+                                s65_saw_ark_e01 = True
+                                out.append("    if persistent.enable_cinematic_motion:\n")
+                                out.append("        with vpunch\n")
+                        elif folder == "word":
+                            wname = os.path.splitext(fname)[0].lower()
+                            out.append(f'    $ tsuki_word_bg("{wname}", "{tr}")\n')
+                        continue
+
+                # Monochrome mode (true scene-layer MatrixColor)
+                if re.match(r"^monocro\s+(?:off|#[0-9a-fA-F]{6})\b", sline, re.IGNORECASE):
+                    flush_chunk(clear_after=False)
+                    parts = sline.split()
+                    if len(parts) > 1 and parts[1].lower() != "off":
+                        out.append(f'    $ tsuki_monocro("{parts[1].lower()}")\n')
+                    else:
+                        out.append("    $ tsuki_monocro(None)\n")
+                    continue
+
+                # Character Standing Sprite (3-slot dynamic engine!)
+                if sline.startswith("ld "):
+                    m = re.match(r'^ld\s+([lcr]),\s*":[^;]*;image[\\/]tachi[\\/]([^"]+)"(?:\s*,\s*(.+))?', sline, re.IGNORECASE)
+                    if m:
+                        flush_chunk(clear_after=False)
+                        slot, fname, raw_tr = m.groups()
+                        tname = os.path.splitext(fname)[0].lower()
+                        tr = normalize_transition(raw_tr)
+                        out.append(f'    $ tsuki_ld("{slot.lower()}", "{tname}", "{tr}")\n')
+                        continue
+
+                # Clear Standing Sprite (3-slot dynamic engine!)
+                if sline.startswith("cl "):
+                    m = re.match(r"^cl\s+([lcra])(?:\s*,\s*([^;\\@]+))?\s*(?:;.*)?$", sline)
+                    if m:
+                        flush_chunk(clear_after=False)
+                        slot, raw_tr = m.groups()
+                        tr = normalize_transition(raw_tr)
+                        out.append(f'    $ tsuki_cl("{slot}", "{tr}")\n')
+                        continue
+
+                # Scene-skip wrapper in *f labels (keep inner gosub *sXX; drop dead NScripter %1xxx seen flags,
+                # since Ren'Py tracks seen scenes natively via renpy.seen_label())
+                if _IF_SCENESKIP_RE.match(sline):
+                    flush_chunk(clear_after=True)
+                    while i < n_lines:
+                        nxt = lines[i].strip()
+                        i += 1
+                        m_gs = re.match(r"^gosub\s+\*([sS][a-zA-Z0-9_]*)\b", nxt)
+                        if m_gs:
+                            out.append(f"    call {m_gs.group(1).lower()}\n")
+                            continue
+                        m_mov = _ARITH_BIN_RE.match(nxt)
+                        if m_mov and m_mov.group(1) == "mov":
+                            dst_raw, rhs_raw = m_mov.group(2), m_mov.group(3)
+                            if self._should_emit_write(dst_raw):
+                                dst_v = self._track_var(dst_raw)
+                                rhs_py = self._track_var(rhs_raw[1:]) if rhs_raw.startswith("%") else rhs_raw
+                                out.append(f"    $ {dst_v} = {rhs_py}\n")
+                        elif nxt.startswith("*skip"):
+                            while i < n_lines and (lines[i].strip() in ("return", "") or lines[i].strip().startswith(";gosub")):
+                                i += 1
+                            break
+                    continue
+
+                if sline.startswith("*skip"):
+                    while i < n_lines and (lines[i].strip() in ("return", "") or lines[i].strip().startswith(";gosub")):
+                        i += 1
+                    continue
+
+                # User Selection Menus (only consume if valid `"choice", *label` pairs exist!)
+                if sline.startswith("select ") or sline.startswith("select\t"):
+                    saved_i = i
+                    sel_lines = [sline]
+                    while i < n_lines:
+                        prev_code = sel_lines[-1].split(";")[0].strip()
+                        nxt_raw = lines[i].strip()
+                        if prev_code.endswith(",") or nxt_raw.startswith(('"', "`")):
+                            sel_lines.append(nxt_raw)
+                            i += 1
+                            if not nxt_raw.split(";")[0].strip().endswith(","):
+                                break
+                        else:
+                            break
+                    full_select_str = " ".join(sel_lines)
+                    choices = [
+                        (c1 or c2, cl)
+                        for c1, c2, cl in re.findall(r'(?:"([^"]+)"|`([^`]+)`)\s*,\s*\*([a-zA-Z0-9_]+)', full_select_str)
+                    ]
+                    if choices:
+                        flush_chunk(clear_after=True)
+                        out.append("    menu:\n")
+                        for ctext, clbl in choices:
+                            cleaned_ctext = escape_renpy_text(sanitize_text(ctext, apply_zh_fixes=apply_zh_hans_fixes))
+                            target_lbl = clbl.strip().lower()
+                            out.append(f'        "{cleaned_ctext}":\n')
+                            out.append(f"            jump {target_lbl}\n")
+                        continue
+                    i = saved_i
+
+                # Conditional Jumps (strict NScripter `if <cond> goto *label` so English "If ..." stays dialogue!)
+                m_goto = _IF_GOTO_RE.match(sline)
                 if m_goto:
+                    flush_chunk(clear_after=False)
                     cond_py = self._transpile_condition(m_goto.group(1))
                     tgt = m_goto.group(2).strip().lower()
                     out.append(f"    if {cond_py}:\n")
                     out.append(f"        jump {tgt}\n")
-                continue
-
-            # Unconditional Jumps
-            if sline.startswith("goto "):
-                flush_chunk(clear_after=True)
-                tgt = sline.split("*")[-1].strip().split()[0].lower()
-                if tgt in ("title", "title2", "title_tochu"):
-                    out.append("    return\n")
-                else:
-                    out.append(f"    jump {tgt}\n")
-                continue
-
-            # Subroutine Calls
-            if sline.startswith("gosub "):
-                flush_chunk(clear_after=True)
-                tgt = sline.split("*")[-1].strip().split()[0].lower()
-                if tgt == "regard_update":
                     continue
-                if tgt in ("left_phase", "right_phase", "center_phase"):
-                    out.append(f"    call tsuki_{tgt}\n")
-                else:
-                    out.append(f"    call {tgt}\n")
-                continue
 
-            # Returns
-            if sline == "return":
-                flush_chunk(clear_after=True)
-                out.append("    return\n")
-                continue
-
-            # Variable Arithmetic Operations
-            if sline.startswith("mov "):
-                m = re.search(r"mov\s+%([a-zA-Z0-9_]+)\s*,\s*([0-9]+)", sline)
-                if m:
-                    var = self._track_var(m.group(1))
-                    out.append(f"    $ {var} = {m.group(2)}\n")
-                continue
-
-            if sline.startswith("inc "):
-                m = re.search(r"inc\s+%([a-zA-Z0-9_]+)", sline)
-                if m:
-                    var = self._track_var(m.group(1))
-                    out.append(f"    $ {var} += 1\n")
-                continue
-
-            if sline.startswith("dec "):
-                m = re.search(r"dec\s+%([a-zA-Z0-9_]+)", sline)
-                if m:
-                    var = self._track_var(m.group(1))
-                    out.append(f"    $ {var} -= 1\n")
-                continue
-
-            if sline.startswith("add "):
-                m = re.search(r"add\s+%([a-zA-Z0-9_]+)\s*,\s*([0-9]+)", sline)
-                if m:
-                    var = self._track_var(m.group(1))
-                    out.append(f"    $ {var} += {m.group(2)}\n")
-                continue
-
-            if sline.startswith("sub "):
-                m = re.search(r"sub\s+%([a-zA-Z0-9_]+)\s*,\s*([0-9]+)", sline)
-                if m:
-                    var = self._track_var(m.group(1))
-                    out.append(f"    $ {var} -= {m.group(2)}\n")
-                continue
-
-            # Audio - Music & CD Play (safe runtime lookup across WAV/FLAC/OGG/MP3 & optional BGM)
-            if sline.startswith(("mp3loop ", "mp3 ", "play ")):
-                flush_chunk(clear_after=False)
-                track = sline.split(None, 1)[1].strip()
-                audio_stem = resolve_audio_stem(track)
-                out.append(f'    $ tsuki_play_bgm("{audio_stem}")\n')
-                continue
-
-            if sline in ("stop", "playstop"):
-                flush_chunk(clear_after=False)
-                out.append("    stop music fadeout 1.2\n")
-                continue
-
-            # Audio - One-shot & Looping Sound Effects
-            if sline.startswith("waveloop "):
-                flush_chunk(clear_after=False)
-                m = re.search(r'waveloop\s+(?:(?:"([^"]+)")|(\w+))', sline)
-                if m:
-                    audio_stem = resolve_audio_stem(m.group(1) or m.group(2))
-                    out.append(f'    $ tsuki_play_ambient("{audio_stem}")\n')
-                continue
-
-            if sline.startswith("wave "):
-                flush_chunk(clear_after=False)
-                m = re.search(r'wave\s+(?:(?:"([^"]+)")|(\w+))', sline)
-                if m:
-                    target = m.group(1) or m.group(2)
-                    audio_stem = resolve_audio_stem(target)
-                    out.append(f'    $ tsuki_play_se("{audio_stem}")\n')
-                    if lbl == "s65" and s65_saw_ark_e01 and target.lower() in ("se0", "se_01.wav", "se_01"):
-                        s65_heartbeat_count += 1
-                        if s65_heartbeat_count <= 4:
-                            out.append('    $ tsuki_cinematic_pulse("red")\n')
-                continue
-
-            if sline == "wavestop":
-                flush_chunk(clear_after=False)
-                out.append("    $ tsuki_stop_wave()\n")
-                continue
-
-            # Pauses & Delays (properly resolves %staffrollwait = 4000ms!)
-            if sline.startswith("!w") or sline.startswith("waittimer") or sline.startswith("delay"):
-                flush_chunk(clear_after=False)
-                if sline.startswith("!w"):
-                    try:
-                        ms = int(sline[2:])
-                    except ValueError:
-                        ms = 1000
-                    out.append(f"    $ renpy.pause({round(ms / 1000.0, 2)})\n")
-                else:
-                    parts = sline.split()
-                    arg = parts[1] if len(parts) > 1 else "1000"
-                    if arg.startswith("%"):
-                        v = self._track_var(arg[1:])
-                        out.append(f"    $ renpy.pause(max(0.1, {v} / 1000.0))\n")
+                # Unconditional Jumps
+                if re.match(r"^goto\s+\*[a-zA-Z0-9_]+", sline):
+                    flush_chunk(clear_after=True)
+                    tgt = sline.split("*")[-1].strip().split()[0].lower()
+                    if tgt in ("title", "title2", "title_tochu"):
+                        out.append("    return\n")
                     else:
-                        try:
-                            ms = int(arg)
-                        except ValueError:
-                            ms = 1000
+                        out.append(f"    jump {tgt}\n")
+                    continue
+
+                # Subroutine Calls
+                if re.match(r"^gosub\s+\*[a-zA-Z0-9_]+", sline):
+                    flush_chunk(clear_after=True)
+                    tgt = sline.split("*")[-1].strip().split()[0].lower()
+                    if tgt == "regard_update":
+                        continue
+                    if tgt in ("left_phase", "right_phase", "center_phase"):
+                        out.append(f"    call tsuki_{tgt}\n")
+                    else:
+                        out.append(f"    call {tgt}\n")
+                    continue
+
+                # Returns (exact lowercase statement only)
+                if sline == "return":
+                    flush_chunk(clear_after=True)
+                    out.append("    return\n")
+                    continue
+
+                # Variable Arithmetic Operations (strict `%var` syntax; prune write-only dead local vars!)
+                m_bin = _ARITH_BIN_RE.match(sline)
+                if m_bin:
+                    op_kw, dst_raw, rhs_raw = m_bin.groups()
+                    if self._should_emit_write(dst_raw):
+                        dst_v = self._track_var(dst_raw)
+                        rhs_py = self._track_var(rhs_raw[1:]) if rhs_raw.startswith("%") else rhs_raw
+                        op_py = {"mov": "=", "add": "+=", "sub": "-="}[op_kw]
+                        out.append(f"    $ {dst_v} {op_py} {rhs_py}\n")
+                    continue
+                if re.match(r"^mov\s+[$%]", sline):
+                    continue
+
+                m_un = _ARITH_UNARY_RE.match(sline)
+                if m_un:
+                    op_kw, dst_raw = m_un.groups()
+                    if self._should_emit_write(dst_raw):
+                        dst_v = self._track_var(dst_raw)
+                        op_py = "+=" if op_kw == "inc" else "-="
+                        out.append(f"    $ {dst_v} {op_py} 1\n")
+                    continue
+
+                # Audio - Music & CD Play (strict argument syntax so English "Play with me." never drops!)
+                m_bgm = re.match(r'^(mp3loop|mp3|play)\s+("[^"]+"|\S+)\s*(?:;.*)?$', sline)
+                if m_bgm:
+                    cmd_kw, track_arg = m_bgm.group(1), m_bgm.group(2)
+                    t_clean = track_arg.strip('"').strip("'").lower()
+                    is_valid_bgm = (
+                        cmd_kw in ("mp3loop", "mp3")
+                        or track_arg.startswith('"')
+                        or t_clean.startswith("*")
+                        or t_clean in AUDIO_MAP
+                        or re.match(r"^(?:track|bgm|cd|m)?[_-]?0*\d{1,2}$", t_clean)
+                    )
+                    if is_valid_bgm:
+                        flush_chunk(clear_after=False)
+                        audio_stem = resolve_audio_stem(track_arg, bgm_cd_offset=self.bgm_cd_offset)
+                        out.append(f'    $ tsuki_play_bgm("{audio_stem}")\n')
+                        continue
+
+                if sline in ("stop", "playstop"):
+                    flush_chunk(clear_after=False)
+                    out.append("    stop music fadeout 1.2\n")
+                    continue
+
+                # Audio - One-shot & Looping Sound Effects (strict syntax so English "Wave goodbye." never drops!)
+                if sline.startswith("waveloop "):
+                    m = re.match(r'^waveloop\s+(?:(?:"([^"]+)")|(\w+))\s*(?:;.*)?$', sline)
+                    if m:
+                        flush_chunk(clear_after=False)
+                        audio_stem = resolve_audio_stem(m.group(1) or m.group(2), bgm_cd_offset=self.bgm_cd_offset)
+                        out.append(f'    $ tsuki_play_ambient("{audio_stem}")\n')
+                        continue
+
+                if sline.startswith("wave "):
+                    m = re.match(r'^wave\s+(?:(?:"([^"]+)")|(\w+))\s*(?:;.*)?$', sline)
+                    if m:
+                        target = m.group(1) or m.group(2)
+                        if m.group(1) is not None or target.lower() in AUDIO_MAP or re.match(r"^se_?\d+", target, re.IGNORECASE):
+                            flush_chunk(clear_after=False)
+                            audio_stem = resolve_audio_stem(target, bgm_cd_offset=self.bgm_cd_offset)
+                            out.append(f'    $ tsuki_play_se("{audio_stem}")\n')
+                            if lbl == "s65" and s65_saw_ark_e01 and target.lower() in ("se0", "se_01.wav", "se_01"):
+                                s65_heartbeat_count += 1
+                                if s65_heartbeat_count <= 4:
+                                    out.append('    $ tsuki_cinematic_pulse("red")\n')
+                            continue
+
+                if sline == "wavestop":
+                    flush_chunk(clear_after=False)
+                    out.append("    $ tsuki_stop_wave()\n")
+                    continue
+
+                # Pauses & Delays (strict numeric/%var syntax so English "Delay ..." never drops!)
+                m_wait = re.match(r"^(?:!w(\d+)|(?:waittimer|delay)\s+(\d+|%[a-zA-Z0-9_]+))\s*(?:;.*)?$", sline)
+                if m_wait:
+                    flush_chunk(clear_after=False)
+                    if m_wait.group(1) is not None:
+                        ms = int(m_wait.group(1))
                         out.append(f"    $ renpy.pause({round(ms / 1000.0, 2)})\n")
-                continue
+                    else:
+                        arg = m_wait.group(2)
+                        if arg.startswith("%"):
+                            v = self._track_var(arg[1:])
+                            out.append(f"    $ renpy.pause(max(0.1, {v} / 1000.0))\n")
+                        else:
+                            ms = int(arg)
+                            out.append(f"    $ renpy.pause({round(ms / 1000.0, 2)})\n")
+                    continue
 
-            # Screen Shakes
-            if sline.startswith("quakey"):
-                flush_chunk(clear_after=False)
-                out.append("    with vpunch\n")
-                continue
+                # Screen Shakes
+                if re.match(r"^quakey\s+\d+", sline):
+                    flush_chunk(clear_after=False)
+                    out.append("    with vpunch\n")
+                    continue
 
-            if sline.startswith("quakex"):
-                flush_chunk(clear_after=False)
-                out.append("    with hpunch\n")
-                continue
+                if re.match(r"^quakex\s+\d+", sline):
+                    flush_chunk(clear_after=False)
+                    out.append("    with hpunch\n")
+                    continue
 
-            # Line Break (`br`)
-            if sline == "br":
-                if chunk_buf:
-                    chunk_buf.append("")
-                else:
-                    pending_br_count += 1
-                continue
+                # Line Break (`br`)
+                if sline == "br":
+                    if chunk_buf:
+                        chunk_buf.append("")
+                    else:
+                        pending_br_count += 1
+                    continue
 
             # Regular NVL Story Text (respects NScripter `clickstr "」。！？", 2` + `\` + `@` + ONScripter EN backticks)
             ends_page = sline.endswith("\\")
@@ -945,12 +1040,13 @@ class TsukihimeASTTranspiler:
         if not body_tail or not (
             body_tail[-1] == "return"
             or body_tail[-1].startswith("jump ")
-            or (any(x == "menu:" for x in body_tail[-25:]) and body_tail[-1].startswith("jump "))
         ):
             if next_label and lbl.startswith("f"):
                 out.append(f"    jump {next_label}\n")
             elif lbl.startswith("s"):
                 out.append("    return\n")
+            elif not body_tail:
+                out.append("    pass\n")
         out.append("\n")
         return "".join(out)
 
@@ -994,7 +1090,7 @@ class TsukihimeASTTranspiler:
                 else:
                     chunks["story_far_routes.rpy"].append(lbl)
 
-        print(f"[3/4] Transpiling {emitted} active story labels into 6 NVL modules...")
+        print(f"[2/3] Transpiling {emitted} active story labels into 6 NVL modules...")
         for fname, lbl_list in chunks.items():
             fpath = os.path.join(story_dir, fname)
             with open(fpath, "w", encoding="utf-8") as out_f:
@@ -1006,40 +1102,39 @@ class TsukihimeASTTranspiler:
                     out_f.write(self.transpile_block(lbl, self.labels[lbl], next_label=next_active_map.get(lbl)))
             print(f"      [OK] {fname:30s}: {len(lbl_list):4d} labels")
 
-        # Write local story variables + bad-end choice metadata into core/story_variables.rpy
+        # Write active local story variables into core/story_variables.rpy
+        declared_local_vars = sorted((self.local_variables | ENGINE_REQUIRED_LOCAL_VARS) - BUILTIN_STAGE_VARS)
         vars_path = os.path.join(core_dir, "story_variables.rpy")
         with open(vars_path, "w", encoding="utf-8") as vf:
             vf.write("## ==========================================================================\n")
-            vf.write("## Single-Playthrough Story Variables & Bad-End Trap Metadata\n")
+            vf.write("## Single-Playthrough Story Variables\n")
             vf.write("## (Cross-playthrough progression flags live in core/engine_state.rpy)\n")
             vf.write("## ==========================================================================\n\n")
-            vf.write('default _current_menu_id = ""\n')
             vf.write('default phase_bg = ""\n')
             vf.write('default phase_bg_kind = "bg"\n')
             vf.write('default phase_title_a = ""\n')
             vf.write('default phase_title_b = ""\n')
             vf.write("default staffrollwait = 4000\n\n")
-            for var in sorted(self.local_variables):
-                if var in ("staffrollwait",):
-                    continue
+            for var in declared_local_vars:
                 vf.write(f"default {var} = 0\n")
 
             vf.write("\ninit -2 python:\n")
-            vf.write("    # Mathematically derived Bad-End choice traps: (menu_label, 0-based choice index)\n")
-            vf.write("    BAD_END_MENU_INDICES = {\n")
-            for (flbl, idx) in sorted(self.bad_end_menu_indices.keys()):
-                vf.write(f'        ("{flbl}", {idx}): True,\n')
-            vf.write("    }\n\n")
+            vf.write("    TSUKI_LOCAL_STORY_VARS = (\n")
+            for idx in range(0, len(declared_local_vars), 6):
+                row = ", ".join(repr(v) for v in declared_local_vars[idx : idx + 6])
+                vf.write(f"        {row},\n")
+            vf.write("    )\n\n")
             vf.write("    def tsuki_reset_run_state():\n")
-            vf.write('        """Reset single-playthrough affection & route flags without touching persistent clears."""\n')
-            vf.write("        for k in ('ark_regard', 'ciel_regard', 'akiha_regard', 'kohaku_regard', 'hisui_regard'):\n")
+            vf.write('        """Reset all single-playthrough affection, route flags, and stage phase vars without touching persistent clears."""\n')
+            vf.write("        for k in TSUKI_LOCAL_STORY_VARS:\n")
             vf.write("            setattr(store, k, 0)\n")
-            vf.write("        for suffix in '123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ':\n")
-            vf.write("            fn = 'flg' + suffix\n")
-            vf.write("            if hasattr(store, fn):\n")
-            vf.write("                setattr(store, fn, 0)\n")
+            vf.write('        store.phase_bg = ""\n')
+            vf.write('        store.phase_bg_kind = "bg"\n')
+            vf.write('        store.phase_title_a = ""\n')
+            vf.write('        store.phase_title_b = ""\n')
+            vf.write("        store.staffrollwait = 4000\n")
 
-        print(f"[4/4] Wrote {vars_path} ({len(self.local_variables)} local vars, {len(self.bad_end_menu_indices)} Bad-End traps).")
+        print(f"[3/3] Wrote {vars_path} ({len(declared_local_vars)} local vars).")
         print("=== Transpilation completed cleanly! ===")
 
 

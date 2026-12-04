@@ -7,7 +7,7 @@ assets locally into Tsukihime_HD/game/ so the open-source repository remains
 100% free of copyrighted artwork, audio, and script text.
 
 Supported Editions & Formats:
-  - Archives : arc.nsa, arc1..9.nsa (raw + LZSS), arc.sar, and loose directories
+  - Archives : arc.nsa, arc1..9.nsa (raw + SPB + LZSS), arc.sar, and loose directories
   - Scripts  : 0.txt, split 00..99.txt, encrypted nscript.dat (^ 0x84 XOR)
   - Encodings: Auto-detected UTF-8 / GB18030 (SC) / Shift-JIS CP932 (JP) / Big5 (TC)
   - Audio    : WAV / FLAC / OGG / MP3 with automatic CD-DA track02..11 offset mapping
@@ -20,7 +20,7 @@ import os
 import re
 import io
 import sys
-import glob
+import time
 import struct
 import shutil
 import tempfile
@@ -83,6 +83,85 @@ def _decompress_lzss(data, ulen):
                 out.append(c)
                 ring[rpos] = c
                 rpos = (rpos + 1) & 0xFF
+    return bytes(out)
+
+
+def _decompress_spb(data):
+    """Standard NScripter SPB 24-bit BMP decompression (comp_type == 1)."""
+    if len(data) < 4:
+        raise ValueError("Invalid SPB stream: header shorter than 4 bytes")
+    width, height = struct.unpack(">HH", data[:4])
+    if width == 0 or height == 0:
+        raise ValueError(f"Invalid SPB image dimensions: {width}x{height}")
+
+    width_pad = (4 - (width * 3) % 4) % 4
+    row_stride = width * 3 + width_pad
+    img_size = row_stride * height
+    total_size = 54 + img_size
+
+    out = bytearray(total_size)
+    out[0:14] = struct.pack("<2sIHHI", b"BM", total_size, 0, 0, 54)
+    out[14:54] = struct.pack("<IiiHHIIiiII", 40, width, height, 1, 24, 0, img_size, 0, 0, 0, 0)
+
+    pos = 4
+    data_len = len(data)
+    bit_buf = 0
+    bit_cnt = 0
+
+    def get_bits(n):
+        nonlocal pos, bit_buf, bit_cnt
+        while bit_cnt < n:
+            bit_buf = (bit_buf << 8) | (data[pos] if pos < data_len else 0)
+            pos += 1
+            bit_cnt += 8
+        bit_cnt -= n
+        val = bit_buf >> bit_cnt
+        bit_buf &= (1 << bit_cnt) - 1
+        return val
+
+    npix = width * height
+    for plane in range(3):
+        c = get_bits(8)
+        decomp = bytearray(npix + 4)
+        decomp[0] = c
+        count = 1
+        # Original NScripter SPB encoder emits at least one 4-sample block per plane (do...while)
+        while True:
+            n = get_bits(3)
+            if n == 0:
+                decomp[count] = c
+                decomp[count + 1] = c
+                decomp[count + 2] = c
+                decomp[count + 3] = c
+                count += 4
+            else:
+                m = (get_bits(1) + 1) if n == 7 else (n + 2)
+                for _ in range(4):
+                    if m == 8:
+                        c = get_bits(8)
+                    else:
+                        k = get_bits(m)
+                        if k & 1:
+                            c = (c + (k >> 1) + 1) & 0xFF
+                        else:
+                            c = (c - (k >> 1)) & 0xFF
+                    decomp[count] = c
+                    count += 1
+            if count >= npix:
+                break
+
+        p_idx = 0
+        for y in range(height):
+            bmp_row_off = 54 + (height - 1 - y) * row_stride + plane
+            if (y & 1) == 0:
+                for x in range(width):
+                    out[bmp_row_off + x * 3] = decomp[p_idx]
+                    p_idx += 1
+            else:
+                for x in range(width - 1, -1, -1):
+                    out[bmp_row_off + x * 3] = decomp[p_idx]
+                    p_idx += 1
+
     return bytes(out)
 
 
@@ -187,6 +266,8 @@ class NScripterVFS:
             raw = f.read(clen)
         if ctype == 0:
             return raw
+        if ctype == 1:
+            return _decompress_spb(raw)
         if ctype == 2:
             return _decompress_lzss(raw, ulen)
         raise ValueError(f"Unsupported NSA compression type {ctype} for {rel_path}")
@@ -244,53 +325,96 @@ def split_nscripter_alpha_image(im_rgb):
 
 def import_audio(vfs, source_dir, target_game):
     """
-    Import original SE (from VFS wave/se_*) and multi-format BGM (WAV/FLAC/OGG/MP3)
-    with automatic CD-DA track02..11 offset detection.
+    Import original SE (from VFS wave/*, se/*, sound/*) and multi-format BGM (WAV/FLAC/OGG/MP3)
+    with automatic CD-DA track02..11 offset detection and stale-extension cleanup.
     Returns audio_ext_map: {"01": "01.wav", "se_01": "se_01.wav", ...}
     """
     audio_dst = os.path.join(target_game, "audio")
     os.makedirs(audio_dst, exist_ok=True)
     ext_map = {}
+    ext_prio = {".wav": 4, ".flac": 3, ".ogg": 2, ".mp3": 1}
+    bgm_stem_re = re.compile(r"^(?:track|bgm|cd|m)?[_-]?0*(\d{1,2})$")
 
-    # 1. Extract SE from VFS (wave/se_*, se/*)
-    se_cnt = 0
-    for key in vfs.list_prefix("wave/") + vfs.list_prefix("se/"):
+    def _clean_stale_audio(stem, keep_ext):
+        if stem.startswith("ui_"):
+            return
+        for old_ext in (".wav", ".flac", ".ogg", ".mp3"):
+            if old_ext == keep_ext:
+                continue
+            stale = os.path.join(audio_dst, f"{stem}{old_ext}")
+            if os.path.isfile(stale):
+                try:
+                    os.remove(stale)
+                except OSError:
+                    pass
+
+    # 1. Extract SE from VFS (wave/*, se/*, and non-BGM files under sound/*)
+    se_candidates = {}  # stem -> (prio, key, bname, ext)
+    for key in vfs.list_prefix("wave/") + vfs.list_prefix("se/") + vfs.list_prefix("sound/"):
         ext = os.path.splitext(key)[1].lower()
-        if ext not in (".wav", ".ogg", ".mp3"):
+        if ext not in ext_prio:
             continue
         bname = os.path.basename(key).lower()
         stem = os.path.splitext(bname)[0]
+        if key.startswith("sound/"):
+            mb = bgm_stem_re.match(stem)
+            if mb and 1 <= int(mb.group(1)) <= 12:
+                continue
+        prio = ext_prio[ext]
+        if stem not in se_candidates or prio >= se_candidates[stem][0]:
+            se_candidates[stem] = (prio, key, bname, ext)
+
+    se_cnt = 0
+    for stem, (_, key, bname, ext) in sorted(se_candidates.items()):
+        _clean_stale_audio(stem, ext)
         dst = os.path.join(audio_dst, bname)
         with open(dst, "wb") as f:
             f.write(vfs.read_bytes(key))
         ext_map[stem] = bname
         se_cnt += 1
 
-    # 2. Discover BGM tracks across bgm/, cd/, music/, audio/, and root
-    bgm_candidates = {}  # track_int -> (priority, src_path, ext)
-    search_dirs = [source_dir]
-    for sub in os.listdir(source_dir):
-        if sub.lower() in ("bgm", "cd", "music", "audio") and os.path.isdir(os.path.join(source_dir, sub)):
-            search_dirs.append(os.path.join(source_dir, sub))
-
-    ext_prio = {".wav": 4, ".flac": 3, ".ogg": 2, ".mp3": 1}
-    for sd in search_dirs:
-        for fn in os.listdir(sd):
-            full = os.path.join(sd, fn)
-            if not os.path.isfile(full):
-                continue
-            ext = os.path.splitext(fn)[1].lower()
+    # 2. Discover BGM tracks across VFS (bgm/, cd/, music/, audio/, sound/) and loose folders (incl. subdirs)
+    bgm_candidates = {}  # track_int -> (priority, is_disk, source_ref, ext)
+    for v_pref in ("bgm/", "cd/", "music/", "audio/", "sound/"):
+        for key in vfs.list_prefix(v_pref):
+            ext = os.path.splitext(key)[1].lower()
             if ext not in ext_prio:
                 continue
-            stem = os.path.splitext(fn)[0].lower()
-            m = re.match(r"^(?:track|bgm|cd|m)?[_-]?0*(\d{1,2})$", stem)
+            stem = os.path.splitext(os.path.basename(key))[0].lower()
+            m = bgm_stem_re.match(stem)
             if not m:
                 continue
             num = int(m.group(1))
             if 1 <= num <= 12:
-                prio = ext_prio[ext]
-                if num not in bgm_candidates or prio > bgm_candidates[num][0]:
-                    bgm_candidates[num] = (prio, full, ext)
+                rank = (ext_prio[ext], 0)
+                if num not in bgm_candidates or rank > bgm_candidates[num][:2]:
+                    bgm_candidates[num] = (rank[0], rank[1], ("vfs", key), ext)
+
+    # Loose files in root and bgm/cd/music/audio/sound (including nested subdirectories) outrank archives
+    loose_bgm_files = []
+    for fn in os.listdir(source_dir):
+        full = os.path.join(source_dir, fn)
+        if os.path.isfile(full):
+            loose_bgm_files.append(full)
+        elif fn.lower() in ("bgm", "cd", "music", "audio", "sound") and os.path.isdir(full):
+            for r_dir, _, fnames in os.walk(full):
+                for sub_fn in fnames:
+                    loose_bgm_files.append(os.path.join(r_dir, sub_fn))
+
+    for full in loose_bgm_files:
+        fn = os.path.basename(full)
+        ext = os.path.splitext(fn)[1].lower()
+        if ext not in ext_prio:
+            continue
+        stem = os.path.splitext(fn)[0].lower()
+        m = bgm_stem_re.match(stem)
+        if not m:
+            continue
+        num = int(m.group(1))
+        if 1 <= num <= 12:
+            rank = (ext_prio[ext], 1)
+            if num not in bgm_candidates or rank > bgm_candidates[num][:2]:
+                bgm_candidates[num] = (rank[0], rank[1], ("disk", full), ext)
 
     # Detect CD-DA Track 1 data-track offset (track02..11 without track01!)
     cd_offset = 0
@@ -299,12 +423,19 @@ def import_audio(vfs, source_dir, target_game):
         print("      [INFO] Detected CD-DA track02..11 offset; remapping to 01..10.")
 
     bgm_cnt = 0
-    for raw_num, (_, src_p, ext) in sorted(bgm_candidates.items()):
+    for raw_num, (_, _, (src_kind, src_ref), ext) in sorted(bgm_candidates.items()):
         mapped = raw_num + cd_offset
         if 1 <= mapped <= 10:
-            dst_name = f"{mapped:02d}{ext}"
-            shutil.copy2(src_p, os.path.join(audio_dst, dst_name))
-            ext_map[f"{mapped:02d}"] = dst_name
+            stem_out = f"{mapped:02d}"
+            _clean_stale_audio(stem_out, ext)
+            dst_name = f"{stem_out}{ext}"
+            dst_path = os.path.join(audio_dst, dst_name)
+            if src_kind == "disk":
+                shutil.copy2(src_ref, dst_path)
+            else:
+                with open(dst_path, "wb") as bf:
+                    bf.write(vfs.read_bytes(src_ref))
+            ext_map[stem_out] = dst_name
             bgm_cnt += 1
 
     print(f"[2/6] Audio imported: {se_cnt} SE tracks, {bgm_cnt}/10 BGM tracks.")
@@ -403,18 +534,19 @@ def import_images(vfs, target_game, quality="fast", hd_pack=None):
         print(f"      [OK] Converted {done} images cleanly into {img_root}.")
         return done
 
-    # Optional Vulkan Real-ESRGAN 4x HD Pipeline (RGB + Alpha cleanly separated!)
+    # Optional Vulkan Real-ESRGAN 4x HD Pipeline (RGB via Vulkan; grayscale alpha mask via LANCZOS!)
+    total_jobs = max(1, len(jobs))
     print(f"[3/6] Running Vulkan Real-ESRGAN 4x HD Upscale on {len(jobs)} images...")
-    tmp_dir = tempfile.mkdtemp(prefix="byoa_esrgan_")
+    tmp_dir = tempfile.mkdtemp(prefix="_tmp_esrgan_", dir=target_game)
     try:
         in_rgb = os.path.join(tmp_dir, "in_rgb")
         out_rgb = os.path.join(tmp_dir, "out_rgb")
         in_mask = os.path.join(tmp_dir, "in_mask")
-        out_mask = os.path.join(tmp_dir, "out_mask")
-        for d in (in_rgb, out_rgb, in_mask, out_mask):
+        for d in (in_rgb, out_rgb, in_mask):
             os.makedirs(d, exist_ok=True)
 
         meta = []
+        ext_mark = max(1, total_jobs // 5)
         for idx, (key, cat, stem, is_alpha) in enumerate(jobs):
             raw = vfs.read_bytes(key)
             im = Image.open(io.BytesIO(raw)).convert("RGB")
@@ -422,29 +554,51 @@ def import_images(vfs, target_game, quality="fast", hd_pack=None):
             if is_alpha:
                 w, h = im.size
                 im.crop((0, 0, w // 2, h)).save(os.path.join(in_rgb, f"{tag}.png"))
-                im.crop((w // 2, 0, (w // 2) * 2, h)).save(os.path.join(in_mask, f"{tag}.png"))
+                im.crop((w // 2, 0, (w // 2) * 2, h)).convert("L").save(os.path.join(in_mask, f"{tag}.png"))
             else:
                 im.save(os.path.join(in_rgb, f"{tag}.png"))
             meta.append((tag, cat, stem, is_alpha))
+            if (idx + 1) == total_jobs or ((idx + 1) % ext_mark == 0):
+                pct = int(round((idx + 1) * 15.0 / total_jobs))
+                print(f"      [3/6] Progress: {idx + 1}/{total_jobs} ({pct}%)")
 
-        def run_esrgan(src_d, dst_d):
+        def run_esrgan_with_progress(src_d, dst_d):
             cmd = [esrgan_exe, "-i", src_d, "-o", dst_d, "-n", "realesrgan-x4plus-anime", "-f", "png"]
             if esrgan_models and os.path.isdir(esrgan_models):
                 cmd.extend(["-m", esrgan_models])
-            res = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace")
-            if res.returncode != 0:
-                raise RuntimeError(f"Real-ESRGAN failed: {res.stderr[:300]}")
+            log_path = os.path.join(tmp_dir, "esrgan.log")
+            cflags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
+            last_pct = 15
+            with open(log_path, "wb") as log_f:
+                proc = subprocess.Popen(cmd, stdout=log_f, stderr=subprocess.STDOUT, creationflags=cflags)
+                while proc.poll() is None:
+                    done_now = len(os.listdir(dst_d))
+                    pct = 15 + int(round(min(done_now, total_jobs) * 65.0 / total_jobs))
+                    if pct >= last_pct + 3 or (done_now >= total_jobs and pct > last_pct):
+                        last_pct = pct
+                        print(f"      [3/6] Progress: {min(done_now, total_jobs)}/{total_jobs} ({pct}%)")
+                    time.sleep(0.5)
+                rc = proc.wait()
+            if rc != 0:
+                err_tail = ""
+                try:
+                    with open(log_path, "r", encoding="utf-8", errors="replace") as lf:
+                        err_tail = lf.read()[-400:]
+                except OSError:
+                    pass
+                raise RuntimeError(f"Real-ESRGAN failed (exit {rc}): {err_tail}")
+            print(f"      [3/6] Progress: {total_jobs}/{total_jobs} (80%)")
 
-        run_esrgan(in_rgb, out_rgb)
-        if os.listdir(in_mask):
-            run_esrgan(in_mask, out_mask)
+        run_esrgan_with_progress(in_rgb, out_rgb)
 
         def pack_hd(rec):
             tag, cat, stem, is_alpha = rec
-            rgb_im = Image.open(os.path.join(out_rgb, f"{tag}.png")).convert("RGB")
+            with Image.open(os.path.join(out_rgb, f"{tag}.png")) as _rgb_src:
+                rgb_im = _rgb_src.convert("RGB")
             out_path = os.path.join(sub_dirs[cat], f"{stem}.webp")
             if is_alpha:
-                m_im = Image.open(os.path.join(out_mask, f"{tag}.png")).convert("L")
+                with Image.open(os.path.join(in_mask, f"{tag}.png")) as _m_src:
+                    m_im = _m_src.convert("L")
                 if m_im.size != rgb_im.size:
                     m_im = m_im.resize(rgb_im.size, Image.Resampling.LANCZOS)
                 a = np.clip(255.0 - np.array(m_im, dtype=np.float32), 0.0, 255.0)
@@ -454,8 +608,16 @@ def import_images(vfs, target_game, quality="fast", hd_pack=None):
             else:
                 rgb_im.save(out_path, "WEBP", quality=92, method=4)
 
+        pack_done = 0
+        pack_mark = max(1, total_jobs // 4)
         with ThreadPoolExecutor(max_workers=max(4, os.cpu_count() or 4)) as ex:
-            list(ex.map(pack_hd, meta))
+            futs = [ex.submit(pack_hd, rec) for rec in meta]
+            for f in as_completed(futs):
+                f.result()
+                pack_done += 1
+                if pack_done == total_jobs or (pack_done % pack_mark == 0):
+                    pct = 80 + int(round(pack_done * 20.0 / total_jobs))
+                    print(f"      [3/6] Progress: {pack_done}/{total_jobs} ({pct}%)")
         print(f"      [OK] 4x AI-upscaled {len(meta)} images into {img_root}.")
         return len(meta)
     finally:
@@ -517,7 +679,55 @@ def generate_image_definitions(target_game):
     print(f"[4/6] Generated image registry: bg={len(bgs)}, cg={len(cgs)}, tachi={len(tachis)}, word={len(words)}.")
 
 
-def synthesize_user_derived_gui(vfs, target_game):
+def _extract_splash_quote(script_text):
+    """Dynamically extract the closing moon epigraph from the user's own *openning block."""
+    if not script_text:
+        return ""
+    in_opening = False
+    lines = []
+    cmd_re = re.compile(
+        r"^(?:bg|bgm|mp3|mp3loop|play|playstop|stop|wait|delay|br|cl|ld|lsp|csp|msp|"
+        r"mov|add|sub|inc|dec|goto|gosub|return|wave|waveloop|wavestop|resettimer|"
+        r"setwindow|setcursor|windoweffect|autoclick|click|textoff|texton|print|"
+        r"monocro|quakex|quakey|quake|caption|setkinsoku|kinsoku|effect|!)",
+        re.IGNORECASE,
+    )
+    for raw in script_text.splitlines():
+        s = raw.strip()
+        if s.startswith("*"):
+            lbl = s[1:].split(";")[0].strip().split()[0].replace("*", "").lower() if s[1:].strip() else ""
+            if in_opening:
+                break
+            if lbl in ("openning", "opening"):
+                in_opening = True
+            continue
+        if not in_opening or not s or s.startswith(";"):
+            continue
+        if cmd_re.match(s):
+            continue
+        t = re.sub(r"![wd]\d+|!s(?:\d+|d)", "", s, flags=re.IGNORECASE)
+        t = re.sub(r"#[0-9a-fA-F]{6}", "", t)
+        t = t.replace("`", "").rstrip("\\@").strip()
+        t = re.sub(r"[ \t]+", " ", t).strip()
+        if t:
+            lines.append(t)
+    if not lines:
+        return ""
+    quote = lines[-1]
+    if len(lines) >= 2:
+        prev = lines[-2]
+        is_latin = all(ord(c) < 128 for c in (prev + quote))
+        max_len = 76 if is_latin else 44
+        if prev and prev[-1] not in ("。", ".", "！", "!", "？", "?") and len(prev) + len(quote) <= max_len:
+            sep = " " if is_latin else ("，" if prev[-1] not in ("，", ",", "、", "—", "―", "…") else "")
+            quote = prev + sep + quote
+    if not any("\u3040" <= c <= "\u30ff" for c in quote if c != "ー"):
+        quote = re.sub(r"ー{2,}", "——", quote)
+    # Escape Ren'Py text tags so ui/splash.rpy Text() interpolation is always safe
+    return quote.replace("{", "{{").replace("}", "}}").replace("[", "[[")
+
+
+def synthesize_user_derived_gui(vfs, target_game, script_text=None):
     """Build user-derived title moon/kanji & 10 heroine portraits locally from imported assets."""
     gui_dir = os.path.join(target_game, "gui")
     os.makedirs(gui_dir, exist_ok=True)
@@ -537,18 +747,39 @@ def synthesize_user_derived_gui(vfs, target_game):
     # 2. Synthesize 10 feathered heroine portraits from extracted tachi sprites
     ui_theme.build_heroine_portrait_assets(game_dir=target_game)
 
-    # 3. Ensure pure-Python synthesized open-source UI chimes exist
+    # 3. Ensure pure-Python synthesized open-source UI chimes & astronomical title particle sprites exist
     ui_theme.build_original_ui_audio(audio_dir=os.path.join(target_game, "audio"))
+    _p_dir = os.path.join(gui_dir, "particles")
+    _req_particles = (
+        "star_glint.png",
+        "moon_dust.png",
+        "moon_dust_violet.png",
+        "meteor_silver.png",
+        "meteor_cyan.png",
+    )
+    _stale_particles = (
+        "glass_shard_cyan.png",
+        "glass_shard_silver.png",
+        "glass_shard_violet.png",
+        "bokeh_soft.png",
+    )
+    if (
+        not all(os.path.isfile(os.path.join(_p_dir, fn)) for fn in _req_particles)
+        or any(os.path.isfile(os.path.join(_p_dir, fn)) for fn in _stale_particles)
+    ):
+        ui_theme.build_title_particle_sprites(out_gui_dir=gui_dir)
 
-    # 4. Write gitignored local BYOA splash epigraph (keeps open-source Git repo quote-free)
+    # 4. Write gitignored local BYOA splash epigraph dynamically extracted from user's script
+    splash_quote = _extract_splash_quote(script_text)
+    splash_sub = "Blue Blue Glass Moon, Under The Crimson Air." if splash_quote else ""
     meta_path = os.path.join(target_game, "core", "byoa_meta.rpy")
     os.makedirs(os.path.dirname(meta_path), exist_ok=True)
     with open(meta_path, "w", encoding="utf-8", newline="\n") as mf:
         mf.write(
-            '## Locally generated BYOA splash metadata (excluded from Git via .gitignore)\n'
-            'init 1 python:\n'
-            '    BYOA_SPLASH_QUOTE = "——ああ、今夜は、こんなにも月が綺麗だ。"\n'
-            '    BYOA_SPLASH_SUB = "Blue Blue Glass Moon, Under The Crimson Air."\n'
+            "## Locally generated BYOA splash metadata (excluded from Git via .gitignore)\n"
+            "init 1 python:\n"
+            f"    BYOA_SPLASH_QUOTE = {splash_quote!r}\n"
+            f"    BYOA_SPLASH_SUB = {splash_sub!r}\n"
         )
     print("[5/6] Built locally derived title art, heroine portraits & splash metadata.")
 
@@ -608,7 +839,7 @@ def main():
     generate_image_definitions(target_game)
 
     # 5. Synthesize user-derived title moon/kanji & heroine portraits
-    synthesize_user_derived_gui(vfs, target_game)
+    synthesize_user_derived_gui(vfs, target_game, script_text=script_text)
 
     # 6. Transpile NScripter script -> Ren'Py NVL story modules
     print("[6/6] Transpiling script to Ren'Py 8 NVL modules...")

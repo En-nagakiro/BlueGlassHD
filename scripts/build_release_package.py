@@ -18,6 +18,7 @@ import sys
 import shutil
 import zipfile
 import hashlib
+import argparse
 import subprocess
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -38,7 +39,7 @@ def sha256_file(path):
 
 
 def verify_zero_copyright_leaks(pkg_root):
-    """Hard assertion: zero copyrighted original or derived assets inside player release."""
+    """Hard assertion: zero copyrighted original, derived, or bytecode-cached assets inside player release."""
     forbidden_rel = [
         "game/images",
         "game/story",
@@ -48,8 +49,11 @@ def verify_zero_copyright_leaks(pkg_root):
         "game/gui/title_eclipse_moon.png",
         "game/gui/title_eclipse_kanji.png",
         "game/core/story_variables.rpy",
+        "game/core/story_variables.rpyc",
         "game/core/image_definitions.rpy",
+        "game/core/image_definitions.rpyc",
         "game/core/byoa_meta.rpy",
+        "game/core/byoa_meta.rpyc",
     ]
     leaks = []
     for rel in forbidden_rel:
@@ -60,19 +64,39 @@ def verify_zero_copyright_leaks(pkg_root):
         for fn in os.listdir(audio_dir):
             if not fn.lower().startswith("ui_"):
                 leaks.append(f"game/audio/{fn}")
+    # Only Ren'Py's harmless 107B build_info.json may appear in game/cache/; zero .rpyb or other cache files!
+    cache_dir = os.path.join(pkg_root, "game", "cache")
+    if os.path.isdir(cache_dir):
+        for r_dir, _, fnames in os.walk(cache_dir):
+            for fn in fnames:
+                rel_c = os.path.relpath(os.path.join(r_dir, fn), pkg_root).replace("\\", "/")
+                if rel_c != "game/cache/build_info.json":
+                    leaks.append(rel_c)
+    for r_dir, _, fnames in os.walk(pkg_root):
+        for fn in fnames:
+            if fn.lower().endswith(".rpyb"):
+                leaks.append(os.path.relpath(os.path.join(r_dir, fn), pkg_root).replace("\\", "/"))
     if leaks:
-        raise RuntimeError(f"BYOA COMPLIANCE FAILURE - copyrighted/derived files leaked into release: {leaks}")
-    print("[OK] Release compliance audit passed: ZERO original or derived copyrighted files inside package.")
+        raise RuntimeError(f"BYOA COMPLIANCE FAILURE - copyrighted/derived/bytecode files leaked into release: {leaks}")
+    print("[OK] Release compliance audit passed: ZERO original, derived, or .rpyb bytecode files inside package.")
 
 
 def main():
+    ap = argparse.ArgumentParser(description="Build Flat Zero-Asset Player BYOA Distribution Package (Windows).")
+    ap.add_argument(
+        "--skip-importer",
+        action="store_true",
+        help="Reuse existing BYOA_Importer.exe instead of rebuilding it (not recommended for release builds).",
+    )
+    args = ap.parse_args()
+
     # 1. Verify open-source repo compliance & version sync (options.rpy / byoa_gui.py / READMEs) first
     r = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "verify_project.py"), "--compliance-audit"], encoding="utf-8", errors="replace")
     if r.returncode != 0:
         sys.exit(r.returncode)
 
-    # 2. Ensure BYOA_Importer.exe is freshly built
-    if not os.path.isfile(IMPORTER_EXE):
+    # 2. Always rebuild BYOA_Importer.exe by default so release never bundles a stale binary
+    if not args.skip_importer or not os.path.isfile(IMPORTER_EXE):
         r2 = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "build_importer_exe.py")], encoding="utf-8", errors="replace")
         if r2.returncode != 0:
             sys.exit(r2.returncode)

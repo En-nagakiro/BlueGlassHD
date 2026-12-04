@@ -25,8 +25,8 @@ screen byoa_setup_required():
                 xfill True
                 vbox:
                     spacing 6
-                    text ui_tr("BYOA  ·  资源未导入", "BYOA  ·  ASSETS NOT IMPORTED") size 13 color "#a2c6e6" font "fonts/lxgw_xihei_screen.ttf" kerning 2
-                    text ui_tr("请先从本地原版《月姬 (2000)》导入游戏文件", "Import Assets From Your Local Tsukihime (2000) Copy") size 26 color "#eef4fa" font "fonts/lxgw_xihei_screen.ttf"
+                    text ui_tr("BYOA  ·  资源未导入", "BYOA  ·  ASSETS NOT IMPORTED") size 13 color "#a2c6e6" font "fonts/lxgw_xihei.ttf" kerning 2
+                    text ui_tr("请先从本地原版《月姬 (2000)》导入游戏文件", "Import Assets From Your Local Tsukihime (2000) Copy") size 26 color "#eef4fa" font "fonts/lxgw_xihei.ttf"
 
                 hbox:
                     xalign 1.0
@@ -45,14 +45,14 @@ screen byoa_setup_required():
                                 ysize 30
                                 background (Frame("gui/mist/pill_active.png", 14, 10) if not is_en else None)
                                 hover_background (Frame("gui/mist/pill_active.png", 14, 10) if not is_en else Frame("gui/mist/pill_hover.png", 14, 10))
-                                text "中文" size 12 color ("#ffffff" if not is_en else "#9ab0c8") font "fonts/lxgw_xihei_screen.ttf" xalign 0.5 yalign 0.5
+                                text "中文" size 12 color ("#ffffff" if not is_en else "#9ab0c8") font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
                             button:
                                 action SetField(persistent, "ui_lang", "en")
                                 xsize 58
                                 ysize 30
                                 background (Frame("gui/mist/pill_active.png", 14, 10) if is_en else None)
                                 hover_background (Frame("gui/mist/pill_active.png", 14, 10) if is_en else Frame("gui/mist/pill_hover.png", 14, 10))
-                                text "EN" size 12 color ("#ffffff" if is_en else "#9ab0c8") font "fonts/lxgw_xihei_screen.ttf" xalign 0.5 yalign 0.5
+                                text "EN" size 12 color ("#ffffff" if is_en else "#9ab0c8") font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
 
                     frame:
                         yalign 0.5
@@ -86,9 +86,9 @@ screen byoa_setup_required():
                             xfill True
                             ysize 28
                             add ("gui/mist/dot_mint.png" if ok else "gui/mist/dot_dim.png") xpos 0 yalign 0.5
-                            text ui_tr(lbl_zh, lbl_en) xpos 24 yalign 0.5 size 14 color ("#e8f8f0" if ok else "#d4e0ee") font "fonts/lxgw_xihei_screen.ttf"
+                            text ui_tr(lbl_zh, lbl_en) xpos 24 yalign 0.5 size 14 color ("#e8f8f0" if ok else "#d4e0ee") font "fonts/lxgw_xihei.ttf"
                             text ui_tr(desc_zh, desc_en) xpos 330 yalign 0.5 size 13 color "#8496ab" font "fonts/lxgw_xihei.ttf"
-                            text (ui_tr("已就绪", "Ready") if ok else ui_tr("缺失", "Missing")) xalign 1.0 yalign 0.5 size 13 color ("#8ee6c6" if ok else "#e0a2ac") font "fonts/lxgw_xihei_screen.ttf"
+                            text (ui_tr("已就绪", "Ready") if ok else ui_tr("缺失", "Missing")) xalign 1.0 yalign 0.5 size 13 color ("#8ee6c6" if ok else "#e0a2ac") font "fonts/lxgw_xihei.ttf"
 
             frame:
                 xfill True
@@ -100,7 +100,7 @@ screen byoa_setup_required():
                     text ui_tr(
                         "1. 双击同目录下的 BYOA_Importer.exe，选择原版《月姬》目录一键导入（免装 Python）",
                         "1. Launch BYOA_Importer.exe in this folder and select your Tsukihime (2000) directory (no Python needed)"
-                    ) size 15 color "#eef4fa" font "fonts/lxgw_xihei_screen.ttf"
+                    ) size 15 color "#eef4fa" font "fonts/lxgw_xihei.ttf"
                     text ui_tr(
                         "2. 开发者命令行：pwsh -File import_assets.ps1 -Source \"<原版目录>\"",
                         "2. CLI (developers): pwsh -File import_assets.ps1 -Source \"<Tsukihime_Dir>\""
@@ -122,13 +122,13 @@ screen byoa_setup_required():
                             action OpenURL(OFFICIAL_GITHUB_URL)
                             background None
                             padding (0, 0)
-                            text "GitHub" size 13 color "#9ec4e8" hover_color "#ffffff" font "fonts/lxgw_xihei_screen.ttf"
+                            text "GitHub" size 13 color "#9ec4e8" hover_color "#ffffff" font "fonts/lxgw_xihei.ttf"
                         text "·" size 12 color "#5f7288" font "fonts/lxgw_xihei.ttf" yalign 0.5
                         button:
                             action OpenURL(OFFICIAL_BILIBILI_URL)
                             background None
                             padding (0, 0)
-                            text ui_tr("B 站主页", "Bilibili") size 13 color "#9ec4e8" hover_color "#ffffff" font "fonts/lxgw_xihei_screen.ttf"
+                            text ui_tr("B 站主页", "Bilibili") size 13 color "#9ec4e8" hover_color "#ffffff" font "fonts/lxgw_xihei.ttf"
                     text ui_tr("永久免费开源，谨防付费倒卖与过期搬运", "Free & open-source forever · Beware of paid resellers") size 12 color "#7c90a6" font "fonts/lxgw_xihei.ttf"
 
                 hbox:
@@ -140,7 +140,7 @@ screen byoa_setup_required():
                         background Frame("gui/mist/pill_active.png", 20, 16)
                         hover_background Frame("gui/mist/pill_hover.png", 20, 16)
                         padding (24, 0)
-                        text ui_tr("重新检测", "Re-check") size 14 color "#ffffff" font "fonts/lxgw_xihei_screen.ttf" yalign 0.5
+                        text ui_tr("重新检测", "Re-check") size 14 color "#ffffff" font "fonts/lxgw_xihei.ttf" yalign 0.5
 
                     button:
                         action Quit(confirm=False)

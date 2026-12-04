@@ -23,9 +23,9 @@ define gui.hover_muted_color = '#2c394f'
 define gui.text_color = '#eef3fa'
 define gui.interface_text_color = '#e8eff7'
 
-## Typography - Slender Modern DengXian for UI + Literary Serif for NVL Prose
+## Typography - Open-Source LXGW Neo XiHei for UI + Literary Serif for NVL Prose
 define gui.text_font = "fonts/notoserif_sc.otf"
-define gui.name_text_font = "fonts/lxgw_xihei_screen.ttf"
+define gui.name_text_font = "fonts/lxgw_xihei.ttf"
 define gui.interface_text_font = "fonts/lxgw_xihei.ttf"
 
 define gui.text_size = 33

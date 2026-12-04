@@ -110,6 +110,7 @@ init -3 python:
         def _worker():
             latest_tag = None
             target_url = OFFICIAL_RELEASES_URL
+            had_error = False
             try:
                 req = _ureq.Request(
                     OFFICIAL_RELEASES_URL + "/latest",
@@ -125,8 +126,9 @@ init -3 python:
                 if he.code == 404:
                     _update_check_state["status"] = "unavailable"
                     return
+                had_error = True
             except Exception:
-                pass
+                had_error = True
 
             if not latest_tag:
                 try:
@@ -144,13 +146,15 @@ init -3 python:
                 except _uerr.HTTPError as he2:
                     if he2.code == 404:
                         _update_check_state["status"] = "unavailable"
-                        return
+                    else:
+                        _update_check_state["status"] = "error"
+                    return
                 except Exception:
                     _update_check_state["status"] = "error"
                     return
 
             if not latest_tag:
-                _update_check_state["status"] = "unavailable"
+                _update_check_state["status"] = "error" if had_error else "unavailable"
             elif _parse_semver_tuple(latest_tag) > _parse_semver_tuple(cur_ver):
                 _update_check_state["latest"] = latest_tag
                 _update_check_state["url"] = target_url
@@ -170,32 +174,43 @@ init -3 python:
         "sans": ("fonts/notosans_med.otf", "思源黑体 · 现代护眼"),
     }
 
-    ASPECT_MODE_MAP = {
-        "4x3_ambient": "4:3 完整原画 · 柔焦氛围边",
-        "4x3_black": "4:3 完整原画 · 纯黑影院边",
-        "16x9_full": "16:9 沉浸满屏 · 智能顶偏",
-    }
-
     CANONICAL_ENDINGS = [
         ("clear_ark_true", "s52a", "爱尔奎特 TRUE · 月姬"),
-        ("clear_ark_good", "s53a", "爱尔奎特 GOOD · 白昼之月"),
+        ("clear_ark_good", "s53a", "爱尔奎特 GOOD · 黎明之月"),
         ("clear_ciel_true", "s310", "希耶尔 TRUE · 日光"),
         ("clear_ciel_good", "s308", "希耶尔 GOOD · 白昼之梦"),
         ("clear_akiha_true", "s385", "秋叶 TRUE · 苍之月"),
-        ("clear_akiha_good", "s384", "秋叶 NORMAL · 四季之梦"),
-        ("clear_hisui_true", "s412", "翡翠 TRUE · 拂晓之梦"),
-        ("clear_hisui_good", "s413", "翡翠 GOOD · 阳向之梦"),
-        ("clear_kohaku_true", "s429", "琥珀 TRUE · 阳向之梦"),
+        ("clear_akiha_good", "s384", "秋叶 NORMAL · 远方的苇莺"),
+        ("clear_hisui_true", "s412", "翡翠 TRUE · 真昼之月"),
+        ("clear_hisui_good", "s413", "翡翠 GOOD · 日向之梦"),
+        ("clear_kohaku_true", "s429", "琥珀 TRUE · 向阳之庭"),
     ]
 
     def get_story_font():
         return STORY_FONT_MAP.get(persistent.story_font, STORY_FONT_MAP["song"])[0]
 
-    def get_story_font_label():
-        return STORY_FONT_MAP.get(persistent.story_font, STORY_FONT_MAP["song"])[1]
-
-    def get_aspect_mode_label():
-        return ASPECT_MODE_MAP.get(persistent.aspect_mode, ASPECT_MODE_MAP["4x3_ambient"])
+    def tsuki_reset_default_preferences():
+        """Restore all display, reading, audio, and skip preferences to defaults."""
+        persistent.aspect_mode = "4x3_ambient"
+        persistent.story_font = "song"
+        persistent.nvl_opacity = 0.72
+        persistent.nvl_font_size = 33
+        persistent.enable_ambient_lighting = True
+        persistent.enable_cinematic_motion = True
+        try:
+            _preferences.text_cps = 55
+            _preferences.afm_time = 15
+            _preferences.skip_unseen = False
+            _preferences.skip_after_choices = False
+            for _mx in ("main", "music", "sfx"):
+                _preferences.set_mute(_mx, False)
+                _preferences.set_mixer(_mx, 1.0)
+        except Exception:
+            pass
+        renpy.save_persistent()
+        if "tsuki_refresh_stage" in globals():
+            tsuki_refresh_stage()
+        renpy.notify(ui_tr("已恢复全部默认设置", "Restored default preferences"))
 
     def is_ending_cleared(p_var, seen_lbl):
         return bool(getattr(persistent, p_var, 0) > 0 or renpy.seen_label(seen_lbl))
@@ -266,9 +281,9 @@ init -3 python:
         return None
 
     def tsuki_se_path(se_stem):
-        """Resolve SE track across WAV / OGG / MP3 transparently."""
+        """Resolve SE track across WAV / FLAC / OGG / MP3 transparently."""
         stem = str(se_stem).strip().replace("\\", "/").rsplit("/", 1)[-1].rsplit(".", 1)[0]
-        for ext in ("wav", "ogg", "mp3"):
+        for ext in ("wav", "flac", "ogg", "mp3"):
             cand = f"audio/{stem}.{ext}"
             if renpy.loadable(cand):
                 return cand
@@ -280,11 +295,29 @@ init -3 python:
         if p:
             renpy.music.play(p, channel="music", loop=True, fadein=fadein, if_changed=True)
 
+    TSUKI_SE_CHANNELS = ("sound", "sfx_2", "sfx_3", "sfx_4")
+    _tsuki_se_rr_idx = 0
+
     def tsuki_play_se(se_stem):
-        """Play one-shot SE safely; no-ops cleanly if missing."""
+        """Play one-shot SE safely across a 4-channel SFX pool so rapid/simultaneous SE never clip."""
+        global _tsuki_se_rr_idx
         p = tsuki_se_path(se_stem)
-        if p:
-            renpy.music.play(p, channel="sound", loop=False, if_changed=False)
+        if not p:
+            return
+        chosen = None
+        for ch in TSUKI_SE_CHANNELS:
+            if not renpy.music.is_playing(ch):
+                chosen = ch
+                break
+        if chosen is None:
+            chosen = TSUKI_SE_CHANNELS[_tsuki_se_rr_idx % len(TSUKI_SE_CHANNELS)]
+            _tsuki_se_rr_idx = (_tsuki_se_rr_idx + 1) % len(TSUKI_SE_CHANNELS)
+        renpy.music.play(p, channel=chosen, loop=False, if_changed=False)
+
+    def tsuki_stop_sfx():
+        """Stop all one-shot SE channels."""
+        for ch in TSUKI_SE_CHANNELS:
+            renpy.music.stop(channel=ch, fadeout=0.0)
 
     def tsuki_play_ambient(se_stem, fadein=0.5):
         """Play looping ambient SFX safely; no-ops cleanly if missing."""
@@ -294,7 +327,7 @@ init -3 python:
 
     def tsuki_stop_wave(fadeout=0.5):
         """Stop SE/ambient channels and any looping se_* track started on music channel via mp3loop."""
-        renpy.music.stop(channel="sound", fadeout=0.0)
+        tsuki_stop_sfx()
         renpy.music.stop(channel="ambient", fadeout=fadeout)
         cur = renpy.music.get_playing("music")
         if cur and cur.startswith("audio/se_"):

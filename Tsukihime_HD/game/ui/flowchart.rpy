@@ -76,7 +76,7 @@ init -2 python:
             "seen_label": "s65", "branch_label": "f65", "mode": "continue",
             "thumb": "images/cg/ark_e01.webp", "cast": "远野志贵、爱尔奎特",
             "desc": "第五节古文课的窗外落下一只乌鸦。早退步入商业街的志贵，在金发白衣少女擦肩的瞬间被不可遏制的杀意彻底吞噬。",
-            "branch_info": "《月姬》表线最震撼的核心引爆点。",
+            "branch_info": "表线第二日核心转折节点，之后进入表线第三日主线。",
             "preset": {"ark_regard": 3, "ciel_regard": 3},
         },
 
@@ -96,7 +96,7 @@ init -2 python:
             "seen_label": "s81", "branch_label": "f81", "mode": "continue",
             "thumb": "images/bg/bg_19b.webp", "cast": "远野志贵、爱尔奎特",
             "desc": "既已许下约定便不能反悔。志贵守候在苍白沉睡的爱尔奎特身旁，而二十七祖尼禄·卡欧斯的黑兽已在夜幕中包围酒店。",
-            "branch_info": "表线决战前夕 · 切勿在后续选择回家逃避。",
+            "branch_info": "表线第三日酒店分支 · 后续选项若选择回家将进入 Bad End。",
             "preset": {"ark_regard": 4, "flg6": 1},
         },
         {
@@ -105,7 +105,7 @@ init -2 python:
             "seen_label": "s87", "branch_label": "f87", "mode": "continue",
             "thumb": "images/cg/nero_e04.webp", "cast": "远野志贵、爱尔奎特、尼禄·卡欧斯",
             "desc": "回想起老师的话语，志贵抛开迷惘决定留在爱尔奎特身边，向拥有六百六十六只魔兽的死徒尼禄·卡欧斯发起殊死反击。",
-            "branch_info": "尼禄·卡欧斯决战核心段。",
+            "branch_info": "第三日与尼禄·卡欧斯的战斗节点。",
             "preset": {"ark_regard": 3, "flg6": 1},
         },
         {
@@ -114,7 +114,7 @@ init -2 python:
             "seen_label": "s94", "branch_label": "f94", "mode": "continue",
             "thumb": "images/bg/bg_28b.webp", "cast": "远野志贵、爱尔奎特",
             "desc": "清晨在爱尔奎特的酒店房间醒来，两人开始正式联手追查潜伏在三咲町的「蛇」——转生无限者罗阿。",
-            "branch_info": "第三日酒店决战延续 · 通往第四日爱尔奎特线（需提前触发第三日街头相遇旗标 flg2 才会转向希耶尔线）。",
+            "branch_info": "第三日酒店战后续 · 通往第四日爱尔奎特线（若已触发第三日街头相遇旗标 flg2 则可转向希耶尔线）。",
             "preset": {"ark_regard": 5, "flg6": 1},
         },
         {
@@ -132,7 +132,7 @@ init -2 python:
             "seen_label": "s143", "branch_label": "f143", "mode": "continue",
             "thumb": "images/bg/bg_47.webp", "cast": "远野志贵、爱尔奎特",
             "desc": "梦境掠过幼年宽广的宅邸与庭院。醒来后的第七日，爱尔奎特被压抑的吸血冲动与两人日益深厚的情愫正面碰撞。",
-            "branch_info": "爱尔奎特线第七日核心篇章。",
+            "branch_info": "爱尔奎特线第七日主线。",
             "preset": {"ark_regard": 10, "flg6": 1},
         },
         {
@@ -150,7 +150,7 @@ init -2 python:
             "seen_label": "s194", "branch_label": "f194", "mode": "continue",
             "thumb": "images/bg/cmo_14.webp", "cast": "远野志贵、爱尔奎特、希耶尔、罗阿",
             "desc": "被翡翠唤醒后的最终之日。所有的因果与死线都汇聚于月夜校舍。",
-            "branch_info": "爱尔奎特线最终高潮，直通结局分歧。",
+            "branch_info": "爱尔奎特线最终日节点，直通 TRUE / GOOD 结局分歧。",
             "preset": {"ark_regard": 16, "flg6": 1},
         },
         {
@@ -159,7 +159,7 @@ init -2 python:
             "seen_label": "s52a", "branch_label": "f52", "mode": "continue",
             "thumb": "images/cg/ark_e10.webp", "cast": "远野志贵、爱尔奎特",
             "desc": "罗阿伏诛，深秋步入尾声。在燃烧般的黄昏教室里，少年静静履行承诺，仰望那轮永不褪色的苍蓝明月直到天明。",
-            "branch_info": "爱尔奎特正史真结局（连播 s52 前奏 + s52a 终章 + ED 演职员表）。",
+            "branch_info": "爱尔奎特线真结局（连播 s52 前奏、s52a 终章与 ED）。",
             "preset": {"ark_regard": 19},
         },
         {
@@ -168,7 +168,7 @@ init -2 python:
             "seen_label": "s53a", "branch_label": "f53", "mode": "continue",
             "thumb": "images/cg/ark_e02.webp", "cast": "远野志贵、爱尔奎特",
             "desc": "无法忘记那个金发少女的约定。在澄澈无云的苍空下，跨越了永眠宿命的两人再度牵起双手，迈向未知的新天地。",
-            "branch_info": "爱尔奎特二周目好结局（连播 s53 前奏 + s53a 终章 + ED）。",
+            "branch_info": "爱尔奎特线好结局（连播 s53 前奏、s53a 终章与 ED）。",
             "preset": {"ark_regard": 19},
         },
 
@@ -197,7 +197,7 @@ init -2 python:
             "seen_label": "s273", "branch_label": "f273", "mode": "continue",
             "thumb": "images/cg/cel_e05a.webp", "cast": "远野志贵、希耶尔",
             "desc": "潜藏在黑暗角落八年的罗阿宿魂开始侵蚀志贵。希耶尔举起第七圣典，踏上赎罪与斩断轮回的战场。",
-            "branch_info": "希耶尔线第九日高潮开篇。",
+            "branch_info": "希耶尔线第九日主线入口。",
             "preset": {"ark_regard": 3, "ciel_regard": 11, "flgE": 1, "flg2": 1},
         },
         {
@@ -206,7 +206,7 @@ init -2 python:
             "seen_label": "s284", "branch_label": "f284", "mode": "continue",
             "thumb": "images/cg/cel_e07a.webp", "cast": "远野志贵、希耶尔、爱尔奎特",
             "desc": "如弹簧人偶般从梦魇中惊醒，体内的罗阿人格日益狂暴。校园与夜街之上，三人的宿命走向终局对撞。",
-            "branch_info": "希耶尔线第十日，直通最终日决战。",
+            "branch_info": "希耶尔线第十日主线，通向最终日分支。",
             "preset": {"ark_regard": 3, "ciel_regard": 12, "flgE": 1, "flg2": 1},
         },
         {
@@ -233,7 +233,7 @@ init -2 python:
             "seen_label": "s308", "branch_label": "f308", "mode": "continue",
             "thumb": "images/cg/cel_f02.webp", "cast": "远野志贵、希耶尔、爱尔奎特",
             "desc": "谁都不愿放手的奇迹结局。学姐与吸血姬围绕着志贵展开喧闹又温馨的奇妙日常，往复不止。",
-            "branch_info": "希耶尔线经典后宫喜剧好结局（含完整终章与 ED）。",
+            "branch_info": "希耶尔线好结局（含完整终章与 ED）。",
             "preset": {"ark_regard": 3, "ciel_regard": 14, "flgE": 1},
         },
 
@@ -253,7 +253,7 @@ init -2 python:
             "seen_label": "s235", "branch_label": "f235", "mode": "continue",
             "thumb": "images/bg/cmo_19.webp", "cast": "远野志贵、远野秋叶、弓塚五月",
             "desc": "遥远酷暑的蝉鸣回忆掠过脑海。里线第三日，悄然蔓延的吸血怪异正步步逼近身边的同班少女弓塚五月。",
-            "branch_info": "里线第三日主干 · 弓塚悲剧与宅邸谜团展开。",
+            "branch_info": "里线第三日主干 · 弓塚五月分支与宅邸事件展开。",
             "preset": {"akiha_regard": 4, "flgP": 1, "flg6": 1},
         },
         {
@@ -262,7 +262,7 @@ init -2 python:
             "seen_label": "s305", "branch_label": "f305", "mode": "continue",
             "thumb": "images/cg/aki_e01.webp", "cast": "远野志贵、远野秋叶",
             "desc": "在强光下睁开双眼。作为远野家当代家主的妹妹秋叶，高傲冷静的外表之下隐藏着以红发为代价的血脉诅咒。",
-            "branch_info": "秋叶线第四日关键篇章。",
+            "branch_info": "秋叶线第四日主线节点。",
             "preset": {"akiha_regard": 5, "flgP": 1, "flg6": 1},
         },
         {
@@ -280,7 +280,7 @@ init -2 python:
             "seen_label": "s361", "branch_label": "f361", "mode": "continue",
             "thumb": "images/cg/aki_e09.webp", "cast": "远野志贵、远野秋叶",
             "desc": "淡薄晨光中醒来，历经贫血与动荡的志贵愈发靠近秋叶拼命隐瞒的「槛发」真相与生命共享的秘密。",
-            "branch_info": "秋叶线第八日核心情感章。",
+            "branch_info": "秋叶线第八日主线节点。",
             "preset": {"akiha_regard": 8, "flgP": 1, "flg6": 1},
         },
         {
@@ -289,7 +289,7 @@ init -2 python:
             "seen_label": "s365", "branch_label": "f365", "mode": "continue",
             "thumb": "images/bg/cmo_20.webp", "cast": "远野志贵、远野秋叶、远野四季",
             "desc": "无人的庭院里，幼年秋叶泣不成声地道歉。被替换的兄长身份、产土神之血与地下牢狱的真相彻底揭晓。",
-            "branch_info": "秋叶线第十日真相揭露章。",
+            "branch_info": "秋叶线第十日主线节点。",
             "preset": {"akiha_regard": 10, "flgP": 1, "flg6": 1},
         },
         {
@@ -298,7 +298,7 @@ init -2 python:
             "seen_label": "s375", "branch_label": "f375", "mode": "continue",
             "thumb": "images/cg/aki_e07a.webp", "cast": "远野志贵、远野秋叶、远野四季",
             "desc": "在梦中窥见了属于远野四季的残酷往事。面临彻底红赤化的秋叶，志贵必须做出最惨烈也最温柔的抉择。",
-            "branch_info": "秋叶线最终决战入口，通向 TRUE / NORMAL 双结局。",
+            "branch_info": "秋叶线最终日入口，通向 TRUE / NORMAL 双结局。",
             "preset": {"akiha_regard": 11, "flgP": 1, "flg6": 1},
         },
         {
@@ -307,7 +307,7 @@ init -2 python:
             "seen_label": "s385", "branch_label": "f385", "mode": "continue",
             "thumb": "images/cg/aki_f02.webp", "cast": "远野志贵、远野秋叶",
             "desc": "死亡绝非救赎。将一半生命归还给妹妹后，秋叶独自站在坡道洋馆前，坚信兄长终会归来，永远等待下去。",
-            "branch_info": "秋叶线催泪真结局（含完整终章与 ED）。",
+            "branch_info": "秋叶线真结局（含完整终章与 ED）。",
             "preset": {"akiha_regard": 12, "flgP": 1},
         },
         {
@@ -327,7 +327,7 @@ init -2 python:
             "seen_label": "s315", "branch_label": "f315", "mode": "continue",
             "thumb": "images/cg/his_e01.webp", "cast": "远野志贵、翡翠",
             "desc": "推开沉重的铁门回到宅邸。总是一丝不苟、沉默克制的专属侍女翡翠，眼神深处似乎始终藏着无法言说的秘密。",
-            "branch_info": "翡翠线前期核心节点。",
+            "branch_info": "翡翠线第四日分支节点。",
             "preset": {"hisui_regard": 4, "akiha_regard": 1, "flg6": 1},
         },
         {
@@ -345,7 +345,7 @@ init -2 python:
             "seen_label": "s399", "branch_label": "f399", "mode": "continue",
             "thumb": "images/cg/his_e04.webp", "cast": "远野志贵、翡翠",
             "desc": "身体日益衰弱、被困于暗黑噩梦中的志贵，逐渐发觉宅邸内的异样与自身记忆深处致命的违和感。",
-            "branch_info": "翡翠线中盘悬疑高潮（幽闭期开端）。",
+            "branch_info": "翡翠线第七日节点（幽闭阶段开端）。",
             "preset": {"hisui_regard": 4, "akiha_regard": 1, "flg6": 1},
         },
         {
@@ -354,7 +354,7 @@ init -2 python:
             "seen_label": "s402", "branch_label": "f402", "mode": "continue",
             "thumb": "images/cg/his_e08.webp", "cast": "远野志贵、翡翠、琥珀、远野秋叶",
             "desc": "客厅中看似平静的红茶时光背后，精神与肉体同步走向失控。双子侍女长达八年的命运轮盘开始加速旋转。",
-            "branch_info": "翡翠线最核心的长篇转折章（共逾千句完整剧情）。",
+            "branch_info": "翡翠线第八日长篇主线节点。",
             "preset": {"hisui_regard": 6, "akiha_regard": 1, "flg6": 1},
         },
         {
@@ -372,7 +372,7 @@ init -2 python:
             "seen_label": "s412", "branch_label": "f412", "mode": "continue",
             "thumb": "images/cg/his_f03.webp", "cast": "远野志贵、翡翠、琥珀",
             "desc": "在所有谎言与复仇尘埃落定后，翡翠终于卸下八年的重担。这也是全作最深沉震撼、解开琥珀线前置锁的终局。",
-            "branch_info": "翡翠线真结局（通关后永久解锁琥珀线入口！）。",
+            "branch_info": "翡翠线真结局（通关后解锁琥珀线入口，含完整终章与 ED）。",
             "preset": {"hisui_regard": 7, "akiha_regard": 1},
         },
         {
@@ -381,7 +381,7 @@ init -2 python:
             "seen_label": "s413", "branch_label": "f413", "mode": "continue",
             "thumb": "images/cg/his_e09.webp", "cast": "远野志贵、翡翠、琥珀",
             "desc": "千钧一发之际呼喊出那个名字，挽回了无法替代的羁绊。紧握翡翠的双手，无悔地向着微光继续前行。",
-            "branch_info": "翡翠线二周目好结局（含完整终章与 ED）。",
+            "branch_info": "翡翠线好结局（含完整终章与 ED）。",
             "preset": {"hisui_regard": 7, "akiha_regard": 1},
         },
 
@@ -392,7 +392,7 @@ init -2 python:
             "seen_label": "s324", "branch_label": "f324", "mode": "continue",
             "thumb": "images/cg/koha_e01a.webp", "cast": "远野志贵、琥珀",
             "desc": "通关翡翠线后方可踏入的隐藏终线。总是带着灿烂笑容操持宅邸的琥珀，内里却藏着无人触及的空洞与创伤。",
-            "branch_info": "琥珀线正式分岐起点（f324 → f416）。",
+            "branch_info": "琥珀线正式分歧起点（f324 → f416）。",
             "preset": {"kohaku_regard": 4, "akiha_regard": 1, "flg6": 1},
         },
         {
@@ -401,7 +401,7 @@ init -2 python:
             "seen_label": "s416", "branch_label": "f416", "mode": "continue",
             "thumb": "images/cg/koha_e03.webp", "cast": "远野志贵、琥珀",
             "desc": "背脊残留着被压迫般的剧痛独自醒来。在阳光洒落的日本庭院里，志贵一步步走近琥珀尘封的真实心声。",
-            "branch_info": "琥珀线第五日核心篇章。",
+            "branch_info": "琥珀线第五日主线节点。",
             "preset": {"kohaku_regard": 4, "akiha_regard": 1, "flg6": 1},
         },
         {
@@ -419,7 +419,7 @@ init -2 python:
             "seen_label": "s422", "branch_label": "f422", "mode": "continue",
             "thumb": "images/cg/koha_e06.webp", "cast": "远野志贵、琥珀、远野秋叶",
             "desc": "沉重的心跳声回荡耳际，失控的狂血与远野家的最终清算已迫在眉睫。",
-            "branch_info": "琥珀线第九日高潮。",
+            "branch_info": "琥珀线第九日主线节点。",
             "preset": {"kohaku_regard": 5, "akiha_regard": 1, "flg6": 1},
         },
         {
@@ -428,7 +428,7 @@ init -2 python:
             "seen_label": "s425", "branch_label": "f425", "mode": "continue",
             "thumb": "images/cg/koha_e08.webp", "cast": "远野志贵、琥珀、远野秋叶",
             "desc": "哪怕身体已达极限，志贵仍下定决心直面红赤化的秋叶，替一直独自承受地狱的琥珀斩断过往枷锁。",
-            "branch_info": "琥珀线最终战前夕（注意此处含致命选项分歧）。",
+            "branch_info": "琥珀线第十一日分支（含结局前关键选项）。",
             "preset": {"kohaku_regard": 5, "akiha_regard": 1, "flg6": 1},
         },
         {
@@ -590,18 +590,23 @@ init -1 python:
 
     FC_VP_W = 1252
     FC_VP_H = 882
+    FC_VP_W_MOBILE = 1784
+    FC_VP_H_MOBILE = 840
 
-    def fc_scroll_to_node(view_id, nid):
+    def fc_scroll_to_node(view_id, nid, compact_mobile=None):
         """Smoothly snap the Flowchart viewport vertically to center the target node."""
-        layout = get_fc_view_layout(view_id)
+        if compact_mobile is None:
+            compact_mobile = bool(renpy.variant("small"))
+        vp_h = FC_VP_H_MOBILE if compact_mobile else FC_VP_H
+        layout = get_fc_view_layout(view_id, compact_mobile=compact_mobile)
         canvas_h = layout["canvas_h"]
         vp = renpy.get_displayable("flowchart", "fc_vp")
         if vp is None:
             return
-        max_scroll = max(0, canvas_h - FC_VP_H)
+        max_scroll = max(0, canvas_h - vp_h)
         for _nid, _, _, ny, _, nh in layout["nodes"]:
             if _nid == nid:
-                target_px = max(0, min(max_scroll, int(ny + nh // 2 - FC_VP_H // 2)))
+                target_px = max(0, min(max_scroll, int(ny + nh // 2 - vp_h // 2)))
                 # Update yadjustment.range BEFORE change() so cross-view jumps from shorter
                 # views (e.g. 'extra' with range=0) are NEVER clamped by stale range values!
                 vp.yadjustment.range = max_scroll
@@ -613,15 +618,18 @@ init -1 python:
         if vp is not None:
             vp.yadjustment.change(0)
 
-    def get_fc_initial_yfrac(view_id, nid):
-        layout = get_fc_view_layout(view_id)
+    def get_fc_initial_yfrac(view_id, nid, compact_mobile=None):
+        if compact_mobile is None:
+            compact_mobile = bool(renpy.variant("small"))
+        vp_h = FC_VP_H_MOBILE if compact_mobile else FC_VP_H
+        layout = get_fc_view_layout(view_id, compact_mobile=compact_mobile)
         canvas_h = layout["canvas_h"]
-        max_scroll = max(0, canvas_h - FC_VP_H)
+        max_scroll = max(0, canvas_h - vp_h)
         if max_scroll <= 0:
             return 0.0
         for _nid, _, _, ny, _, nh in layout["nodes"]:
             if _nid == nid:
-                target_px = max(0, min(max_scroll, int(ny + nh // 2 - FC_VP_H // 2)))
+                target_px = max(0, min(max_scroll, int(ny + nh // 2 - vp_h // 2)))
                 return float(target_px) / float(max_scroll)
         return 0.0
 
@@ -884,7 +892,7 @@ init -1 python:
             "DAY 02 · 17 PIECES",
             "Seventeen Pieces",
             "A crow lands outside the fifth-period classroom window. Leaving early into the shopping district, Shiki passes a blonde woman in white—and an overwhelming impulse consumes him.",
-            "The iconic turning point that launches the Near Side routes.",
+            "Key Day 2 Near Side turning point; leads into Day 3.",
         ),
         "arc_01": (
             "DAY 03 · ARCUEID ROUTE",
@@ -896,13 +904,13 @@ init -1 python:
             "DAY 03 · GUARDIAN PACT",
             "Guardian Pact",
             "A promise once made cannot be abandoned. Shiki watches over the pale, sleeping Arcueid as Nrvnqsr Chaos's beasts encircle the hotel under cover of night.",
-            "Pre-climax hotel defense · Do not choose to flee home in the upcoming choices.",
+            "Day 3 hotel branch · Choosing to return home triggers a Bad End.",
         ),
         "arc_03": (
             "DAY 03 · AGAINST CHAOS",
             "Against Chaos",
             "Recalling Aoko's words, Shiki casts aside hesitation and stands beside Arcueid to confront the Dead Apostle Nrvnqsr Chaos and his 666 beasts.",
-            "Core showdown against Nrvnqsr Chaos.",
+            "Day 3 confrontation with Nrvnqsr Chaos.",
         ),
         "arc_04": (
             "DAY 04 · THE WHITE ROOM",
@@ -920,7 +928,7 @@ init -1 python:
             "DAY 07 · FORGOTTEN GARDEN",
             "Forgotten Garden",
             "Fragments of a vast childhood mansion drift through a dream. On Day 7, Arcueid's suppressed bloodlust collides head-on with their growing bond.",
-            "Arcueid Route Day 7 centerpiece chapter.",
+            "Arcueid Route Day 7 main branch.",
         ),
         "arc_07": (
             "DAY 09 · EVE OF FATE",
@@ -932,19 +940,19 @@ init -1 python:
             "DAY 11 · FINAL NIGHT",
             "Final Confrontation",
             "Roused by Hisui on the final day, every thread of fate and death converges on the moonlit schoolhouse.",
-            "Arcueid Route climax leading directly to the ending split.",
+            "Arcueid Route final day; leads directly to the True / Good ending split.",
         ),
         "arc_09": (
             "EPILOGUE · TRUE END",
             "Arcueid True · Moon Princess",
             "With Roa defeated and late autumn drawing to a close, Shiki keeps his promise in the crimson twilight classroom, gazing at the unfading pale moon until dawn.",
-            "Arcueid canonical True Ending (includes prelude, epilogue, and credits).",
+            "Arcueid Route True Ending (includes prelude, epilogue, and credits).",
         ),
         "arc_10": (
             "EPILOGUE · GOOD END",
             "Arcueid Good · Dawn Moon",
             "Unable to forget the blonde girl's promise, the two overcome the fate of eternal slumber and step forward hand in hand beneath a cloudless morning sky.",
-            "Arcueid second-playthrough Good Ending (includes prelude, epilogue, and credits).",
+            "Arcueid Route Good Ending (includes prelude, epilogue, and credits).",
         ),
         "ciel_01": (
             "DAY 05 · CIEL ROUTE",
@@ -962,7 +970,7 @@ init -1 python:
             "DAY 09 · 7TH SCRIPTURE",
             "Eight Years in Shadow",
             "Roa's dormant soul—hidden in the dark for eight years—begins eroding Shiki's mind. Ciel raises the Seventh Holy Scripture to sever the cycle of reincarnation.",
-            "Opening of Ciel Route's Day 9 climax.",
+            "Ciel Route Day 9 main branch.",
         ),
         "ciel_04": (
             "DAY 10 · EROSION",
@@ -998,13 +1006,13 @@ init -1 python:
             "DAY 03 · SUMMER MIRAGE",
             "Summer Mirage",
             "Memories of a scorching childhood summer flicker back as an unnatural vampiric threat closes in on classmate Satsuki Yumizuka.",
-            "Far Side Day 3 spine · Satsuki's tragedy and the mansion mystery deepen.",
+            "Far Side Day 3 spine · Satsuki branch and mansion events unfold.",
         ),
         "aki_03": (
             "DAY 04 · CRIMSON OMEN",
             "Crimson Omen",
             "Waking in harsh daylight, Shiki senses the cursed crimson price hidden beneath his composed, strict sister Akiha's bearing as head of the Tohno family.",
-            "Akiha Route Day 4 pivotal chapter.",
+            "Akiha Route Day 4 main branch.",
         ),
         "aki_04": (
             "DAY 05 · AKIHA ROUTE",
@@ -1016,19 +1024,19 @@ init -1 python:
             "DAY 08 · VERMILION TRUTH",
             "Vermilion Truth",
             "Through worsening anemia and restless nights, Shiki edges closer to the truth of Akiha's 'Origami' power and the life they silently share.",
-            "Akiha Route Day 8 emotional centerpiece.",
+            "Akiha Route Day 8 main branch.",
         ),
         "aki_06": (
             "DAY 10 · GARDEN RIBBON",
             "Ribbon in the Garden",
             "In an empty garden, memories of a weeping child surface. The stolen identity, the demon blood, and the truth of the underground cell come into full view.",
-            "Akiha Route Day 10 revelation chapter.",
+            "Akiha Route Day 10 main branch.",
         ),
         "aki_07": (
             "DAY 12 · FINAL NIGHT",
             "Someone Else's Dream",
             "Glimpsing SHIKI Tohno's cruel past in a dream, Shiki must make a devastating yet gentle choice before Akiha's crimson inversion consumes her completely.",
-            "Akiha Route final battle entry · Leads to True or Normal Ending.",
+            "Akiha Route final day entry · Leads to True or Normal Ending.",
         ),
         "aki_08": (
             "EPILOGUE · TRUE END",
@@ -1046,7 +1054,7 @@ init -1 python:
             "DAY 04 · HISUI ROUTE",
             "Silent Maid",
             "Pushing open the heavy iron gate back to the estate, Shiki notices an unspoken weight behind his meticulous, soft-spoken maid Hisui's gaze.",
-            "Early Hisui Route key branch.",
+            "Hisui Route Day 4 branch.",
         ),
         "his_02": (
             "DAY 05 · BANQUET",
@@ -1058,13 +1066,13 @@ init -1 python:
             "DAY 07 · NIGHTMARE",
             "Trapped in Nightmare",
             "Growing weaker by the day inside a darkened sickroom, Shiki senses something terribly wrong within both the mansion and his own memories.",
-            "Hisui Route midgame suspense turn (start of the confinement arc).",
+            "Hisui Route Day 7 branch (start of the confinement section).",
         ),
         "his_04": (
             "DAY 08 · AFTERNOON TEA",
             "Afternoon Tea",
             "Beneath a calm afternoon tea in the parlor, mind and body begin to fracture as the twin maids' eight-year wheel of fate accelerates.",
-            "Hisui Route's centerpiece turning chapter.",
+            "Hisui Route Day 8 extended main chapter.",
         ),
         "his_05": (
             "DAY 13 · AT THE DOOR",
@@ -1076,13 +1084,13 @@ init -1 python:
             "EPILOGUE · TRUE END",
             "Hisui True · Midday Moon",
             "When every lie and vendetta falls quiet, Hisui finally lays down an eight-year burden. Clearing this ending permanently unlocks Kohaku's route.",
-            "Hisui Route True Ending (permanently unlocks Kohaku Route entry).",
+            "Hisui Route True Ending (unlocks Kohaku Route entry; complete epilogue and credits).",
         ),
         "his_07": (
             "EPILOGUE · GOOD END",
             "Hisui Good · Sunny Dream",
             "Calling out that one irreplaceable name at the final instant saves a fragile bond. Taking Hisui's hand, Shiki steps forward toward a quiet dawn.",
-            "Hisui Route second-playthrough Good Ending (complete epilogue and credits).",
+            "Hisui Route Good Ending (complete epilogue and credits).",
         ),
         "koh_01": (
             "DAY 05 · KOHAKU ROUTE",
@@ -1094,7 +1102,7 @@ init -1 python:
             "DAY 05 · AWAKENING",
             "Awakening Alone",
             "Waking alone with a crushing ache in his back, Shiki steps into the sunlit Japanese garden and begins reaching toward Kohaku's buried true voice.",
-            "Kohaku Route Day 5 core chapter.",
+            "Kohaku Route Day 5 main branch.",
         ),
         "koh_03": (
             "DAY 07 · ASKING KOHAKU",
@@ -1106,13 +1114,13 @@ init -1 python:
             "DAY 09 · POUNDING HEART",
             "Pounding Heart",
             "A heavy heartbeat pounds in Shiki's ears as runaway crimson blood and the final reckoning of the Tohno household draw near.",
-            "Kohaku Route Day 9 climax.",
+            "Kohaku Route Day 9 main branch.",
         ),
         "koh_05": (
             "DAY 11 · FOR HER SMILE",
             "For Her Smile",
             "Even pushed past his physical limit, Shiki resolves to face crimson Akiha and sever the past that kept Kohaku trapped in silent hell.",
-            "Kohaku Route final battle eve (contains a critical survival choice).",
+            "Kohaku Route Day 11 branch (contains a critical pre-ending choice).",
         ),
         "koh_06": (
             "EPILOGUE · TRUE END",
@@ -1282,13 +1290,26 @@ init -1 python:
     FC_RIM_SEL = Frame("gui/mist/fc_node_rim_sel.png", 14, 14)
     FC_BADGE_FRAME = Frame("gui/mist/fc_badge_bg.png", 8, 8)
     FC_META_BOX_FRAME = Frame("gui/mist/fc_meta_box.png", 16, 16)
+    FC_MOBILE_SHEET_FRAME = Frame(Transform("gui/mist/modal.png", alpha=0.84), 28, 28)
 
     _FC_NODE_BG_CACHE = {}
     _FC_PREVIEW_BG_CACHE = {}
 
+    def fc_resolve_thumb_path(thumb):
+        """Prefer pre-generated 320x240 WebP thumbnails (mobile pack) with full-image fallback."""
+        if thumb.startswith("images/bg/"):
+            cand = "images/thumbs/bg/" + thumb[len("images/bg/"):]
+            if renpy.loadable(cand):
+                return cand
+        elif thumb.startswith("images/cg/"):
+            cand = "images/thumbs/cg/" + thumb[len("images/cg/"):]
+            if renpy.loadable(cand):
+                return cand
+        return thumb
+
     def fc_make_node_bg(node, nw, nh, bright=False):
         """Return cached 10px rounded-corner scene thumbnail + bottom dark scrim for a flowchart node."""
-        thumb = node["thumb"]
+        thumb = fc_resolve_thumb_path(node["thumb"])
         loadable = bool(renpy.loadable(thumb))
         key = (thumb, loadable, nw, nh, bool(bright))
         cached = _FC_NODE_BG_CACHE.get(key)
@@ -1347,14 +1368,16 @@ init -1 python:
         _FC_PREVIEW_BG_CACHE[key] = disp
         return disp
 
-    def get_fc_view_layout(view_id):
+    def get_fc_view_layout(view_id, compact_mobile=False):
         """
         Compute pixel-exact node rectangles, sticky lane header centers, day divider bands,
         and monochrome orthogonal connector segments for ('all', 'near', 'far', 'extra').
+        When compact_mobile=True (small phone screens), uses the full 1764px canvas width
+        with larger touch-friendly tiles while the detail card opens as an overlay drawer.
         """
-        canvas_w = 1238
-        day_right_x = 196
-        area_center = 722
+        canvas_w = 1764 if compact_mobile else 1238
+        day_right_x = 274 if compact_mobile else 196
+        area_center = 1006 if compact_mobile else 722
         master_days = FC_MASTER_DAYS_EN if is_ui_en() else FC_MASTER_DAYS
 
         rect_map = {}
@@ -1366,12 +1389,19 @@ init -1 python:
         eclipse_bus_y = None
 
         if view_id == "all":
-            tree_y0 = 26
-            row_pitch = 122
-            tile_w, tile_h = 154, 88
-            # 5 compact real route lanes centered across [226, 1218] with a clean Near/Far seam
-            col_xs = [251, 441, 659, 849, 1039]
-            divider_x = 627
+            if compact_mobile:
+                tree_y0 = 32
+                row_pitch = 168
+                tile_w, tile_h = 236, 126
+                col_xs = [318, 586, 892, 1160, 1428]
+                divider_x = 856
+            else:
+                tree_y0 = 26
+                row_pitch = 122
+                tile_w, tile_h = 154, 88
+                # 5 compact real route lanes centered across [226, 1218] with a clean Near/Far seam
+                col_xs = [251, 441, 659, 849, 1039]
+                divider_x = 627
             lane_headers = [
                 (col_xs[0] + tile_w // 2, "爱尔奎特", "Arcueid"),
                 (col_xs[1] + tile_w // 2, "希耶尔",   "Ciel"),
@@ -1388,18 +1418,18 @@ init -1 python:
 
             row19_bottom = tree_y0 + 19 * row_pitch + tile_h
             divider_y_end = row19_bottom + 6
-            eclipse_bus_y = row19_bottom + 15
+            eclipse_bus_y = row19_bottom + 18
 
             # Centered wide 「月蝕」ECLIPSE card receiving all 5 routes
-            ecl_w, ecl_h = 248, 92
+            ecl_w, ecl_h = (360, 130) if compact_mobile else (248, 92)
             ecl_x = area_center - ecl_w // 2
-            ecl_y = tree_y0 + 20 * row_pitch + 18
+            ecl_y = tree_y0 + 20 * row_pitch + (24 if compact_mobile else 18)
             rect_map["ext_07"] = (ecl_x, ecl_y, ecl_w, ecl_h)
             nodes_out.append(("ext_07", FC_NODE_MAP["ext_07"], ecl_x, ecl_y, ecl_w, ecl_h))
 
             # All 6 Ciel-Sensei Dojos in one symmetric full-width row flush with col 0 .. col 4
-            dojo_w, dojo_h, dojo_gap = 142, 82, 18
-            dojo_y = tree_y0 + 21 * row_pitch + 28
+            dojo_w, dojo_h, dojo_gap = (210, 116, 24) if compact_mobile else (142, 82, 18)
+            dojo_y = tree_y0 + 21 * row_pitch + (38 if compact_mobile else 28)
             for idx, did in enumerate(FC_DOJO_IDS):
                 dx = col_xs[0] + idx * (dojo_w + dojo_gap)
                 rect_map[did] = (dx, dojo_y, dojo_w, dojo_h)
@@ -1412,15 +1442,21 @@ init -1 python:
                     by = dojo_y
                 else:
                     by = tree_y0 + r * row_pitch
-                day_bands.append((r, by, (by - 17) if r > 0 else None, lbls))
+                day_bands.append((r, by, (by - (22 if compact_mobile else 17)) if r > 0 else None, lbls))
 
-            canvas_h = dojo_y + dojo_h + 44
+            canvas_h = dojo_y + dojo_h + 52
 
         elif view_id == "near":
-            tree_y0 = 28
-            row_pitch = 138
-            tile_w, tile_h = 184, 102
-            col_xs = [478, 782]
+            if compact_mobile:
+                tree_y0 = 34
+                row_pitch = 186
+                tile_w, tile_h = 270, 142
+                col_xs = [600, 1080]
+            else:
+                tree_y0 = 28
+                row_pitch = 138
+                tile_w, tile_h = 184, 102
+                col_xs = [478, 782]
             lane_headers = [
                 (col_xs[0] + tile_w // 2, "共通 · 爱尔奎特", "Common · Arcueid"),
                 (col_xs[1] + tile_w // 2, "希耶尔线",       "Ciel Route"),
@@ -1462,15 +1498,21 @@ init -1 python:
 
             for r, lbls in sorted(days_map.items()):
                 by = tree_y0 + r * row_pitch
-                day_bands.append((r, by, (by - 18) if r > 0 else None, lbls))
+                day_bands.append((r, by, (by - (22 if compact_mobile else 18)) if r > 0 else None, lbls))
 
-            canvas_h = tree_y0 + len(used_rows) * row_pitch + 44
+            canvas_h = tree_y0 + len(used_rows) * row_pitch + 52
 
         elif view_id == "far":
-            tree_y0 = 28
-            row_pitch = 130
-            tile_w, tile_h = 174, 94
-            col_xs = [385, 635, 885]
+            if compact_mobile:
+                tree_y0 = 34
+                row_pitch = 176
+                tile_w, tile_h = 256, 136
+                col_xs = [450, 840, 1230]
+            else:
+                tree_y0 = 28
+                row_pitch = 130
+                tile_w, tile_h = 174, 94
+                col_xs = [385, 635, 885]
             lane_headers = [
                 (col_xs[0] + tile_w // 2, "远野秋叶", "Akiha"),
                 (col_xs[1] + tile_w // 2, "翡翠",     "Hisui"),
@@ -1525,23 +1567,31 @@ init -1 python:
 
             for r, lbls in sorted(days_map.items()):
                 by = tree_y0 + r * row_pitch
-                day_bands.append((r, by, (by - 18) if r > 0 else None, lbls))
+                day_bands.append((r, by, (by - (22 if compact_mobile else 18)) if r > 0 else None, lbls))
 
-            canvas_h = tree_y0 + (len(far_rows) + 1) * row_pitch + 44
+            canvas_h = tree_y0 + (len(far_rows) + 1) * row_pitch + 52
 
         else:  # "extra": Gracefully Centered Wide Eclipse + Centered 2x3 Ciel-Sensei Dojos
             lane_headers = [
                 (area_center, "月蝕终章 · 知得留课堂", "Eclipse & Ciel-Sensei"),
             ]
-            ecl_w, ecl_h = 344, 156
-            ecl_x = area_center - ecl_w // 2
-            ecl_y = 92
+            if compact_mobile:
+                ecl_w, ecl_h = 480, 200
+                ecl_x = area_center - ecl_w // 2
+                ecl_y = 66
+                dojo_w, dojo_h = 268, 142
+                col_xs = [496, 868, 1240]
+                row_ys = [342, 536]
+            else:
+                ecl_w, ecl_h = 344, 156
+                ecl_x = area_center - ecl_w // 2
+                ecl_y = 92
+                dojo_w, dojo_h = 186, 104
+                col_xs = [387, 629, 871]
+                row_ys = [332, 474]
             rect_map["ext_07"] = (ecl_x, ecl_y, ecl_w, ecl_h)
             nodes_out.append(("ext_07", FC_NODE_MAP["ext_07"], ecl_x, ecl_y, ecl_w, ecl_h))
 
-            dojo_w, dojo_h = 186, 104
-            col_xs = [387, 629, 871]
-            row_ys = [332, 474]
             for idx, did in enumerate(FC_DOJO_IDS):
                 c = idx % 3
                 r = idx // 3
@@ -1649,9 +1699,11 @@ init -1 python:
 screen flowchart():
     tag menu
 
+    $ is_small = renpy.variant("small")
     $ active_here_id = current_fc_node_id if (not main_menu and current_fc_node_id) else None
     default current_view = "all"
     default selected_id = (current_fc_node_id if (not main_menu and current_fc_node_id) else "com_00")
+    default mobile_detail_open = False
 
     $ sel_node = get_flowchart_node(selected_id)
     $ sel_unlocked = is_fc_node_unlocked(sel_node)
@@ -1660,7 +1712,7 @@ screen flowchart():
     $ is_sel_ending = (sel_node["id"] in ("arc_09", "arc_10", "ciel_06", "ciel_07", "aki_08", "aki_09", "his_06", "his_07", "koh_06"))
     $ _, _, _, au, at, ap = get_fc_stats("all")
     $ cleared_cnt = get_cleared_endings_count()
-    $ fc_layout = get_fc_view_layout(current_view)
+    $ fc_layout = get_fc_view_layout(current_view, compact_mobile=is_small)
     $ tree_nodes = fc_layout["nodes"]
     $ tree_segs = fc_layout["segs"]
     $ day_bands = fc_layout["day_bands"]
@@ -1670,28 +1722,34 @@ screen flowchart():
     $ day_right_x = fc_layout["day_right_x"]
     $ canvas_w = fc_layout["canvas_w"]
     $ canvas_h = fc_layout["canvas_h"]
-    $ init_y_frac = get_fc_initial_yfrac(current_view, active_here_id) if active_here_id else 0.0
+    $ vp_w = FC_VP_W_MOBILE if is_small else FC_VP_W
+    $ vp_h = FC_VP_H_MOBILE if is_small else FC_VP_H
+    $ tree_card_w = 1808 if is_small else 1276
+    $ tree_card_y = 108 if is_small else 98
+    $ tree_card_h = 908 if is_small else 940
+    $ hdr_h = 56 if is_small else 46
+    $ init_y_frac = get_fc_initial_yfrac(current_view, active_here_id, compact_mobile=is_small) if active_here_id else 0.0
 
     # Unified Sitewide Frosted Mist Backdrop (same as Sound Test, Gallery & Preferences)
     add "gui/game_menu.webp"
 
     # --------------------------------------------------------------------------
-    # Airy Transparent Top Bar (Music Room Style, Aligned with Dual Main Cards)
+    # Airy Transparent Top Bar (Music Room Style, Aligned with Main Card(s))
     # --------------------------------------------------------------------------
     hbox:
         xpos 56
-        ypos 27
+        ypos (24 if is_small else 27)
         xsize 1808
 
         hbox:
-            spacing 26
+            spacing (20 if is_small else 26)
             yalign 0.5
 
             hbox:
                 spacing 12
                 yalign 0.5
-                text ui_tr("物语图谱", "Flowchart") size 28 color "#eef4fa" font "fonts/lxgw_xihei.ttf" yalign 0.5
-                if not is_ui_en():
+                text ui_tr("物语图谱", "Flowchart") size (32 if is_small else 28) color "#eef4fa" font "fonts/lxgw_xihei.ttf" yalign 0.5
+                if not is_ui_en() and not is_small:
                     text "FLOWCHART" size 12 color "#7d92a8" font "fonts/lxgw_xihei.ttf" kerning 2 yalign 0.58
 
             frame:
@@ -1699,56 +1757,56 @@ screen flowchart():
                 padding (5, 4)
                 yalign 0.5
                 hbox:
-                    spacing 4
+                    spacing (6 if is_small else 4)
                     for vid, vlbl_zh, vlbl_en in FC_VIEW_TABS:
                         $ is_v = (current_view == vid)
                         button:
                             id f"fc_tab_{vid}"
-                            action [SetScreenVariable("current_view", vid), Function(fc_scroll_to_top)]
-                            ysize 34
+                            action [SetScreenVariable("current_view", vid), SetScreenVariable("mobile_detail_open", False), Function(fc_scroll_to_top)]
+                            ysize (52 if is_small else 34)
                             background (Frame("gui/mist/pill_active.png", 18, 14) if is_v else None)
                             hover_background (Frame("gui/mist/pill_active.png", 18, 14) if is_v else Frame("gui/mist/pill_hover.png", 18, 14))
-                            padding (16, 0)
-                            text ui_tr(vlbl_zh, vlbl_en) size 14 color ("#ffffff" if is_v else "#95a7bc") font "fonts/lxgw_xihei.ttf" yalign 0.5
+                            padding ((22, 0) if is_small else (16, 0))
+                            text ui_tr(vlbl_zh, vlbl_en) size (18 if is_small else 14) color ("#ffffff" if is_v else "#95a7bc") font "fonts/lxgw_xihei.ttf" yalign 0.5
 
         hbox:
             xalign 1.0
             yalign 0.5
             spacing 14
 
-            text (f"Endings {cleared_cnt}/9 · Nodes {au}/{at}" if is_ui_en() else f"结局 {cleared_cnt}/9 · 节点 {au}/{at}") size 13 color "#8da0b5" font "fonts/lxgw_xihei.ttf" yalign 0.5
+            text (f"{cleared_cnt}/9 · {au}/{at}" if is_small else (f"Endings {cleared_cnt}/9 · Nodes {au}/{at}" if is_ui_en() else f"结局 {cleared_cnt}/9 · 节点 {au}/{at}")) size (16 if is_small else 13) color "#8da0b5" font "fonts/lxgw_xihei.ttf" yalign 0.5
 
             if active_here_id:
                 button:
                     id "fc_locate_btn"
-                    action [SetScreenVariable("current_view", "all"), SetScreenVariable("selected_id", active_here_id), Function(fc_scroll_to_node, "all", active_here_id)]
-                    ysize 38
+                    action [SetScreenVariable("current_view", "all"), SetScreenVariable("selected_id", active_here_id), Function(fc_scroll_to_node, "all", active_here_id, is_small)]
+                    ysize (54 if is_small else 38)
                     background Frame("gui/mist/pill_idle.png", 18, 14)
                     hover_background Frame("gui/mist/pill_hover.png", 18, 14)
-                    padding (16, 0)
+                    padding ((22, 0) if is_small else (16, 0))
                     hbox:
                         yalign 0.5
                         spacing 7
                         add Transform("gui/mist/dot_accent.png", zoom=0.72) yalign 0.5
-                        text ui_tr("定位当前", "Locate") size 13 color "#dce8f5" hover_color "#ffffff" font "fonts/lxgw_xihei.ttf" yalign 0.5
+                        text ui_tr("定位当前", "Locate") size (17 if is_small else 13) color "#dce8f5" hover_color "#ffffff" font "fonts/lxgw_xihei.ttf" yalign 0.5
 
             button:
                 id "fc_return_btn"
                 action Return()
-                ysize 38
+                ysize (54 if is_small else 38)
                 background Frame("gui/mist/pill_idle.png", 18, 14)
                 hover_background Frame("gui/mist/pill_hover.png", 18, 14)
-                padding (18, 0)
-                text ui_tr("返回", "Back") size 14 color "#d6e2ef" hover_color "#ffffff" font "fonts/lxgw_xihei.ttf" yalign 0.5
+                padding ((26, 0) if is_small else (18, 0))
+                text ui_tr("返回", "Back") size (18 if is_small else 14) color "#d6e2ef" hover_color "#ffffff" font "fonts/lxgw_xihei.ttf" yalign 0.5
 
     # --------------------------------------------------------------------------
-    # LEFT FROSTED GLASS CARD: Sticky Monochrome Lane Headers + Chronological Tree
+    # MAIN / LEFT FROSTED GLASS CARD: Sticky Lane Headers + Chronological Tree
     # --------------------------------------------------------------------------
     frame:
         xpos 56
-        ypos 98
-        xsize 1276
-        ysize 940
+        ypos tree_card_y
+        xsize tree_card_w
+        ysize tree_card_h
         background Frame("gui/mist/card.png", 24, 24)
         padding (0, 0)
 
@@ -1760,26 +1818,26 @@ screen flowchart():
             fixed:
                 xpos 0
                 ypos 0
-                xsize 1276
-                ysize 46
+                xsize tree_card_w
+                ysize hdr_h
 
-                text ui_tr("天数 / 章节", "Day / Chapter") xpos (12 + day_right_x) xanchor 1.0 yalign 0.5 size 12 color "#72859b" font "fonts/lxgw_xihei.ttf"
+                text ui_tr("天数 / 章节", "Day / Chapter") xpos (12 + day_right_x) xanchor 1.0 yalign 0.5 size (16 if is_small else 12) color "#72859b" font "fonts/lxgw_xihei.ttf"
 
                 for lcx, llbl_zh, llbl_en in lane_hdrs:
-                    text ui_tr(llbl_zh, llbl_en) xpos (12 + lcx) xanchor 0.5 yalign 0.5 size 13 color "#99acc2" font "fonts/lxgw_xihei.ttf"
+                    text ui_tr(llbl_zh, llbl_en) xpos (12 + lcx) xanchor 0.5 yalign 0.5 size (18 if is_small else 13) color "#99acc2" font "fonts/lxgw_xihei.ttf"
 
                 if divider_x is not None:
-                    add Solid("#dce8f51c", xsize=1, ysize=18) xpos (12 + divider_x) yalign 0.5
+                    add Solid("#dce8f51c", xsize=1, ysize=(22 if is_small else 18)) xpos (12 + divider_x) yalign 0.5
 
-                add Solid("#dce8f518", xsize=1248, ysize=1) xpos 14 ypos 45
+                add Solid("#dce8f518", xsize=(tree_card_w - 28), ysize=1) xpos 14 ypos (hdr_h - 1)
 
             # Scrollable Chronological Tree Viewport (inset neatly inside rounded card)
             viewport:
                 id "fc_vp"
                 xpos 12
-                ypos 46
-                xsize FC_VP_W
-                ysize FC_VP_H
+                ypos hdr_h
+                xsize vp_w
+                ysize vp_h
                 yinitial init_y_frac
                 scrollbars "vertical"
                 vscrollbar_unscrollable "hide"
@@ -1809,7 +1867,7 @@ screen flowchart():
                             for dl_i, dl_txt in enumerate(day_lbls):
                                 text dl_txt:
                                     xalign 1.0
-                                    size (16 if (dl_i == 0 and is_ui_en()) else (17 if dl_i == 0 else 12))
+                                    size ((20 if dl_i == 0 else 15) if is_small else (16 if (dl_i == 0 and is_ui_en()) else (17 if dl_i == 0 else 12)))
                                     color ("#dce6f2" if dl_i == 0 else "#778a9f")
                                     font "fonts/lxgw_xihei.ttf"
 
@@ -1828,7 +1886,10 @@ screen flowchart():
 
                         button:
                             id f"fc_node_{nid}"
-                            action SetScreenVariable("selected_id", nid)
+                            if is_small:
+                                action [SetScreenVariable("selected_id", nid), SetScreenVariable("mobile_detail_open", True)]
+                            else:
+                                action SetScreenVariable("selected_id", nid)
                             xpos nx
                             ypos ny
                             xsize nw
@@ -1850,12 +1911,12 @@ screen flowchart():
                                             xpos 6
                                             ypos 6
                                             background FC_BADGE_FRAME
-                                            padding (7, 2)
+                                            padding ((9, 3) if is_small else (7, 2))
                                             hbox:
                                                 spacing 5
                                                 yalign 0.5
-                                                add Transform("gui/mist/dot_accent.png", zoom=0.58) yalign 0.5
-                                                text ui_tr("当前", "Here") size 10 color "#e6f1fc" font "fonts/lxgw_xihei.ttf" yalign 0.5
+                                                add Transform("gui/mist/dot_accent.png", zoom=0.65) yalign 0.5
+                                                text ui_tr("当前", "Here") size (14 if is_small else 10) color "#e6f1fc" font "fonts/lxgw_xihei.ttf" yalign 0.5
 
                                     # Monochrome Ending / Eclipse Tag (top-right)
                                     if badge:
@@ -1863,168 +1924,296 @@ screen flowchart():
                                             xalign 0.96
                                             ypos 6
                                             background FC_BADGE_FRAME
-                                            padding (7, 2)
-                                            text badge size 10 color "#dce8f5" font "fonts/lxgw_xihei.ttf"
+                                            padding ((9, 3) if is_small else (7, 2))
+                                            text badge size (14 if is_small else 10) color "#dce8f5" font "fonts/lxgw_xihei.ttf"
 
                                     # Concise Single-Line Chapter Caption along bottom scrim
                                     if is_ecl:
                                         text short_txt:
                                             xalign 0.5
                                             yalign 0.91
-                                            size (14 if current_view == "extra" else 12)
+                                            size ((20 if current_view == "extra" else 18) if is_small else (14 if current_view == "extra" else 12))
                                             color ("#ffffff" if is_sel else "#e2ecf7")
                                             font "fonts/lxgw_xihei.ttf"
                                     else:
                                         text short_txt:
-                                            xpos 9
+                                            xpos (12 if is_small else 9)
                                             yalign 0.91
-                                            xmaximum (nw - 18)
-                                            size (11 if (is_ui_en() or nw <= 145) else 12)
+                                            xmaximum (nw - (24 if is_small else 18))
+                                            size ((17 if is_ui_en() else 19) if is_small else (11 if (is_ui_en() or nw <= 145) else 12))
                                             color ("#ffffff" if is_sel else "#dce7f3")
                                             font "fonts/lxgw_xihei.ttf"
                                 else:
-                                    add Transform("gui/icons/lock.png", zoom=0.40, alpha=0.55) xalign 0.5 yalign 0.36
-                                    text ui_tr("？？？", "???") size 12 color "#687a90" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.84
+                                    add Transform("gui/icons/lock.png", zoom=(0.56 if is_small else 0.40), alpha=0.55) xalign 0.5 yalign 0.36
+                                    text ui_tr("？？？", "???") size (17 if is_small else 12) color "#687a90" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.84
+
+    $ en_day_tag, en_sub_line, en_title_line, en_desc_line, en_branch_line = fc_en_detail_fields(sel_node)
+    $ status_txt = ui_tr("未解锁", "Locked") if not sel_unlocked else (ui_tr("当前进度", "Current") if is_sel_here else (ui_tr("月蝕终章", "Eclipse") if is_sel_eclipse else (ui_tr("结局节点", "Ending") if is_sel_ending else ui_tr("本场景", "Scene"))))
+    $ jump_lbl = ui_tr("开启「月蝕」隐藏终章", "Play ECLIPSE Epilogue") if is_sel_eclipse else (ui_tr("从此节点跃迁续玩", "Jump to This Branch") if sel_node["mode"] == "continue" else ui_tr("观看知得留课堂", "Watch Ciel-Sensei Lesson"))
 
     # --------------------------------------------------------------------------
-    # RIGHT FROSTED GLASS CARD: Monochrome Scene Preview, Metadata & Jump Action
+    # DETAIL PANEL: Desktop/Tablet Side Card OR Phone Tap-to-Open Modal Drawer
     # --------------------------------------------------------------------------
-    frame:
-        xpos 1360
-        ypos 98
-        xsize 504
-        ysize 940
-        background Frame("gui/mist/card.png", 24, 24)
-        padding (22, 22)
+    if not is_small:
+        frame:
+            xpos 1360
+            ypos 98
+            xsize 504
+            ysize 940
+            background Frame("gui/mist/card.png", 24, 24)
+            padding (22, 22)
 
-        $ en_day_tag, en_sub_line, en_title_line, en_desc_line, en_branch_line = fc_en_detail_fields(sel_node)
-        $ status_txt = ui_tr("未解锁", "Locked") if not sel_unlocked else (ui_tr("当前进度", "Current") if is_sel_here else (ui_tr("月蝕终章", "Eclipse") if is_sel_eclipse else (ui_tr("结局节点", "Ending") if is_sel_ending else ui_tr("本场景", "Scene"))))
-
-        fixed:
-            xsize 460
-            ysize 896
-
-            vbox:
+            fixed:
                 xsize 460
-                spacing 0
+                ysize 896
 
-                # 1. Rounded 12px Scene Artwork Preview (460x288)
-                fixed:
-                    xsize 460
-                    ysize 288
-                    add Frame("gui/mist/thumb_bg.png", 16, 16) xsize 460 ysize 288
-
-                    if sel_unlocked:
-                        if renpy.loadable(sel_node["thumb"]):
-                            add fc_make_preview_bg(sel_node, 460, 288) xalign 0.5 yalign 0.5
-                        else:
-                            text ui_tr("预览图未导入", "Preview Unavailable") size 14 color "#73879e" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
-
-                        text (en_day_tag if is_ui_en() else sel_node["day"]):
-                            xpos 14
-                            yalign 0.94
-                            size 12
-                            color "#d4e1ef"
-                            font "fonts/lxgw_xihei.ttf"
-                    else:
-                        vbox:
-                            xalign 0.5
-                            yalign 0.5
-                            spacing 12
-                            add Transform("gui/icons/lock.png", zoom=0.76, alpha=0.60) xalign 0.5
-                            text ui_tr("命运之线尚未探明", "Locked Scenario Node") size 15 color "#70849a" font "fonts/lxgw_xihei.ttf" xalign 0.5
-
-                    # Top-Right Monochrome Status Capsule
-                    frame:
-                        xalign 0.96
-                        ypos 12
-                        background FC_BADGE_FRAME
-                        padding (12, 4)
-                        text status_txt size 12 color ("#8597ac" if not sel_unlocked else ("#cfe6fc" if is_sel_here else "#e4eef8")) font "fonts/lxgw_xihei.ttf"
-
-                null height 24
-
-                # 2. Subtitle + Main Title
                 vbox:
                     xsize 460
-                    spacing 6
-                    if sel_unlocked:
-                        text (en_sub_line if is_ui_en() else sel_node["sub"]) size 12 color "#7489a0" font "fonts/lxgw_xihei.ttf" kerning 1
-                        text (en_title_line if is_ui_en() else sel_node["title"]) size (21 if is_ui_en() else 23) color "#eef4fa" font "fonts/lxgw_xihei.ttf"
-                    else:
-                        text "LOCKED SCENARIO NODE" size 12 color "#687b92" font "fonts/lxgw_xihei.ttf" kerning 1
-                        text ui_tr("？？？ · 未探明章节", "??? · Locked Chapter") size 22 color "#7e90a6" font "fonts/lxgw_xihei.ttf"
+                    spacing 0
 
-                null height 18
-                add Solid("#dce8f516", xsize=460, ysize=1)
-                null height 18
+                    # 1. Rounded 12px Scene Artwork Preview (460x288)
+                    fixed:
+                        xsize 460
+                        ysize 288
+                        add Frame("gui/mist/thumb_bg.png", 16, 16) xsize 460 ysize 288
 
-                # 3. Scenario Synopsis
-                text ((en_desc_line if is_ui_en() else sel_node["desc"]) if sel_unlocked else ui_tr("此处深埋着尚未探明的因果脉络。在正篇中亲历对应分支后，即可驱散迷雾并随时从此跃迁。", "Reach this branch during normal gameplay to unlock direct timeline jumping.")):
-                    xsize 460
-                    size 15
-                    color ("#b8c8da" if sel_unlocked else "#75889e")
-                    font "fonts/lxgw_xihei.ttf"
-                    line_spacing 8
+                        if sel_unlocked:
+                            if renpy.loadable(sel_node["thumb"]):
+                                add fc_make_preview_bg(sel_node, 460, 288) xalign 0.5 yalign 0.5
+                            else:
+                                text ui_tr("预览图未导入", "Preview Unavailable") size 14 color "#73879e" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
 
-                null height 28
+                            text (en_day_tag if is_ui_en() else sel_node["day"]):
+                                xpos 14
+                                yalign 0.94
+                                size 12
+                                color "#d4e1ef"
+                                font "fonts/lxgw_xihei.ttf"
+                        else:
+                            vbox:
+                                xalign 0.5
+                                yalign 0.5
+                                spacing 12
+                                add Transform("gui/icons/lock.png", zoom=0.76, alpha=0.60) xalign 0.5
+                                text ui_tr("命运之线尚未探明", "Locked Scenario Node") size 15 color "#70849a" font "fonts/lxgw_xihei.ttf" xalign 0.5
 
-                # 4. Nested Dark Translucent Rounded Metadata Box
-                frame:
-                    xsize 460
-                    yminimum 148
-                    background FC_META_BOX_FRAME
-                    padding (18, 16)
+                        # Top-Right Monochrome Status Capsule
+                        frame:
+                            xalign 0.96
+                            ypos 12
+                            background FC_BADGE_FRAME
+                            padding (12, 4)
+                            text status_txt size 12 color ("#8597ac" if not sel_unlocked else ("#cfe6fc" if is_sel_here else "#e4eef8")) font "fonts/lxgw_xihei.ttf"
 
+                    null height 24
+
+                    # 2. Subtitle + Main Title
                     vbox:
-                        xsize 424
-                        spacing 12
+                        xsize 460
+                        spacing 6
+                        if sel_unlocked:
+                            text (en_sub_line if is_ui_en() else sel_node["sub"]) size 12 color "#7489a0" font "fonts/lxgw_xihei.ttf" kerning 1
+                            text (en_title_line if is_ui_en() else sel_node["title"]) size (21 if is_ui_en() else 23) color "#eef4fa" font "fonts/lxgw_xihei.ttf"
+                        else:
+                            text "LOCKED SCENARIO NODE" size 12 color "#687b92" font "fonts/lxgw_xihei.ttf" kerning 1
+                            text ui_tr("？？？ · 未探明章节", "??? · Locked Chapter") size 22 color "#7e90a6" font "fonts/lxgw_xihei.ttf"
 
-                        hbox:
-                            spacing 16
-                            text ui_tr("出场人物", "Characters") size 12 color "#72879e" font "fonts/lxgw_xihei.ttf" yalign 0.0 yoffset 1
-                            text ((fc_translate_cast(sel_node["cast"]) if is_ui_en() else sel_node["cast"]) if sel_unlocked else "—") size 13 color ("#c9d7e6" if sel_unlocked else "#6c7f95") font "fonts/lxgw_xihei.ttf" yalign 0.0
+                    null height 18
+                    add Solid("#dce8f516", xsize=460, ysize=1)
+                    null height 18
 
-                        add Solid("#dce8f512", xsize=424, ysize=1)
+                    # 3. Scenario Synopsis
+                    text ((en_desc_line if is_ui_en() else sel_node["desc"]) if sel_unlocked else ui_tr("此处深埋着尚未探明的因果脉络。在正篇中亲历对应分支后，即可驱散迷雾并随时从此跃迁。", "Reach this branch during normal gameplay to unlock direct timeline jumping.")):
+                        xsize 460
+                        size 15
+                        color ("#b8c8da" if sel_unlocked else "#75889e")
+                        font "fonts/lxgw_xihei.ttf"
+                        line_spacing 8
+
+                    null height 28
+
+                    # 4. Nested Dark Translucent Rounded Metadata Box
+                    frame:
+                        xsize 460
+                        yminimum 148
+                        background FC_META_BOX_FRAME
+                        padding (18, 16)
 
                         vbox:
-                            spacing 6
-                            text ui_tr("分支说明", "Branch Notes") size 12 color "#72879e" font "fonts/lxgw_xihei.ttf"
-                            text ((en_branch_line if is_ui_en() else sel_node["branch_info"]) if sel_unlocked else ui_tr("前置分支尚未触发。", "Prerequisite branch not yet reached.")):
-                                xsize 424
-                                size 13
-                                color ("#9db0c4" if sel_unlocked else "#6c7f95")
-                                font "fonts/lxgw_xihei.ttf"
-                                line_spacing 5
+                            xsize 424
+                            spacing 12
 
-            # 5. Bottom-Aligned Monochrome Frosted Capsule Action Button
-            if sel_unlocked:
-                $ jump_lbl = ui_tr("开启「月蝕」隐藏终章", "Play ECLIPSE Epilogue") if is_sel_eclipse else (ui_tr("从此节点跃迁续玩", "Jump to This Branch") if sel_node["mode"] == "continue" else ui_tr("观看知得留课堂", "Watch Ciel-Sensei Lesson"))
-                button:
-                    id "fc_jump_btn"
-                    action (
-                        Confirm(ui_tr("确定要跃迁至该章节并重置当前未保存进度吗？", "Jump to this chapter?\nUnsaved progress will be lost."), [
-                            SetVariable("flowchart_target_node_id", sel_node["id"]),
-                            Start("flowchart_jump_dispatcher"),
-                        ]) if not main_menu else [
-                            SetVariable("flowchart_target_node_id", sel_node["id"]),
-                            Start("flowchart_jump_dispatcher"),
-                        ]
-                    )
-                    activate_sound "audio/ui_choice.wav"
-                    xsize 460
-                    ysize 50
-                    yalign 1.0
-                    background Frame("gui/mist/pill_active.png", 22, 18)
-                    hover_background Frame("gui/mist/pill_hover.png", 22, 18)
-                    text jump_lbl size 15 color "#eef4fa" hover_color "#ffffff" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
-            else:
-                frame:
-                    xsize 460
-                    ysize 50
-                    yalign 1.0
-                    background Frame("gui/mist/pill_idle.png", 22, 18)
-                    text ui_tr("需在正篇中亲历此分支后方可跃迁", "Unlock in main story to jump here") size 14 color "#77899f" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
+                            hbox:
+                                spacing 16
+                                text ui_tr("出场人物", "Characters") size 12 color "#72879e" font "fonts/lxgw_xihei.ttf" yalign 0.0 yoffset 1
+                                text ((fc_translate_cast(sel_node["cast"]) if is_ui_en() else sel_node["cast"]) if sel_unlocked else "—") size 13 color ("#c9d7e6" if sel_unlocked else "#6c7f95") font "fonts/lxgw_xihei.ttf" yalign 0.0
 
-    key "K_ESCAPE" action Return()
-    key "game_menu" action Return()
+                            add Solid("#dce8f512", xsize=424, ysize=1)
+
+                            vbox:
+                                spacing 6
+                                text ui_tr("分支说明", "Branch Notes") size 12 color "#72879e" font "fonts/lxgw_xihei.ttf"
+                                text ((en_branch_line if is_ui_en() else sel_node["branch_info"]) if sel_unlocked else ui_tr("前置分支尚未触发。", "Prerequisite branch not yet reached.")):
+                                    xsize 424
+                                    size 13
+                                    color ("#9db0c4" if sel_unlocked else "#6c7f95")
+                                    font "fonts/lxgw_xihei.ttf"
+                                    line_spacing 5
+
+                # 5. Bottom-Aligned Monochrome Frosted Capsule Action Button
+                if sel_unlocked:
+                    button:
+                        id "fc_jump_btn"
+                        action (
+                            Confirm(ui_tr("确定要跃迁至该章节并重置当前未保存进度吗？", "Jump to this chapter?\nUnsaved progress will be lost."), [
+                                SetVariable("flowchart_target_node_id", sel_node["id"]),
+                                Start("flowchart_jump_dispatcher"),
+                            ]) if not main_menu else [
+                                SetVariable("flowchart_target_node_id", sel_node["id"]),
+                                Start("flowchart_jump_dispatcher"),
+                            ]
+                        )
+                        activate_sound "audio/ui_choice.wav"
+                        xsize 460
+                        ysize 50
+                        yalign 1.0
+                        background Frame("gui/mist/pill_active.png", 22, 18)
+                        hover_background Frame("gui/mist/pill_hover.png", 22, 18)
+                        text jump_lbl size 15 color "#eef4fa" hover_color "#ffffff" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
+                else:
+                    frame:
+                        xsize 460
+                        ysize 50
+                        yalign 1.0
+                        background Frame("gui/mist/pill_idle.png", 22, 18)
+                        text ui_tr("需在正篇中亲历此分支后方可跃迁", "Unlock in main story to jump here") size 14 color "#77899f" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
+
+    elif mobile_detail_open:
+        # Mobile Tap-to-Open Frosted Detail Sheet (elevated translucent glass opacity for crisp legibility)
+        button:
+            xfill True
+            yfill True
+            background Solid("#060a12b4")
+            hover_sound None
+            action SetScreenVariable("mobile_detail_open", False)
+
+        frame:
+            xalign 0.5
+            yalign 0.5
+            xsize 1360
+            background FC_MOBILE_SHEET_FRAME
+            padding (34, 30)
+
+            vbox:
+                xfill True
+                spacing 22
+
+                hbox:
+                    xfill True
+                    spacing 28
+
+                    # Left: Scene Preview
+                    fixed:
+                        xsize 480
+                        ysize 320
+                        add Frame("gui/mist/thumb_bg.png", 16, 16) xsize 480 ysize 320
+                        if sel_unlocked:
+                            if renpy.loadable(sel_node["thumb"]):
+                                add fc_make_preview_bg(sel_node, 480, 320) xalign 0.5 yalign 0.5
+                            else:
+                                text ui_tr("预览图未导入", "Preview Unavailable") size 18 color "#73879e" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
+                            text (en_day_tag if is_ui_en() else sel_node["day"]) xpos 16 yalign 0.93 size 16 color "#d4e1ef" font "fonts/lxgw_xihei.ttf"
+                        else:
+                            vbox:
+                                xalign 0.5
+                                yalign 0.5
+                                spacing 12
+                                add Transform("gui/icons/lock.png", zoom=0.88, alpha=0.60) xalign 0.5
+                                text ui_tr("命运之线尚未探明", "Locked Scenario Node") size 19 color "#70849a" font "fonts/lxgw_xihei.ttf" xalign 0.5
+                        frame:
+                            xalign 0.96
+                            ypos 12
+                            background FC_BADGE_FRAME
+                            padding (14, 5)
+                            text status_txt size 15 color ("#8597ac" if not sel_unlocked else ("#cfe6fc" if is_sel_here else "#e4eef8")) font "fonts/lxgw_xihei.ttf"
+
+                    # Right: Title, Synopsis & Metadata
+                    vbox:
+                        xsize 784
+                        spacing 14
+
+                        if sel_unlocked:
+                            text (en_sub_line if is_ui_en() else sel_node["sub"]) size 15 color "#7489a0" font "fonts/lxgw_xihei.ttf" kerning 1
+                            text (en_title_line if is_ui_en() else sel_node["title"]) size 28 color "#eef4fa" font "fonts/lxgw_xihei.ttf"
+                        else:
+                            text "LOCKED SCENARIO NODE" size 15 color "#687b92" font "fonts/lxgw_xihei.ttf" kerning 1
+                            text ui_tr("？？？ · 未探明章节", "??? · Locked Chapter") size 28 color "#7e90a6" font "fonts/lxgw_xihei.ttf"
+
+                        add Solid("#dce8f518", xsize=784, ysize=1)
+
+                        text ((en_desc_line if is_ui_en() else sel_node["desc"]) if sel_unlocked else ui_tr("此处深埋着尚未探明的因果脉络。在正篇中亲历对应分支后，即可驱散迷雾并随时从此跃迁。", "Reach this branch during normal gameplay to unlock direct timeline jumping.")):
+                            xsize 784
+                            size 19
+                            color ("#c2d2e4" if sel_unlocked else "#75889e")
+                            font "fonts/lxgw_xihei.ttf"
+                            line_spacing 8
+
+                        frame:
+                            xfill True
+                            background FC_META_BOX_FRAME
+                            padding (20, 16)
+                            vbox:
+                                spacing 10
+                                text (
+                                    (f"Characters: {fc_translate_cast(sel_node['cast'])}" if is_ui_en() else f"出场人物：{sel_node['cast']}")
+                                    if sel_unlocked else ui_tr("出场人物：—", "Characters: —")
+                                ) size 17 color ("#c9d7e6" if sel_unlocked else "#6c7f95") font "fonts/lxgw_xihei.ttf"
+                                text (
+                                    (en_branch_line if is_ui_en() else sel_node["branch_info"])
+                                    if sel_unlocked else ui_tr("前置分支尚未触发。", "Prerequisite branch not yet reached.")
+                                ) size 16 color ("#9db0c4" if sel_unlocked else "#6c7f95") font "fonts/lxgw_xihei.ttf" line_spacing 6
+
+                hbox:
+                    xfill True
+                    spacing 18
+                    if sel_unlocked:
+                        button:
+                            id "fc_jump_btn"
+                            action (
+                                Confirm(ui_tr("确定要跃迁至该章节并重置当前未保存进度吗？", "Jump to this chapter?\nUnsaved progress will be lost."), [
+                                    SetVariable("flowchart_target_node_id", sel_node["id"]),
+                                    Start("flowchart_jump_dispatcher"),
+                                ]) if not main_menu else [
+                                    SetVariable("flowchart_target_node_id", sel_node["id"]),
+                                    Start("flowchart_jump_dispatcher"),
+                                ]
+                            )
+                            activate_sound "audio/ui_choice.wav"
+                            xsize 980
+                            ysize 70
+                            background Frame("gui/mist/pill_active.png", 24, 18)
+                            hover_background Frame("gui/mist/pill_hover.png", 24, 18)
+                            text jump_lbl size 22 color "#ffffff" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
+                    else:
+                        frame:
+                            xsize 980
+                            ysize 70
+                            background Frame("gui/mist/pill_idle.png", 24, 18)
+                            text ui_tr("需在正篇中亲历此分支后方可跃迁", "Unlock in main story to jump here") size 19 color "#77899f" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
+
+                    button:
+                        action SetScreenVariable("mobile_detail_open", False)
+                        xsize 294
+                        ysize 70
+                        background Frame("gui/mist/pill_idle.png", 24, 18)
+                        hover_background Frame("gui/mist/pill_hover.png", 24, 18)
+                        text ui_tr("关闭", "Close") size 21 color "#dce6f2" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
+
+    if is_small and mobile_detail_open:
+        key "K_ESCAPE" action SetScreenVariable("mobile_detail_open", False)
+        key "K_AC_BACK" action SetScreenVariable("mobile_detail_open", False)
+        key "game_menu" action SetScreenVariable("mobile_detail_open", False)
+    else:
+        key "K_ESCAPE" action Return()
+        key "K_AC_BACK" action Return()
+        key "game_menu" action Return()

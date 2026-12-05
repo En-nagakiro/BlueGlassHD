@@ -9,7 +9,7 @@ Verifies:
   4. 100% of Flowchart nodes (branch_label, seen_label, thumb) exist and match real script.
   5. 100% of Gallery CGs exist on disk and are wired to seen_cgs / renpy.seen_image.
   6. Zero missing-glyph tofu boxes across all UI screens using bundled static fonts.
-  7. Runs official Ren'Py 8.5.3 `lint` and asserts exit code 0 + zero warnings/errors.
+  7. Runs official Ren'Py 8.6.x `lint` and asserts exit code 0 + zero warnings/errors.
   8. State-space reachability & affection audit: verifies all 9 endings, Flowchart
      preset joint achievability, zero negative regards, and screens.rpy max caps.
   --compliance-audit: also verifies open-source exclusions, font licenses, zero
@@ -28,7 +28,35 @@ from PIL import ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_PROJ = os.path.join(ROOT, "Tsukihime_HD")
-RENPY_EXE = os.path.join(ROOT, "tools", "renpy_sdk", "renpy-8.5.3-sdk", "renpy.exe")
+
+
+def find_renpy_sdk():
+    """Discover Ren'Py SDK (preferring RENPY_SDK env var, then 8.6.x in A:\\tools or tools/renpy_sdk)."""
+    env_sdk = os.environ.get("RENPY_SDK", "").strip()
+    if env_sdk and os.path.isfile(os.path.join(env_sdk, "renpy.py")):
+        return os.path.abspath(env_sdk)
+
+    def _ver_key(path):
+        m = re.search(r"renpy-(\d+)\.(\d+)\.(\d+)-sdk", os.path.basename(path))
+        return tuple(int(x) for x in m.groups()) if m else (0, 0, 0)
+
+    search_roots = [os.path.join("A:\\", "tools"), os.path.join(ROOT, "tools", "renpy_sdk")]
+    for pat in ("renpy-8.6.*-sdk", "renpy-8.*-sdk"):
+        matches = []
+        for sr in search_roots:
+            if not os.path.isdir(sr):
+                continue
+            for cand in glob.glob(os.path.join(sr, pat)):
+                if os.path.isfile(os.path.join(cand, "renpy.py")):
+                    matches.append(os.path.abspath(cand))
+        if matches:
+            matches.sort(key=_ver_key, reverse=True)
+            return matches[0]
+    return os.path.join(ROOT, "tools", "renpy_sdk", "renpy-8.6.2-sdk")
+
+
+RENPY_SDK = find_renpy_sdk()
+RENPY_EXE = os.path.join(RENPY_SDK, "renpy.exe")
 
 
 def read_text(p):
@@ -424,6 +452,8 @@ def run_compliance_audit():
                     "Tsukihime_HD/game/core/story_variables.rpy",
                     "Tsukihime_HD/game/core/image_definitions.rpy",
                     "Tsukihime_HD/game/core/byoa_meta.rpy",
+                    "Tsukihime_HD/game/byoa_manifest.json",
+                    "Tsukihime_HD/game/byoa_assets.rpa",
                 }
                 for tracked in git_res.stdout.splitlines():
                     t_norm = tracked.strip().replace("\\", "/")
@@ -431,11 +461,11 @@ def run_compliance_audit():
                         continue
                     t_low = t_norm.lower()
                     if (
-                        t_low.endswith((".rpyb", ".rpyc", ".rpymc"))
+                        t_low.endswith((".rpyb", ".rpyc", ".rpymc", ".apk", ".aab", ".bghd.zip", ".keystore"))
                         or t_norm.startswith(forbidden_prefixes)
                         or t_norm in forbidden_exact
                     ):
-                        issues.append(f"Forbidden BYOA/bytecode file tracked in Git: {t_norm}")
+                        issues.append(f"Forbidden BYOA/bytecode/mobile artifact tracked in Git: {t_norm}")
         except OSError:
             pass
 
@@ -689,8 +719,8 @@ def main():
     if tofu_hits:
         failures.append(f"Missing-glyph tofu detected: {tofu_hits[:10]}")
 
-    # 7. Official Ren'Py 8.5.3 lint
-    print("[7] Running official Ren'Py 8.5.3 lint ...")
+    # 7. Official Ren'Py 8.6.x lint
+    print(f"[7] Running official Ren'Py lint ({os.path.basename(RENPY_SDK)}) ...")
     if os.path.exists(RENPY_EXE):
         res = subprocess.run(
             [RENPY_EXE, PROJ, "lint"],

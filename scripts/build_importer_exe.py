@@ -41,9 +41,15 @@ def main():
         "--workpath", BUILD_DIR,
         "--specpath", BUILD_DIR,
         "--paths", os.path.join(ROOT, "scripts"),
+        "--paths", os.path.join(ROOT, "Tsukihime_HD", "game", "python-packages"),
         "--hidden-import", "byoa_import",
         "--hidden-import", "transpile_tsukihime",
         "--hidden-import", "build_ui_theme",
+        "--hidden-import", "soundfile",
+        "--hidden-import", "_soundfile_data",
+        "--hidden-import", "_cffi_backend",
+        "--collect-submodules", "bghd_importer",
+        "--collect-all", "_soundfile_data",
     ]
     if os.path.isfile(ICON_PATH):
         sep = ";" if sys.platform == "win32" else ":"
@@ -54,6 +60,7 @@ def main():
         "matplotlib", "scipy", "pandas", "IPython", "jupyter", "notebook",
         "pytest", "PyQt5", "PyQt6", "PySide2", "PySide6", "wx",
         "torch", "tensorflow", "cv2", "sklearn", "sympy", "h5py",
+        "imageio", "imageio_ffmpeg",
     ):
         cmd.extend(["--exclude-module", ex_mod])
 

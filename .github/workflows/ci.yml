@@ -29,4 +29,4 @@ jobs:
         run: python scripts/verify_project.py --compliance-audit
 
       - name: Compile-Check Python Scripts
-        run: python -m py_compile scripts/byoa_import.py scripts/byoa_gui.py scripts/transpile_tsukihime.py scripts/build_ui_theme.py scripts/build_importer_exe.py scripts/build_release_package.py scripts/verify_project.py
+        run: python -m py_compile scripts/byoa_import.py scripts/byoa_gui.py scripts/transpile_tsukihime.py scripts/build_ui_theme.py scripts/build_importer_exe.py scripts/build_release_package.py scripts/build_android_apk.py scripts/verify_project.py android/patch_rapt_activity.py android/generate_android_assets.py Tsukihime_HD/game/python-packages/bghd_importer/__init__.py Tsukihime_HD/game/python-packages/bghd_importer/transpiler.py Tsukihime_HD/game/python-packages/bghd_importer/vfs.py Tsukihime_HD/game/python-packages/bghd_importer/rpa3.py Tsukihime_HD/game/python-packages/bghd_importer/generators.py Tsukihime_HD/game/python-packages/bghd_importer/raw_importer.py

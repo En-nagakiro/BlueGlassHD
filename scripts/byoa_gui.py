@@ -14,6 +14,7 @@ import os
 import re
 import sys
 import io
+import glob
 import queue
 import ctypes
 import locale
@@ -25,7 +26,7 @@ import urllib.request
 import urllib.error
 import json
 
-APP_VERSION = "2.1.0"
+APP_VERSION = "2.2.0"
 OFFICIAL_GITHUB_URL = "https://github.com/En-nagakiro/BlueGlassHD"
 OFFICIAL_RELEASES_URL = "https://github.com/En-nagakiro/BlueGlassHD/releases"
 OFFICIAL_BILIBILI_URL = "https://space.bilibili.com/1601243445"
@@ -63,10 +64,16 @@ I18N = {
         "eyebrow": "BLUE GLASS ENGINE  ·  BYOA IMPORTER",
         "heading": "月姬 Classic HD 资源导入工具",
         "subtitle": "选择本地原版《月姬 (2000)》目录，自动完成解包、剧本转译与高清标题合成。",
+        "subtitle_android": "选择本地原版《月姬 (2000)》目录，一键导出单文件 .bghd.zip 供安卓壳直接导入。",
+        "mode_desktop": "桌面端导入",
+        "mode_android": "导出安卓数据包 (.bghd.zip)",
         "src_lbl": "原版《月姬》目录",
+        "mob_out_lbl": "导出数据包",
         "browse": "浏览...",
+        "save_as": "另存为...",
         "browse_src_title": "选择原版《月姬 (2000)》目录",
         "browse_eng_title": "选择游戏根目录（需包含 game/ui 文件夹）",
+        "save_pack_title": "保存安卓数据包 (.bghd.zip)",
         "change_eng": "更改引擎目录",
         "eng_ok_sibling": "●  目标引擎已就绪：同级 game/",
         "eng_ok_path": "●  目标引擎已就绪：{path}",
@@ -86,14 +93,27 @@ I18N = {
         "qual_hd": "AI 4× 超分模式（需 Vulkan 独显，耗时数分钟 · {hint}）",
         "hd_ready": "已检测到 Vulkan 超分工具",
         "hd_fallback": "未检测到工具（放入 tools/realesrgan/ 后可用）",
+        "mob_qual_title": "安卓数据包配置（自动转码 OGG 原声与 320×240 缩略图）",
+        "mob_1x": "1× 标准版（640×480 WebP + OGG，约 60 MB，流畅低显存，推荐）",
+        "mob_2x": "2× 高清版（1280×960 上限，约 90–110 MB · {hint}）",
+        "mob_2x_ai": "Vulkan AI 4×→2× 下采样",
+        "mob_2x_cpu": "CPU LANCZOS 2×，放 tools/realesrgan/ 可启用 AI",
+        "mob_fonts": "附带可选中文字库（霞鹜文楷 + 思源黑体，约 +21 MB）",
+        "mob_fonts_miss": "附带可选中文字库（未检测到同级 game/fonts/，将仅使用安卓壳内置字体）",
         "status_init": "请选择包含 arc.nsa 与 0.txt / nscript.dat 的原版目录。",
         "status_no_eng": "未检测到引擎核心目录（game/ui），请先确认本工具位于游戏根目录。",
+        "status_no_out": "请指定有效的 .bghd.zip 导出文件路径。",
         "status_ready": "检测通过，点击右下角「开始导入」即可自动完成配置。",
+        "status_ready_android": "检测通过，点击右下角「导出安卓包」即可生成单文件 .bghd.zip。",
         "status_running": "正在导入并构建本地运行资产，请稍候...",
+        "status_running_android": "正在转码 OGG、生成缩略图并打包 RPA-3.0，请稍候...",
         "status_done": "导入完成，点击右下角「启动游戏」即可开始游玩。",
-        "status_fail": "导入失败，请查看上方日志定位原因。",
+        "status_done_android": "导出完成！将该 .bghd.zip 传至手机并在安卓壳内选择导入即可。",
+        "status_fail": "操作失败，请查看上方日志定位原因。",
         "btn_start": "开始导入",
+        "btn_export": "导出安卓包",
         "btn_play": "启动游戏",
+        "btn_open_dir": "打开所在文件夹",
         "footer_note": f"v{APP_VERSION} · 永久免费开源，谨防付费倒卖",
         "link_github": "GitHub",
         "link_bili": "B站主页",
@@ -107,8 +127,18 @@ I18N = {
         "dlg_no_eng_m": "未检测到引擎核心（game/ui），请将本工具放回解压后的游戏根目录再运行。",
         "dlg_bad_src_t": "目录无效",
         "dlg_bad_src_m": "请选择有效的原版《月姬 (2000)》目录。",
+        "dlg_bad_out_t": "导出路径无效",
+        "dlg_bad_out_m": "请先指定有效的 .bghd.zip 保存路径。",
         "dlg_launch_t": "提示",
         "dlg_launch_m": "导入已完成，直接双击同目录下的 BlueGlassHD.exe 即可启动。",
+        "dlg_android_done_t": "安卓数据包导出完成",
+        "dlg_android_done_m": (
+            "已生成单文件便携数据包：\n{name}（{mb:.1f} MB）\n\n"
+            "接下来在手机端导入：\n"
+            "1. 将此 .bghd.zip 复制到安卓手机（如 Download 目录）。\n"
+            "2. 打开安卓端《月姬 Classic HD》壳应用，点击「选择数据包」选中该文件即可。\n\n"
+            "提示：可点击右下角「打开所在文件夹」快速定位文件。"
+        ),
         "lang_names": {"zh_hans": "简体中文", "zh_hant": "繁体中文", "ja": "日文原版", "en": "英文版"},
     },
     "en": {
@@ -116,10 +146,16 @@ I18N = {
         "eyebrow": "BLUE GLASS ENGINE  ·  BYOA IMPORTER",
         "heading": "Tsukihime Classic HD Asset Importer",
         "subtitle": "Select your local Tsukihime (2000) folder to extract art, transpile script, and build HD title assets.",
+        "subtitle_android": "Select your Tsukihime (2000) folder to export one portable .bghd.zip pack for the Android shell APK.",
+        "mode_desktop": "Desktop Import",
+        "mode_android": "Export Android Pack (.bghd.zip)",
         "src_lbl": "Tsukihime Folder",
+        "mob_out_lbl": "Output Pack",
         "browse": "Browse...",
+        "save_as": "Save As...",
         "browse_src_title": "Select Your Tsukihime (2000) Directory",
         "browse_eng_title": "Select Game Root Folder (containing game/ui)",
+        "save_pack_title": "Save Android Mobile Pack (.bghd.zip)",
         "change_eng": "Change Target",
         "eng_ok_sibling": "●  Engine target ready: sibling game/",
         "eng_ok_path": "●  Engine target ready: {path}",
@@ -139,14 +175,27 @@ I18N = {
         "qual_hd": "AI 4x Upscale (Vulkan GPU, several minutes · {hint})",
         "hd_ready": "Vulkan upscaler detected",
         "hd_fallback": "Not installed (place under tools/realesrgan/ to enable)",
+        "mob_qual_title": "Android Pack Options (Auto OGG Vorbis + 320x240 Thumbnails)",
+        "mob_1x": "1x Standard (640x480 WebP + OGG, ~60 MB, low VRAM, Recommended)",
+        "mob_2x": "2x Mobile HD (1280x960 cap, ~90-110 MB · {hint})",
+        "mob_2x_ai": "Vulkan AI 4x->2x downsample",
+        "mob_2x_cpu": "CPU LANCZOS 2x; add tools/realesrgan/ for AI",
+        "mob_fonts": "Include optional CJK fonts (LXGW WenKai + Noto Sans SC, ~+21 MB)",
+        "mob_fonts_miss": "Include optional CJK fonts (sibling game/fonts/ not found; shell base fonts only)",
         "status_init": "Select a Tsukihime (2000) folder containing arc.nsa and 0.txt / nscript.dat.",
         "status_no_eng": "Engine core (game/ui) not detected. Keep this tool inside the unzipped game root.",
+        "status_no_out": "Please specify a valid .bghd.zip output file path.",
         "status_ready": "Verification passed. Click 'Start Import' below to begin.",
+        "status_ready_android": "Verification passed. Click 'Export Android Pack' to build one .bghd.zip file.",
         "status_running": "Importing and building local runtime assets, please wait...",
+        "status_running_android": "Encoding OGG audio, generating thumbnails & packing RPA-3.0...",
         "status_done": "Import complete! Click 'Launch Game' below to play.",
-        "status_fail": "Import failed. Check the log above for details.",
+        "status_done_android": "Export complete! Transfer the .bghd.zip to your phone and select it inside the Android app.",
+        "status_fail": "Operation failed. Check the log above for details.",
         "btn_start": "Start Import",
+        "btn_export": "Export Android Pack",
         "btn_play": "Launch Game",
+        "btn_open_dir": "Open Output Folder",
         "footer_note": f"v{APP_VERSION} · Free & open-source · Beware of paid resellers",
         "link_github": "GitHub",
         "link_bili": "Bilibili",
@@ -160,8 +209,18 @@ I18N = {
         "dlg_no_eng_m": "Engine core (game/ui) not found. Move BYOA_Importer.exe back into the unzipped game root.",
         "dlg_bad_src_t": "Invalid Folder",
         "dlg_bad_src_m": "Please select a valid Tsukihime (2000) installation folder.",
+        "dlg_bad_out_t": "Invalid Output Path",
+        "dlg_bad_out_m": "Please specify a valid output path ending in .bghd.zip.",
         "dlg_launch_t": "Ready",
         "dlg_launch_m": "Import complete. Double-click BlueGlassHD.exe in this folder to start.",
+        "dlg_android_done_t": "Android Pack Exported",
+        "dlg_android_done_m": (
+            "Portable mobile pack created:\n{name} ({mb:.1f} MB)\n\n"
+            "Next steps on your Android device:\n"
+            "1. Copy this single .bghd.zip file to your phone (e.g., Download folder).\n"
+            "2. Open Blue Glass Engine on Android and tap 'Select Pack (.bghd.zip)' to import.\n\n"
+            "Tip: Click 'Open Output Folder' below to locate the file."
+        ),
         "lang_names": {"zh_hans": "Simplified Chinese", "zh_hant": "Traditional Chinese", "ja": "Japanese", "en": "English"},
     },
 }
@@ -206,10 +265,35 @@ def detect_game_launcher(engine_dir):
             cand = os.path.join(base, exe_name)
             if os.path.isfile(cand):
                 return [cand]
-    for base in (APP_ROOT, os.path.dirname(engine_dir)):
-        sdk_exe = os.path.join(base, "tools", "renpy_sdk", "renpy-8.5.3-sdk", "renpy.exe")
-        if os.path.isfile(sdk_exe):
-            return [sdk_exe, engine_dir]
+
+    # Dev SDK fallback: RENPY_SDK env var -> 8.6.x -> 8.x (sorted highest version first)
+    env_sdk = os.environ.get("RENPY_SDK", "").strip()
+    if env_sdk:
+        env_exe = os.path.join(env_sdk, "renpy.exe")
+        if os.path.isfile(env_exe):
+            return [os.path.abspath(env_exe), engine_dir]
+
+    def _ver_key(path):
+        m = re.search(r"renpy-(\d+)\.(\d+)\.(\d+)-sdk", os.path.basename(path))
+        return tuple(int(x) for x in m.groups()) if m else (0, 0, 0)
+
+    search_roots = [
+        os.path.join("A:\\", "tools"),
+        os.path.join(APP_ROOT, "tools", "renpy_sdk"),
+        os.path.join(os.path.dirname(engine_dir), "tools", "renpy_sdk"),
+    ]
+    for pat in ("renpy-8.6.*-sdk", "renpy-8.*-sdk"):
+        matches = []
+        for sr in search_roots:
+            if not os.path.isdir(sr):
+                continue
+            for cand in glob.glob(os.path.join(sr, pat)):
+                exe = os.path.join(cand, "renpy.exe")
+                if os.path.isfile(exe):
+                    matches.append((cand, os.path.abspath(exe)))
+        if matches:
+            matches.sort(key=lambda item: _ver_key(item[0]), reverse=True)
+            return [matches[0][1], engine_dir]
     return None
 
 
@@ -325,7 +409,14 @@ def launch_gui():
     ROSE = "#e89ca8"
     GOLD = "#dec894"
 
-    state = {"lang": detect_default_lang(), "active": False, "imported": False, "failed": False}
+    state = {
+        "lang": detect_default_lang(),
+        "mode": "desktop",  # "desktop" | "android"
+        "active": False,
+        "imported": False,
+        "failed": False,
+        "last_pack_path": "",
+    }
 
     def T(key):
         return I18N[state["lang"]][key]
@@ -370,11 +461,15 @@ def launch_gui():
 
     src_var = tk.StringVar(value="")
     tgt_var = tk.StringVar(value=engine_dir_init)
+    mob_out_var = tk.StringVar(value=os.path.join(APP_ROOT, "BlueGlassHD_Mobile_Pack.bghd.zip"))
     qual_var = tk.StringVar(value="fast")
+    mob_scale_var = tk.StringVar(value="1x")
+    extra_fonts_var = tk.BooleanVar(value=False)
     status_var = tk.StringVar(value=T("status_init"))
 
     msg_q = queue.Queue()
     esrgan_exe, _ = imp._find_realesrgan()
+    avail_opt_fonts = imp.list_available_optional_fonts(engine_dir_init)
 
     # --- Header + Top-Right Bilingual Switcher (中文 | EN) ---
     hdr = tk.Frame(root, bg=BG_MAIN, padx=24, pady=12)
@@ -392,6 +487,23 @@ def launch_gui():
     lbl_heading.pack(anchor="w", pady=(2, 1))
     lbl_sub = tk.Label(hdr, text=T("subtitle"), font=ui_small, fg=FG_SEC, bg=BG_MAIN)
     lbl_sub.pack(anchor="w")
+
+    # --- Segmented Mode Switcher: Desktop Import | Export Android Pack (.bghd.zip) ---
+    mode_wrap = tk.Frame(root, bg=BG_MAIN, padx=24)
+    mode_wrap.pack(side="top", fill="x", pady=(0, 8))
+    mode_bar = tk.Frame(mode_wrap, bg=BG_INPUT, highlightbackground=BORDER, highlightthickness=1, padx=3, pady=3)
+    mode_bar.pack(side="left")
+
+    btn_mode_desk = tk.Button(
+        mode_bar, text=T("mode_desktop"), font=ui_bold, relief="flat", padx=16, pady=4, cursor="hand2",
+        activebackground="#3a71a8", activeforeground="#ffffff",
+    )
+    btn_mode_desk.pack(side="left", padx=(0, 3))
+    btn_mode_and = tk.Button(
+        mode_bar, text=T("mode_android"), font=ui_bold, relief="flat", padx=16, pady=4, cursor="hand2",
+        activebackground="#3a71a8", activeforeground="#ffffff",
+    )
+    btn_mode_and.pack(side="left")
 
     # --- FOOTER PACKED BOTTOM-FIRST (GUARANTEED ALWAYS VISIBLE AT ANY DPI!) ---
     ftr_wrap = tk.Frame(root, bg="#161f2d")
@@ -516,6 +628,19 @@ def launch_gui():
     btn_link_upd.pack(side="left")
 
     def on_launch_game():
+        if state["mode"] == "android":
+            p = state.get("last_pack_path") or clean_user_path(mob_out_var.get())
+            if p and os.path.isfile(p):
+                if sys.platform == "win32":
+                    subprocess.Popen(["explorer", "/select,", os.path.normpath(p)])
+                elif sys.platform == "darwin":
+                    subprocess.Popen(["open", "-R", p])
+                else:
+                    subprocess.Popen(["xdg-open", os.path.dirname(p)])
+            elif p and os.path.isdir(os.path.dirname(p)):
+                if sys.platform == "win32":
+                    subprocess.Popen(["explorer", os.path.dirname(p)])
+            return
         cmd = detect_game_launcher(clean_user_path(tgt_var.get()))
         if not cmd:
             messagebox.showinfo(T("dlg_launch_t"), T("dlg_launch_m"))
@@ -548,7 +673,32 @@ def launch_gui():
     chk_labels = {}
     btn_start_ref = {"btn": None}
 
+    def _normalize_pack_out_path(raw_out):
+        p = clean_user_path(raw_out)
+        if not p:
+            return ""
+        if os.path.isdir(p):
+            p = os.path.join(p, "BlueGlassHD_Mobile_Pack.bghd.zip")
+        elif p.lower().endswith(".bghd"):
+            p = p + ".zip"
+        elif not p.lower().endswith(".zip"):
+            p = p + ".bghd.zip"
+        return os.path.normpath(p)
+
+    def _refresh_optional_fonts_ui():
+        nonlocal avail_opt_fonts
+        avail_opt_fonts = imp.list_available_optional_fonts(clean_user_path(tgt_var.get()) or APP_ROOT)
+        has_fonts = bool(avail_opt_fonts)
+        if not has_fonts:
+            extra_fonts_var.set(False)
+        chk_extra_fonts.config(
+            text=(T("mob_fonts") if has_fonts else T("mob_fonts_miss")),
+            fg=(FG_PRI if has_fonts else FG_SEC),
+            state=("disabled" if (state["active"] or not has_fonts) else "normal"),
+        )
+
     def update_ready_state():
+        is_android = (state["mode"] == "android")
         eng_path = clean_user_path(tgt_var.get())
         eng_ok = is_valid_engine_dir(eng_path)
         if eng_ok:
@@ -558,6 +708,9 @@ def launch_gui():
                 eng_lbl.config(text=T("eng_ok_path").format(path=eng_path), fg=MINT)
         else:
             eng_lbl.config(text=T("eng_missing"), fg=ROSE)
+
+        out_pack = clean_user_path(mob_out_var.get())
+        out_ok = bool(out_pack)
 
         raw_src = clean_user_path(src_var.get())
         if not raw_src:
@@ -581,18 +734,26 @@ def launch_gui():
             )
 
         if not state["active"] and btn_start_ref["btn"] is not None:
-            can_go = bool(eng_ok and info["valid"])
+            can_go = bool(out_ok and info["valid"]) if is_android else bool(eng_ok and info["valid"])
             btn_start_ref["btn"].config(
                 state=("normal" if can_go else "disabled"),
                 bg=("#2e5d8c" if can_go else "#223042"),
             )
             if not state["imported"] and not state["failed"]:
-                if not eng_ok:
-                    status_var.set(T("status_no_eng"))
-                elif info["valid"]:
-                    status_var.set(T("status_ready"))
+                if is_android:
+                    if not info["valid"]:
+                        status_var.set(T("status_init"))
+                    elif not out_ok:
+                        status_var.set(T("status_no_out"))
+                    else:
+                        status_var.set(T("status_ready_android"))
                 else:
-                    status_var.set(T("status_init"))
+                    if not eng_ok:
+                        status_var.set(T("status_no_eng"))
+                    elif info["valid"]:
+                        status_var.set(T("status_ready"))
+                    else:
+                        status_var.set(T("status_init"))
 
     def browse_src():
         d = filedialog.askdirectory(title=T("browse_src_title"))
@@ -606,12 +767,29 @@ def launch_gui():
         d = filedialog.askdirectory(title=T("browse_eng_title"), initialdir=tgt_var.get() or APP_ROOT)
         if d:
             tgt_var.set(os.path.normpath(d))
+            _refresh_optional_fonts_ui()
             update_ready_state()
 
+    def browse_mob_out():
+        cur = clean_user_path(mob_out_var.get())
+        init_dir = os.path.dirname(cur) if cur and os.path.isdir(os.path.dirname(cur)) else APP_ROOT
+        init_file = os.path.basename(cur) if cur else "BlueGlassHD_Mobile_Pack.bghd.zip"
+        p = filedialog.asksaveasfilename(
+            title=T("save_pack_title"),
+            initialdir=init_dir,
+            initialfile=init_file,
+            defaultextension=".bghd.zip",
+            filetypes=[("Blue Glass Android Pack", "*.bghd.zip"), ("ZIP Archive", "*.zip")],
+        )
+        if p:
+            state["imported"] = False
+            state["failed"] = False
+            mob_out_var.set(_normalize_pack_out_path(p))
+
     btn_b_src = tk.Button(
-        c1, text=T("browse"), font=ui_small, bg="#263448", fg=FG_PRI,
+        c1, text=T("browse"), font=ui_small, width=9, bg="#263448", fg=FG_PRI,
         activebackground="#334660", activeforeground="#ffffff",
-        relief="flat", padx=14, pady=4, cursor="hand2", command=browse_src,
+        relief="flat", padx=8, pady=4, cursor="hand2", command=browse_src,
     )
     btn_b_src.grid(row=0, column=2, pady=2)
 
@@ -622,6 +800,7 @@ def launch_gui():
         lbl.pack(fill="x", pady=1)
         chk_labels[key] = lbl
 
+    # Desktop target status row (row 2 when mode == "desktop")
     eng_row = tk.Frame(c1, bg=BG_CARD)
     eng_row.grid(row=2, column=0, columnspan=3, sticky="ew", pady=(2, 0))
     eng_lbl = tk.Label(eng_row, text="", font=ui_small, fg=MINT, bg=BG_CARD, anchor="w")
@@ -632,28 +811,71 @@ def launch_gui():
     )
     btn_b_eng.pack(side="right")
 
-    src_var.trace_add("write", lambda *_: update_ready_state())
+    # Android output pack path row (row 2 when mode == "android")
+    mob_out_row = tk.Frame(c1, bg=BG_CARD)
+    mob_out_row.columnconfigure(1, weight=1)
+    lbl_mob_out = tk.Label(mob_out_row, text=T("mob_out_lbl"), font=ui_bold, fg=FG_PRI, bg=BG_CARD, width=14, anchor="w")
+    lbl_mob_out.grid(row=0, column=0, sticky="w", pady=2)
+    ent_mob_out = tk.Entry(
+        mob_out_row, textvariable=mob_out_var, font=ui_font, bg=BG_INPUT, fg=FG_PRI,
+        insertbackground=FG_PRI, relief="flat", highlightbackground=BORDER, highlightthickness=1,
+    )
+    ent_mob_out.grid(row=0, column=1, sticky="ew", padx=(8, 10), pady=2, ipady=4)
+    btn_b_mob_out = tk.Button(
+        mob_out_row, text=T("save_as"), font=ui_small, width=9, bg="#263448", fg=FG_PRI,
+        activebackground="#334660", activeforeground="#ffffff",
+        relief="flat", padx=8, pady=4, cursor="hand2", command=browse_mob_out,
+    )
+    btn_b_mob_out.grid(row=0, column=2, pady=2)
 
-    # --- Card 2: Quality Mode ---
+    src_var.trace_add("write", lambda *_: update_ready_state())
+    mob_out_var.trace_add("write", lambda *_: update_ready_state())
+
+    # --- Card 2: Mode-Specific Quality & Options ---
     c2 = tk.Frame(root, bg=BG_CARD, highlightbackground=BORDER, highlightthickness=1, padx=16, pady=10)
     c2.pack(side="top", fill="x", padx=24, pady=(0, 10))
     lbl_qual = tk.Label(c2, text=T("qual_title"), font=ui_bold, fg=FG_PRI, bg=BG_CARD)
     lbl_qual.pack(anchor="w", pady=(0, 4))
 
+    desk_qual_frame = tk.Frame(c2, bg=BG_CARD)
+    desk_qual_frame.pack(fill="x")
     rb_fast = tk.Radiobutton(
-        c2, text=T("qual_fast"), variable=qual_var, value="fast", font=ui_small,
+        desk_qual_frame, text=T("qual_fast"), variable=qual_var, value="fast", font=ui_small,
         fg=FG_PRI, bg=BG_CARD, selectcolor=BG_INPUT, activebackground=BG_CARD, activeforeground="#ffffff",
     )
     rb_fast.pack(anchor="w")
 
     rb_hd = tk.Radiobutton(
-        c2, text=T("qual_hd").format(hint=T("hd_ready") if esrgan_exe else T("hd_fallback")),
+        desk_qual_frame, text=T("qual_hd").format(hint=T("hd_ready") if esrgan_exe else T("hd_fallback")),
         variable=qual_var, value="hd", font=ui_small,
         fg=(FG_PRI if esrgan_exe else FG_SEC), disabledforeground="#5c6e84", bg=BG_CARD, selectcolor=BG_INPUT,
         activebackground=BG_CARD, activeforeground="#ffffff",
         state=("normal" if esrgan_exe else "disabled"),
     )
     rb_hd.pack(anchor="w", pady=(2, 0))
+
+    mob_qual_frame = tk.Frame(c2, bg=BG_CARD)
+    rb_mob_1x = tk.Radiobutton(
+        mob_qual_frame, text=T("mob_1x"), variable=mob_scale_var, value="1x", font=ui_small,
+        fg=FG_PRI, bg=BG_CARD, selectcolor=BG_INPUT, activebackground=BG_CARD, activeforeground="#ffffff",
+    )
+    rb_mob_1x.pack(anchor="w")
+    rb_mob_2x = tk.Radiobutton(
+        mob_qual_frame,
+        text=T("mob_2x").format(hint=T("mob_2x_ai") if esrgan_exe else T("mob_2x_cpu")),
+        variable=mob_scale_var, value="2x", font=ui_small,
+        fg=FG_PRI, bg=BG_CARD, selectcolor=BG_INPUT, activebackground=BG_CARD, activeforeground="#ffffff",
+    )
+    rb_mob_2x.pack(anchor="w", pady=(2, 0))
+    chk_extra_fonts = tk.Checkbutton(
+        mob_qual_frame,
+        text=(T("mob_fonts") if avail_opt_fonts else T("mob_fonts_miss")),
+        variable=extra_fonts_var, font=ui_small,
+        fg=(FG_PRI if avail_opt_fonts else FG_SEC), disabledforeground="#5c6e84",
+        bg=BG_CARD, selectcolor=BG_INPUT, activebackground=BG_CARD, activeforeground="#ffffff",
+        state=("normal" if avail_opt_fonts else "disabled"),
+    )
+    chk_extra_fonts.pack(anchor="w", pady=(4, 0))
 
     # --- Card 3: Progress & Compact Log Console (fills remaining middle space) ---
     c3 = tk.Frame(root, bg=BG_CARD, highlightbackground=BORDER, highlightthickness=1, padx=16, pady=10)
@@ -683,7 +905,7 @@ def launch_gui():
                 step_pcts = {1: 15, 2: 30, 3: 45, 4: 75, 5: 85, 6: 92}
                 pbar["value"] = max(int(pbar["value"]), step_pcts[step_i])
 
-    def worker_run(src_dir, target_proj, quality):
+    def worker_run_desktop(src_dir, target_proj, quality):
         old_out, old_err = sys.stdout, sys.stderr
         writer = _StreamQueueWriter(msg_q)
         sys.stdout = writer
@@ -711,43 +933,108 @@ def launch_gui():
                 audio_ext_map=audio_ext_map,
             )
             t.transpile_all()
+            imp.clean_stale_desktop_bytecode(target_game)
             writer.flush()
-            msg_q.put(("done", True))
+            msg_q.put(("done", (True, "")))
         except Exception as e:
             print(f"[ERROR] {e}")
             print(traceback.format_exc())
             writer.flush()
-            msg_q.put(("done", False))
+            msg_q.put(("done", (False, "")))
         finally:
             sys.stdout = old_out
             sys.stderr = old_err
 
+    def worker_run_android(src_dir, out_zip_path, scale_tier, include_extra_fonts, fonts_dir):
+        old_out, old_err = sys.stdout, sys.stderr
+        writer = _StreamQueueWriter(msg_q)
+        sys.stdout = writer
+        sys.stderr = writer
+        try:
+            res = imp.export_mobile_pack(
+                source_dir=src_dir,
+                out_zip_path=out_zip_path,
+                scale_tier=scale_tier,
+                include_extra_fonts=include_extra_fonts,
+                fonts_dir=fonts_dir or None,
+                use_ai=True,
+            )
+            writer.flush()
+            msg_q.put(("done", (True, res["pack_path"])))
+        except Exception as e:
+            print(f"[ERROR] {e}")
+            print(traceback.format_exc())
+            writer.flush()
+            msg_q.put(("done", (False, "")))
+        finally:
+            sys.stdout = old_out
+            sys.stderr = old_err
+
+    def _set_controls_enabled(enabled):
+        st = "normal" if enabled else "disabled"
+        btn_mode_desk.config(state=st)
+        btn_mode_and.config(state=st)
+        btn_b_src.config(state=st)
+        btn_b_eng.config(state=st)
+        btn_b_mob_out.config(state=st)
+        ent_src.config(state=st)
+        ent_mob_out.config(state=st)
+        rb_fast.config(state=st)
+        rb_hd.config(state=("normal" if (enabled and esrgan_exe) else "disabled"))
+        rb_mob_1x.config(state=st)
+        rb_mob_2x.config(state=st)
+        _refresh_optional_fonts_ui()
+
     def on_start_import():
         src_dir = clean_user_path(src_var.get())
-        target_proj = clean_user_path(tgt_var.get())
-        if not is_valid_engine_dir(target_proj):
-            messagebox.showerror(T("dlg_no_eng_t"), T("dlg_no_eng_m"))
-            return
         if not os.path.isdir(src_dir):
             messagebox.showerror(T("dlg_bad_src_t"), T("dlg_bad_src_m"))
             return
+
+        is_android = (state["mode"] == "android")
+        if is_android:
+            out_zip = _normalize_pack_out_path(mob_out_var.get())
+            if not out_zip:
+                messagebox.showerror(T("dlg_bad_out_t"), T("dlg_bad_out_m"))
+                return
+            mob_out_var.set(out_zip)
+        else:
+            target_proj = clean_user_path(tgt_var.get())
+            if not is_valid_engine_dir(target_proj):
+                messagebox.showerror(T("dlg_no_eng_t"), T("dlg_no_eng_m"))
+                return
+
         state["active"] = True
         state["imported"] = False
         state["failed"] = False
+        state["last_pack_path"] = ""
         btn_start.config(state="disabled", bg="#223042")
         btn_play.config(state="disabled")
-        btn_b_src.config(state="disabled")
-        btn_b_eng.config(state="disabled")
-        ent_src.config(state="disabled")
-        rb_fast.config(state="disabled")
-        rb_hd.config(state="disabled")
+        _set_controls_enabled(False)
         pbar["value"] = 5
-        status_var.set(T("status_running"))
+        status_var.set(T("status_running_android") if is_android else T("status_running"))
         log_txt.config(state="normal")
         log_txt.delete("1.0", "end")
         log_txt.config(state="disabled")
 
-        th = threading.Thread(target=worker_run, args=(src_dir, target_proj, qual_var.get()), daemon=True)
+        if is_android:
+            th = threading.Thread(
+                target=worker_run_android,
+                args=(
+                    src_dir,
+                    out_zip,
+                    mob_scale_var.get(),
+                    bool(extra_fonts_var.get() and avail_opt_fonts),
+                    clean_user_path(tgt_var.get()) or APP_ROOT,
+                ),
+                daemon=True,
+            )
+        else:
+            th = threading.Thread(
+                target=worker_run_desktop,
+                args=(src_dir, target_proj, qual_var.get()),
+                daemon=True,
+            )
         th.start()
 
     btn_start = tk.Button(
@@ -760,21 +1047,67 @@ def launch_gui():
     btn_start.pack(side="right")
     btn_start_ref["btn"] = btn_start
 
+    def apply_mode(new_mode):
+        if state["active"]:
+            return
+        state["mode"] = new_mode
+        state["imported"] = False
+        state["failed"] = False
+        is_android = (new_mode == "android")
+        btn_play.config(state="disabled", bg="#234942", text=(T("btn_open_dir") if is_android else T("btn_play")))
+        btn_start.config(text=(T("btn_export") if is_android else T("btn_start")))
+        lbl_sub.config(text=(T("subtitle_android") if is_android else T("subtitle")))
+        lbl_qual.config(text=(T("mob_qual_title") if is_android else T("qual_title")))
+
+        btn_mode_desk.config(
+            bg=("#2e5d8c" if not is_android else BG_INPUT),
+            fg=("#ffffff" if not is_android else FG_SEC),
+        )
+        btn_mode_and.config(
+            bg=("#2e5d8c" if is_android else BG_INPUT),
+            fg=("#ffffff" if is_android else FG_SEC),
+        )
+
+        if is_android:
+            eng_row.grid_remove()
+            mob_out_row.grid(row=2, column=0, columnspan=3, sticky="ew", pady=(4, 0))
+            desk_qual_frame.pack_forget()
+            mob_qual_frame.pack(fill="x")
+        else:
+            mob_out_row.grid_remove()
+            eng_row.grid(row=2, column=0, columnspan=3, sticky="ew", pady=(2, 0))
+            mob_qual_frame.pack_forget()
+            desk_qual_frame.pack(fill="x")
+
+        _refresh_optional_fonts_ui()
+        update_ready_state()
+
+    btn_mode_desk.config(command=lambda: apply_mode("desktop"))
+    btn_mode_and.config(command=lambda: apply_mode("android"))
+
     # Language switch buttons inside top-right pill
     def apply_language(new_lang):
         state["lang"] = new_lang
+        is_android = (state["mode"] == "android")
         root.title(T("win_title"))
         lbl_eye.config(text=T("eyebrow"))
         lbl_heading.config(text=T("heading"))
-        lbl_sub.config(text=T("subtitle"))
+        lbl_sub.config(text=(T("subtitle_android") if is_android else T("subtitle")))
+        btn_mode_desk.config(text=T("mode_desktop"))
+        btn_mode_and.config(text=T("mode_android"))
         lbl_src.config(text=T("src_lbl"))
+        lbl_mob_out.config(text=T("mob_out_lbl"))
         btn_b_src.config(text=T("browse"))
+        btn_b_mob_out.config(text=T("save_as"))
         btn_b_eng.config(text=T("change_eng"))
-        lbl_qual.config(text=T("qual_title"))
+        lbl_qual.config(text=(T("mob_qual_title") if is_android else T("qual_title")))
         rb_fast.config(text=T("qual_fast"))
         rb_hd.config(text=T("qual_hd").format(hint=T("hd_ready") if esrgan_exe else T("hd_fallback")))
-        btn_start.config(text=T("btn_start"))
-        btn_play.config(text=T("btn_play"))
+        rb_mob_1x.config(text=T("mob_1x"))
+        rb_mob_2x.config(text=T("mob_2x").format(hint=T("mob_2x_ai") if esrgan_exe else T("mob_2x_cpu")))
+        _refresh_optional_fonts_ui()
+        btn_start.config(text=(T("btn_export") if is_android else T("btn_start")))
+        btn_play.config(text=(T("btn_open_dir") if is_android else T("btn_play")))
         lbl_footer.config(text=T("footer_note"))
         btn_link_gh.config(text=T("link_github"))
         btn_link_bili.config(text=T("link_bili"))
@@ -788,9 +1121,9 @@ def launch_gui():
             fg=("#ffffff" if new_lang == "en" else FG_SEC),
         )
         if state["imported"]:
-            status_var.set(T("status_done"))
+            status_var.set(T("status_done_android") if is_android else T("status_done"))
         elif state["active"]:
-            status_var.set(T("status_running"))
+            status_var.set(T("status_running_android") if is_android else T("status_running"))
         elif state["failed"]:
             status_var.set(T("status_fail"))
         if not state["active"]:
@@ -823,19 +1156,24 @@ def launch_gui():
                     upd_state["url"] = u_url
                     _refresh_upd_button()
                 elif kind == "done":
+                    ok_flag, out_pack_path = payload
+                    is_android = (state["mode"] == "android")
                     state["active"] = False
-                    btn_b_src.config(state="normal")
-                    btn_b_eng.config(state="normal")
-                    ent_src.config(state="normal")
-                    rb_fast.config(state="normal")
-                    rb_hd.config(state=("normal" if esrgan_exe else "disabled"))
-                    if payload:
+                    _set_controls_enabled(True)
+                    if ok_flag:
                         state["imported"] = True
                         state["failed"] = False
+                        state["last_pack_path"] = out_pack_path
                         pbar["value"] = 100
-                        status_var.set(T("status_done"))
+                        status_var.set(T("status_done_android") if is_android else T("status_done"))
                         btn_play.config(state="normal", bg="#2a6054")
                         btn_start.config(state="normal", bg="#2e5d8c")
+                        if is_android and out_pack_path and os.path.isfile(out_pack_path):
+                            sz_mb = os.path.getsize(out_pack_path) / (1024.0 * 1024.0)
+                            messagebox.showinfo(
+                                T("dlg_android_done_t"),
+                                T("dlg_android_done_m").format(name=os.path.basename(out_pack_path), mb=sz_mb),
+                            )
                     else:
                         state["failed"] = True
                         status_var.set(T("status_fail"))
@@ -844,20 +1182,29 @@ def launch_gui():
             pass
         root.after(80, poll_queue)
 
-    apply_language(state["lang"])
+    # Measure required geometry across Android (tallest) + EN/ZH so neither mode ever clips!
+    init_lang = state["lang"]
+    req_w, req_h = 800, 690
+    for probe_mode in ("android", "desktop"):
+        for probe_lang in ("en", "zh"):
+            apply_mode(probe_mode)
+            apply_language(probe_lang)
+            root.update_idletasks()
+            req_w = max(req_w, root.winfo_reqwidth() + 28)
+            req_h = max(req_h, root.winfo_reqheight() + 36)
+    apply_mode("desktop")
+    apply_language(init_lang)
 
     # High-DPI safe auto-sizing & centering (prevents clipping at 125% / 150% / 200% scaling!)
     root.update_idletasks()
-    req_w = max(760, root.winfo_reqwidth() + 24)
-    req_h = max(620, root.winfo_reqheight() + 24)
     scr_w = root.winfo_screenwidth()
     scr_h = root.winfo_screenheight()
     win_w = min(req_w, max(680, scr_w - 60))
-    win_h = min(req_h, max(540, scr_h - 80))
+    win_h = min(req_h, max(560, scr_h - 80))
     pos_x = max(0, (scr_w - win_w) // 2)
     pos_y = max(0, (scr_h - win_h) // 2)
     root.geometry(f"{win_w}x{win_h}+{pos_x}+{pos_y}")
-    root.minsize(min(win_w, 720), min(win_h, 540))
+    root.minsize(min(win_w, 720), min(win_h, 580))
 
     root.after(80, poll_queue)
     root.mainloop()
@@ -879,7 +1226,16 @@ def main():
                 sys.stderr.reconfigure(encoding="utf-8", errors="replace")
             except Exception:
                 pass
-        if "--target" not in sys.argv and not any(a.startswith("--target=") for a in sys.argv):
+        is_mobile_cli = (
+            "--export-mobile" in sys.argv
+            or any(a.startswith("--export-mobile=") for a in sys.argv)
+        )
+        if is_mobile_cli:
+            if "--fonts-dir" not in sys.argv and not any(a.startswith("--fonts-dir=") for a in sys.argv):
+                eng = detect_engine_dir()
+                if eng:
+                    sys.argv.extend(["--fonts-dir", eng])
+        elif "--target" not in sys.argv and not any(a.startswith("--target=") for a in sys.argv):
             eng = detect_engine_dir()
             if not eng:
                 sys.stderr.write(

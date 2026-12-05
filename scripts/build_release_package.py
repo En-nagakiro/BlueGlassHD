@@ -3,18 +3,20 @@
 Build Flat Zero-Asset Player BYOA Distribution Package (Windows)
 ================================================================
 Produces a flat, ready-to-unzip player release directory & ZIP under release/:
-  release/BlueGlassHD-2.0.0-win/
-    ├── BlueGlassHD.exe          (Ren'Py 8.5.3 runtime executable, custom Blue Glass Moon icon)
-    ├── BYOA_Importer.exe        (Standalone zero-Python GUI importer, auto-detects sibling game/)
-    ├── game/                    (100% open-source engine + UI + OFL/IPA fonts, ZERO copyrighted assets)
+  release/BlueGlassHD-2.2.0-win/
+    ├── BlueGlassHD.exe          (Ren'Py 8.6.2 runtime executable, custom Blue Glass Moon icon)
+    ├── BYOA_Importer.exe        (Standalone zero-Python GUI importer + Android .bghd.zip exporter)
+    ├── game/                    (100% open-source engine + UI + procedural transitions + OFL/IPA fonts)
     ├── lib/ & renpy/
     ├── LICENSE
     ├── THIRD_PARTY_LICENSES.md
-    └── 使用说明.txt
+    └── README_使用说明.txt
 """
 
 import os
+import re
 import sys
+import glob
 import shutil
 import zipfile
 import hashlib
@@ -23,9 +25,37 @@ import subprocess
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROJ = os.path.join(ROOT, "Tsukihime_HD")
-RENPY_PY = os.path.join(ROOT, "tools", "renpy_sdk", "renpy-8.5.3-sdk", "lib", "py3-windows-x86_64", "python.exe")
-RENPY_SCRIPT = os.path.join(ROOT, "tools", "renpy_sdk", "renpy-8.5.3-sdk", "renpy.py")
-LAUNCHER_DIR = os.path.join(ROOT, "tools", "renpy_sdk", "renpy-8.5.3-sdk", "launcher")
+
+
+def find_renpy_sdk():
+    """Discover Ren'Py SDK (preferring RENPY_SDK env var, then 8.6.x in A:\\tools or tools/renpy_sdk)."""
+    env_sdk = os.environ.get("RENPY_SDK", "").strip()
+    if env_sdk and os.path.isfile(os.path.join(env_sdk, "renpy.py")):
+        return os.path.abspath(env_sdk)
+
+    def _ver_key(path):
+        m = re.search(r"renpy-(\d+)\.(\d+)\.(\d+)-sdk", os.path.basename(path))
+        return tuple(int(x) for x in m.groups()) if m else (0, 0, 0)
+
+    search_roots = [os.path.join("A:\\", "tools"), os.path.join(ROOT, "tools", "renpy_sdk")]
+    for pat in ("renpy-8.6.*-sdk", "renpy-8.*-sdk"):
+        matches = []
+        for sr in search_roots:
+            if not os.path.isdir(sr):
+                continue
+            for cand in glob.glob(os.path.join(sr, pat)):
+                if os.path.isfile(os.path.join(cand, "renpy.py")):
+                    matches.append(os.path.abspath(cand))
+        if matches:
+            matches.sort(key=_ver_key, reverse=True)
+            return matches[0]
+    return os.path.join(ROOT, "tools", "renpy_sdk", "renpy-8.6.2-sdk")
+
+
+RENPY_SDK = find_renpy_sdk()
+RENPY_PY = os.path.join(RENPY_SDK, "lib", "py3-windows-x86_64", "python.exe")
+RENPY_SCRIPT = os.path.join(RENPY_SDK, "renpy.py")
+LAUNCHER_DIR = os.path.join(RENPY_SDK, "launcher")
 RELEASE_DIR = os.path.join(ROOT, "release")
 IMPORTER_EXE = os.path.join(ROOT, "BYOA_Importer.exe")
 
@@ -54,6 +84,9 @@ def verify_zero_copyright_leaks(pkg_root):
         "game/core/image_definitions.rpyc",
         "game/core/byoa_meta.rpy",
         "game/core/byoa_meta.rpyc",
+        "game/byoa_manifest.json",
+        "game/byoa_assets.rpa",
+        "game/images/thumbs",
     ]
     leaks = []
     for rel in forbidden_rel:
@@ -72,6 +105,12 @@ def verify_zero_copyright_leaks(pkg_root):
                 rel_c = os.path.relpath(os.path.join(r_dir, fn), pkg_root).replace("\\", "/")
                 if rel_c != "game/cache/build_info.json":
                     leaks.append(rel_c)
+    for r_dir, dnames, fnames in os.walk(os.path.join(pkg_root, "game")):
+        if "__pycache__" in dnames:
+            leaks.append(os.path.relpath(os.path.join(r_dir, "__pycache__"), pkg_root).replace("\\", "/"))
+        for fn in fnames:
+            if fn.lower().endswith(".pyc"):
+                leaks.append(os.path.relpath(os.path.join(r_dir, fn), pkg_root).replace("\\", "/"))
     for r_dir, _, fnames in os.walk(pkg_root):
         for fn in fnames:
             if fn.lower().endswith(".rpyb"):
@@ -101,10 +140,10 @@ def main():
         if r2.returncode != 0:
             sys.exit(r2.returncode)
 
-    # 3. Clean only previous BlueGlassHD build outputs inside release/ (NEVER wipe unrelated user folders!)
+    # 3. Clean only previous Windows BlueGlassHD build outputs inside release/ (preserve Android APKs & unrelated user folders!)
     os.makedirs(RELEASE_DIR, exist_ok=True)
     for entry in os.listdir(RELEASE_DIR):
-        if entry.startswith(("BlueGlassHD-", "Tsukihime_HD-")):
+        if entry.startswith(("BlueGlassHD-", "Tsukihime_HD-")) and "-android-" not in entry and not entry.endswith((".apk", ".apk.sha256", ".aab")):
             full_entry = os.path.join(RELEASE_DIR, entry)
             if os.path.isdir(full_entry):
                 shutil.rmtree(full_entry, ignore_errors=True)
@@ -114,7 +153,7 @@ def main():
                 except OSError:
                     pass
 
-    print("[1/3] Running official Ren'Py 8.5.3 Windows distribution builder...")
+    print(f"[1/3] Running official Ren'Py Windows distribution builder ({os.path.basename(RENPY_SDK)})...")
     cmd = [
         RENPY_PY, RENPY_SCRIPT, LAUNCHER_DIR,
         "distribute", PROJ,
@@ -142,34 +181,56 @@ def main():
         zf.extractall(RELEASE_DIR)
     os.remove(raw_zip)
 
+    # Strip any local __pycache__ / .pyc under game/ (which embed developer machine paths)
+    for r_dir, dnames, fnames in os.walk(os.path.join(pkg_dir, "game")):
+        if "__pycache__" in dnames:
+            shutil.rmtree(os.path.join(r_dir, "__pycache__"), ignore_errors=True)
+            dnames.remove("__pycache__")
+        for fn in fnames:
+            if fn.lower().endswith(".pyc"):
+                try:
+                    os.remove(os.path.join(r_dir, fn))
+                except OSError:
+                    pass
+
     # Drop BYOA_Importer.exe, licenses, and concise Chinese usage guide directly into flat root!
     shutil.copy2(IMPORTER_EXE, os.path.join(pkg_dir, "BYOA_Importer.exe"))
     for doc in ("LICENSE", "THIRD_PARTY_LICENSES.md"):
         shutil.copy2(os.path.join(ROOT, doc), os.path.join(pkg_dir, doc))
 
     guide_txt = (
-        "月姬 Classic HD（Blue Glass Engine BYOA 发行版）使用说明\n"
-        "========================================================\n\n"
+        "月姬 Classic HD（Blue Glass Engine v2.2.0 BYOA 发行版 · Ren'Py 8.6.2）使用说明\n"
+        "=========================================================================\n\n"
         "本发行包为非官方开源兼容引擎，不包含任何 TYPE-MOON 原版图像、音频或剧本。\n\n"
-        "使用步骤（免装 Python / Ren'Py）：\n"
+        "【Windows 端使用步骤（免装 Python / Ren'Py）】\n"
         "1. 准备好本地合法持有的《月姬 (2000)》原版目录（支持日文原盘 / 月箱 / 汉化版 / 英化版）。\n"
         "2. 双击本目录下的 BYOA_Importer.exe（若 Windows 弹出 SmartScreen 提示，点「更多信息 → 仍要运行」）。\n"
         "3. 点击「浏览...」选中原版目录，确认检测通过后点击右下角「开始导入」（极速模式约 10 秒）。\n"
         "4. 导入完成后点击「启动游戏」（或直接双击 BlueGlassHD.exe），默认全屏启动（F / Alt+Enter 可切换窗口）。\n"
         "5. 游戏界面与导入器均支持中文 / English 实时切换。\n\n"
+        "【Android 端导入方式】\n"
+        "1. 在手机安装同版本的 BlueGlassHD-2.2.0-android-shell.apk。\n"
+        "2. 方式一（推荐，PC 导出轻量包）：打开本目录的 BYOA_Importer.exe，切换至「导出安卓数据包（.bghd.zip）」模式，选择原版目录与清晰度（1× 约 60 MB / 2× 约 90–110 MB，含 OGG 音频与可选扩展字库），将生成的 .bghd.zip 拷贝到手机「下载」目录并在应用内选中导入。\n"
+        "3. 方式二（无电脑直导原版 ZIP）：直接将原版《月姬》目录打包为无密码 .zip 拷贝到手机「下载」目录并在应用内选中，手机端会自动完成解包与转换（WAV 原声版需预留约 385 MB 内部存储空间）。\n"
+        "4. 两种方式的存档均独立保存在 Android/data/.../saves，重新导入或覆盖升级 APK 均不丢档。\n\n"
         "官方发布与反馈（永久免费开源，谨防付费倒卖与过期搬运）：\n"
         "- GitHub 仓库：https://github.com/En-nagakiro/BlueGlassHD\n"
         "- 作者 B 站主页：https://space.bilibili.com/1601243445\n\n"
-        "--------------------------------------------------------\n"
-        "Tsukihime Classic HD (Blue Glass Engine BYOA Release)\n"
-        "--------------------------------------------------------\n\n"
+        "-------------------------------------------------------------------------\n"
+        "Tsukihime Classic HD (Blue Glass Engine v2.2.0 BYOA · Ren'Py 8.6.2)\n"
+        "-------------------------------------------------------------------------\n\n"
         "Unofficial open-source compatibility engine. Contains NO copyrighted TYPE-MOON art, audio, or scripts.\n\n"
-        "Quick Start (No Python or Ren'Py required):\n"
+        "[Windows Quick Start (No Python or Ren'Py required)]\n"
         "1. Locate your legally owned Tsukihime (2000) directory (JP / Tsukibako / CN / EN editions supported).\n"
         "2. Run BYOA_Importer.exe in this folder (if SmartScreen appears, click 'More info -> Run anyway').\n"
         "3. Click 'Browse...' to select your Tsukihime folder, then click 'Start Import' (~10s in Fast Mode).\n"
         "4. Click 'Launch Game' (or run BlueGlassHD.exe). Launches fullscreen by default (F / Alt+Enter toggles).\n"
         "5. Both the importer and in-game UI support live Chinese / English switching.\n\n"
+        "[Android Import Options]\n"
+        "1. Install BlueGlassHD-2.2.0-android-shell.apk on your Android device.\n"
+        "2. Mode 1 (Recommended — PC .bghd.zip pack): In BYOA_Importer.exe, switch to 'Export Android Pack (.bghd.zip)', pick your Tsukihime folder and scale tier (1x ~60 MB / 2x ~90-110 MB with OGG audio & optional extra fonts), copy the .bghd.zip to phone Downloads, and select it in the Android app.\n"
+        "3. Mode 2 (No-PC raw .zip import): Compress your Tsukihime folder into a standard unencrypted .zip on your phone, place it in Downloads, and pick it directly in the Android app for on-device conversion (~385 MB free space needed for WAV audio editions).\n"
+        "4. Saves are stored separately from game assets and preserved across re-imports or APK upgrades.\n\n"
         "Official Links (Free & open-source forever; beware of paid resellers):\n"
         "- GitHub : https://github.com/En-nagakiro/BlueGlassHD\n"
         "- Author : https://space.bilibili.com/1601243445\n\n"

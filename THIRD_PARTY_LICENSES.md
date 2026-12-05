@@ -19,10 +19,10 @@ Full verbatim license texts are bundled directly in
 
 ## 2. Runtime Engine (User-Provided / Release Package)
 
-- **Ren'Py Visual Novel Engine** (`renpy-8.5.3-sdk`): MIT License (plus bundled
-  LGPL 2.1 / zlib / FreeType / libpng / libwebp / FFmpeg libraries as documented
-  in Ren'Py's `LICENSE.txt`). Not committed to Git; downloaded separately or
-  packaged in binary releases with Ren'Py's full `LICENSE.txt`.
+- **Ren'Py Visual Novel Engine** (`renpy-8.6.2-sdk` + RAPT): MIT License (plus bundled
+  LGPL 2.1 / zlib / FreeType / libpng / libwebp / FFmpeg / SDL3 libraries as documented
+  in Ren'Py's `LICENSE.txt` and `https://www.renpy.org/l/license/`). Not committed to Git;
+  downloaded separately or packaged in binary releases with Ren'Py's full `LICENSE.txt`.
 
 ## 3. Optional Local HD Upscaler (Not Bundled in Git)
 
@@ -34,3 +34,5 @@ Full verbatim license texts are bundled directly in
 
 - **Pillow (PIL)**: HPND / MIT-CMU License
 - **NumPy**: BSD-3-Clause License
+- **SoundFile** (`soundfile`): BSD-3-Clause License (https://github.com/bastibe/python-soundfile)
+- **libsndfile** (bundled by `soundfile` for WAV/FLAC to OGG Vorbis mobile audio transcoding): LGPL-2.1 License (https://github.com/libsndfile/libsndfile)

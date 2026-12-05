@@ -2,15 +2,32 @@
 ## core/engine_state.rpy - Persistent Progression & User Experience Settings
 ## ==============================================================================
 
+init -4 python:
+    def tsuki_default_aspect_mode():
+        try:
+            if renpy.variant("small"):
+                return "16x9_full"
+        except Exception:
+            pass
+        return "4x3_ambient"
+
+    def tsuki_default_nvl_font_size():
+        try:
+            if renpy.variant("small"):
+                return 38
+        except Exception:
+            pass
+        return 33
+
 ## 1. Visual, Typography & Reading Preferences (Live-adjustable in Config)
-default persistent.aspect_mode = "4x3_ambient"      # "4x3_ambient" | "4x3_black" | "16x9_full"
-default persistent.story_font = "song"              # "song" (宋体) | "kai" (楷体) | "sans" (黑体)
-default persistent.nvl_opacity = 0.72               # 0.35 .. 0.90 translucent dark glass veil
-default persistent.nvl_font_size = 33               # 26 .. 40 px
-default persistent.enable_ambient_lighting = True   # Dynamic sunset/night/deep-night character tint
-default persistent.enable_cinematic_motion = True   # Subtle CG camera drift & impact pulses
-default persistent.unlock_all_routes = False        # Preserved for existing players' unlock status
-default persistent.ui_lang = None                   # None = auto-detect OS locale ("zh" | "en")
+default persistent.aspect_mode = tsuki_default_aspect_mode()  # "4x3_ambient" | "4x3_black" | "16x9_full"
+default persistent.story_font = "song"                        # "song" (宋体) | "kai" (楷体) | "sans" (黑体)
+default persistent.nvl_opacity = 0.72                         # 0.35 .. 0.90 translucent dark glass veil
+default persistent.nvl_font_size = tsuki_default_nvl_font_size()  # 26 .. 40 (PC) / 26 .. 48 (mobile)
+default persistent.enable_ambient_lighting = True             # Dynamic sunset/night/deep-night character tint
+default persistent.enable_cinematic_motion = True             # Subtle CG camera drift & impact pulses
+default persistent.unlock_all_routes = False                  # Preserved for existing players' unlock status
+default persistent.ui_lang = None                             # None = auto-detect OS locale ("zh" | "en")
 
 ## 2. Authentic Cross-Playthrough Persistent Clear Flags (NScripter Global >= 200)
 default persistent.execution_cnt = 0
@@ -41,6 +58,16 @@ init -3 python:
     import locale as _sys_locale
 
     def _detect_default_ui_lang():
+        # Prefer Ren'Py's cross-platform locale detector (uses java.util.Locale on Android, Win32 on Windows, NSLocale on Apple)
+        try:
+            _lang, _region = renpy.translation.detect_user_locale()
+            if _lang:
+                _l = str(_lang).lower()
+                if _l.startswith("zh") or "chinese" in _l:
+                    return "zh"
+                return "en"
+        except Exception:
+            pass
         try:
             if sys.platform == "win32":
                 import ctypes as _ct
@@ -77,12 +104,14 @@ init -3 python:
     OFFICIAL_RELEASES_URL = "https://github.com/En-nagakiro/BlueGlassHD/releases"
     OFFICIAL_BILIBILI_URL = "https://space.bilibili.com/1601243445"
 
-    # Manual-only update check state (NEVER sends background network requests automatically)
-    _update_check_state = {
-        "status": "idle",   # "idle" | "checking" | "latest" | "available" | "unavailable" | "error"
-        "latest": "",
-        "url": OFFICIAL_RELEASES_URL,
-    }
+    # Manual-only update check state (NEVER sends background network requests automatically;
+    # use real builtins.dict so daemon worker thread never mutates a Ren'Py RevertableDict)
+    import builtins as _es_builtins
+    _update_check_state = _es_builtins.dict(
+        status="idle",   # "idle" | "checking" | "latest" | "available" | "unavailable" | "error"
+        latest="",
+        url=OFFICIAL_RELEASES_URL,
+    )
 
     def _parse_semver_tuple(ver_str):
         import re as _ure
@@ -168,11 +197,33 @@ init -3 python:
     # 100% Open-Source (SIL OFL 1.1) Story Typography; FontGroup ensures zero tofu on U+78A6 (碦)
     _KAI_FONT_GROUP = FontGroup().add("fonts/notoserif_sc.otf", 0x78A6, 0x78A6).add("fonts/lxgw_wenkai.ttf", 0x0000, 0x10FFFF)
 
+    STORY_FONT_FILES = {
+        "song": "fonts/notoserif_sc.otf",
+        "kai":  "fonts/lxgw_wenkai.ttf",
+        "sans": "fonts/notosans_med.otf",
+    }
+
     STORY_FONT_MAP = {
         "song": ("fonts/notoserif_sc.otf", "思源宋体 · 文学印刷"),
         "kai":  (_KAI_FONT_GROUP,          "霞鹜文楷 · 经典情怀"),
         "sans": ("fonts/notosans_med.otf", "思源黑体 · 现代护眼"),
     }
+
+    def is_story_font_available(fkey):
+        """Dynamically check whether a bundled or optional pack-imported story font is loadable."""
+        fpath = STORY_FONT_FILES.get(fkey)
+        if not fpath:
+            return False
+        try:
+            return bool(renpy.loadable(fpath))
+        except Exception:
+            return False
+
+    def get_story_font_preview(fkey):
+        """Return safe font spec for Preferences preview cards (falls back cleanly if optional font missing)."""
+        if is_story_font_available(fkey):
+            return STORY_FONT_MAP[fkey][0]
+        return "fonts/notoserif_sc.otf"
 
     CANONICAL_ENDINGS = [
         ("clear_ark_true", "s52a", "爱尔奎特 TRUE · 月姬"),
@@ -187,14 +238,17 @@ init -3 python:
     ]
 
     def get_story_font():
-        return STORY_FONT_MAP.get(persistent.story_font, STORY_FONT_MAP["song"])[0]
+        fkey = getattr(persistent, "story_font", "song")
+        if fkey in STORY_FONT_MAP and is_story_font_available(fkey):
+            return STORY_FONT_MAP[fkey][0]
+        return "fonts/notoserif_sc.otf"
 
     def tsuki_reset_default_preferences():
         """Restore all display, reading, audio, and skip preferences to defaults."""
-        persistent.aspect_mode = "4x3_ambient"
+        persistent.aspect_mode = tsuki_default_aspect_mode()
         persistent.story_font = "song"
         persistent.nvl_opacity = 0.72
-        persistent.nvl_font_size = 33
+        persistent.nvl_font_size = tsuki_default_nvl_font_size()
         persistent.enable_ambient_lighting = True
         persistent.enable_cinematic_motion = True
         try:

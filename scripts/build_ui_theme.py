@@ -1139,12 +1139,19 @@ def build_user_derived_title_art(title1_img, out_gui_dir=None):
     )
     c_out, a_out = _alpha_over_f32(c_out, a_out, np.stack([f_r, f_g, f_b], axis=2), fill_e)
 
-    k_rgba = np.zeros((Hs_e, Ws_e, 4), dtype=np.uint8)
-    k_rgba[:, :, :3] = np.clip(c_out, 0, 255).astype(np.uint8)
-    k_rgba[:, :, 3] = np.clip(a_out * 255.0, 0, 255).astype(np.uint8)
-    Image.fromarray(k_rgba, mode="RGBA").resize((kw_out, kh_out), Image.Resampling.LANCZOS).save(
-        os.path.join(g_dir, "title_eclipse_kanji.png")
-    )
+    kanji_out_path = os.path.join(g_dir, "title_eclipse_kanji.png")
+    if int((fill_e > 0.5).sum()) >= 500 * S * S:
+        k_rgba = np.zeros((Hs_e, Ws_e, 4), dtype=np.uint8)
+        k_rgba[:, :, :3] = np.clip(c_out, 0, 255).astype(np.uint8)
+        k_rgba[:, :, 3] = np.clip(a_out * 255.0, 0, 255).astype(np.uint8)
+        Image.fromarray(k_rgba, mode="RGBA").resize((kw_out, kh_out), Image.Resampling.LANCZOS).save(
+            kanji_out_path
+        )
+    elif os.path.isfile(kanji_out_path):
+        try:
+            os.remove(kanji_out_path)
+        except OSError:
+            pass
 
     # 2. Spotless Moon Surface Healing (ZERO vertical cliff at 12:30, ZERO mirrored 154-deg twin blotch, ZERO radial spokes!):
     #    (a) Seed strictly on actual kanji ink strictly inside r < 0.968*R (never catches dark sky rim!),

@@ -2,7 +2,7 @@
 
 [简体中文](README.md) | [English](README_EN.md) · [Releases](https://github.com/En-nagakiro/BlueGlassHD/releases) · [Showcase Video (Bilibili)](https://www.bilibili.com/video/BV1qb14zTECv/) · [Author Bilibili](https://space.bilibili.com/1601243445)
 
-An unofficial open-source Ren'Py 8.5.3 compatibility engine for playing legally owned copies of the original 2000 visual novel *Tsukihime* at modern 1080p/1440p resolutions.
+An unofficial open-source Ren'Py 8.6.2 compatibility engine for playing legally owned copies of the original 2000 visual novel *Tsukihime* on modern Windows displays and Android devices.
 
 > **Copyright & BYOA Notice**
 > This repository and its release packages contain only original engine code, procedural UI textures, synthesized UI chimes, and open-source fonts. **No copyrighted TYPE-MOON artwork, audio, scripts, or proprietary fonts are included.** You must supply your own legally owned copy of *Tsukihime (2000)* using the built-in BYOA (Bring Your Own Assets) importer.
@@ -27,25 +27,26 @@ All screenshots below are captured directly from the un-imported open-source eng
 
 ## Key Features
 
-- **Standalone GUI Importer (`BYOA_Importer.exe`)**: Windows users simply unzip the release archive, launch `BYOA_Importer.exe`, and pick their local *Tsukihime (2000)* directory. No Python or Ren'Py installation is required.
+- **Standalone GUI Importer (`BYOA_Importer.exe`)**: Windows users unzip the release archive, launch `BYOA_Importer.exe`, and pick their local *Tsukihime (2000)* directory — no Python or Ren'Py installation required. Also includes an **Export Android Pack (`.bghd.zip`)** mode for offline Android import.
 - **Multi-Edition Compatibility**: Reads `arc.nsa`, `arc.sar`, or unpacked `image/` folders; decodes plain `0.txt` and XOR-encrypted `nscript.dat` across Shift-JIS / CP932 / GB18030 / Big5 / UTF-8 (JP original, Tsukibako, CN, and EN patch editions); resolves WAV / FLAC / OGG / MP3 soundtrack files automatically.
 - **Bilingual UI (Chinese / English)**: Both `BYOA_Importer.exe`, the first-run BYOA gate, and all in-game menus support instant live switching between Chinese and English (auto-detecting OS locale on first launch).
-- **1080p NVL Reading Experience**: Launches fullscreen by default (`F` / `Alt+Enter` toggles windowed mode); defaults to uncropped 4:3 artwork with blurred ambient sidebars, with live switching to 4:3 pillarbox or 16:9 widescreen fill; bundles open-source Noto Serif, LXGW WenKai, and Noto Sans reading fonts.
+- **1080p NVL Reading & NScripter Transitions**: Launches fullscreen by default (`F` / `Alt+Enter` toggles windowed mode); defaults to uncropped 4:3 artwork with blurred ambient sidebars, with live switching to 4:3 pillarbox or 16:9 widescreen fill; reproduces NScripter multi-slat Venetian shutter and cascading curtain transitions via procedural grayscale masks; bundles open-source Noto Serif, LXGW WenKai, and Noto Sans reading fonts.
+- **Android Shell APK & Dual-Mode Import**: Ships a zero-asset Android shell APK (~72 MB, `arm64-v8a` / `armeabi-v7a` / `x86_64`) using Android's Storage Access Framework (SAF, no broad storage permission) with two offline import paths: PC-exported `.bghd.zip` packs (per-file SHA-256 verified) or phone-only direct raw *Tsukihime* `.zip` conversion on device. Includes enlarged touch targets, bottom quick-action bar, swipe gestures, and a dedicated Storage Manager tab with saves isolated from game assets.
 - **Rebuilt Companion Systems**: 54-node 5-route chronological Flowchart with direct branch jumping, live 5-heroine affection portrait cards, auto-unlocking 4:3 uncropped CG Gallery, 10-track Sound Test (persists cleanly when returning to the main menu), and an animated post-clear **Eclipse** title screen.
 - **Zero Background Network Calls**: Offline by default on startup; network requests occur only when manually clicking **Check Updates** in the About screen or importer footer.
 
 ---
 
-## Player Quick Start (Recommended)
+## Windows Player Quick Start (Recommended)
 
-Download and extract `BlueGlassHD-2.1.0-win-BYOA.zip` (with `.sha256` checksum) from [Latest Release](https://github.com/En-nagakiro/BlueGlassHD/releases/latest):
+Download and extract `BlueGlassHD-2.2.0-win-BYOA.zip` (with `.sha256` checksum) from [Latest Release](https://github.com/En-nagakiro/BlueGlassHD/releases/latest):
 
 ```text
-BlueGlassHD-2.1.0-win/
+BlueGlassHD-2.2.0-win/
 ├── BlueGlassHD.exe          # Game executable
-├── BYOA_Importer.exe        # Bilingual GUI asset importer
-├── game/                    # Open-source engine & OFL/IPA fonts
-├── lib/ & renpy/            # Ren'Py 8.5.3 runtime
+├── BYOA_Importer.exe        # Bilingual GUI importer & Android pack exporter
+├── game/                    # Open-source engine, procedural transition masks & OFL/IPA fonts
+├── lib/ & renpy/            # Ren'Py 8.6.2 runtime
 ├── LICENSE
 ├── THIRD_PARTY_LICENSES.md
 └── README_使用说明.txt
@@ -64,7 +65,7 @@ The release archive omits the upscaler binary to stay compact and work out of th
 1. Download `realesrgan-ncnn-vulkan-20220424-windows.zip` from the official [xinntao/Real-ESRGAN v0.2.5.0](https://github.com/xinntao/Real-ESRGAN/releases/tag/v0.2.5.0) release.
 2. Extract `realesrgan-ncnn-vulkan.exe` and its `models/` folder into `tools/realesrgan/` next to `BYOA_Importer.exe`:
    ```text
-   BlueGlassHD-2.1.0-win/
+   BlueGlassHD-2.2.0-win/
    ├── BYOA_Importer.exe
    └── tools/
        └── realesrgan/
@@ -75,15 +76,41 @@ The release archive omits the upscaler binary to stay compact and work out of th
 
 ---
 
+## Android Shell APK & Import Guide
+
+The Android build follows the same zero-asset BYOA model: the APK contains only the Ren'Py 8.6.2 runtime and open-source UI. Download and install `BlueGlassHD-2.2.0-android-shell.apk` (Android 6.0+, universal `arm64-v8a` / `armeabi-v7a` / `x86_64`, `.sha256` provided) from [Latest Release](https://github.com/En-nagakiro/BlueGlassHD/releases/latest), then import your legally owned *Tsukihime (2000)* copy offline using **either** method:
+
+### Mode 1: PC-Exported `.bghd.zip` Pack (Recommended — Compact Size, 2× HD & Optional Fonts)
+
+1. Launch `BYOA_Importer.exe` from the Windows release folder and switch the top mode selector to **Export Android Pack (`.bghd.zip`)**.
+2. Select your local *Tsukihime (2000)* folder and output path, then pick a quality tier:
+   - **1× Standard (~60 MB)**: native-resolution WebP images + OGG Vorbis audio; fastest export.
+   - **2× HD (~90–110 MB)**: 2× WebP images + OGG Vorbis audio (uses Real-ESRGAN 4×→2× downscaling when installed locally).
+   - **Optional Extra Fonts**: the shell APK includes Noto Serif SC, LXGW Neo XiHei, and Lora by default; check LXGW WenKai or Noto Sans SC before exporting if you want them bundled in the pack.
+3. Copy the single `.bghd.zip` file to local device `Download` storage, open *Tsukihime Classic HD* on Android, tap **Select .bghd.zip or Raw .zip**, and pick the file in Android's system file picker (SAF — no broad storage permission required). Validation, SHA-256 verification, and atomic swap finish in ~2–4 seconds.
+
+### Mode 2: Phone-Only Direct Raw *Tsukihime* `.zip` Import (No PC Required)
+
+1. Place a standard unencrypted `.zip` of your *Tsukihime (2000)* folder in local device `Download` storage (must contain `arc.nsa` / `arc.sar` or loose `image/`, plus `0.txt` / `00.txt` / `nscript.dat`; if you have a loose folder on your phone, compress it into a `.zip` first using your file manager).
+2. Open *Tsukihime Classic HD* on Android, tap **Select .bghd.zip or Raw .zip**, and pick the raw `.zip` directly. The app auto-detects the raw copy and converts scripts, images, portraits, full default & Eclipse title art, and RPA assets on device (~30–60 seconds).
+3. **Storage Note**: Raw copies with uncompressed WAV music need ~**385 MB** free internal storage before import (~315 MB installed; OGG/MP3 copies take ~65–85 MB). You can re-import a PC `.bghd.zip` later under **Config → Data** to shrink WAV audio to OGG or upgrade to 2× HD.
+
+### Launch & Save Isolation
+
+- Tap **Launch Game** when import finishes. First launch compiles sharded scripts (a few seconds); subsequent launches open directly.
+- Saves are stored in `/Android/data/org.blueglass.tsukihimehd/files/saves`, separate from imported game assets in app-private storage. Re-importing a pack, clearing assets under **Config → Data**, or upgrading the APK in place preserves existing saves.
+
+---
+
 ## Developer Build & Verification
 
-Requirements: Python 3.10+ (`pillow`, `numpy`) and Ren'Py 8.5.3 SDK placed under `tools/renpy_sdk/renpy-8.5.3-sdk/`.
+Requirements: Python 3.10+ (`pillow`, `numpy`, `soundfile`) and Ren'Py 8.6.2 SDK (via `RENPY_SDK` env var or under `tools/renpy_sdk/renpy-8.6.2-sdk/`). Building the Android APK additionally requires Ren'Py 8.6.2 RAPT, JDK 21, and Android SDK (Platform 36 / Build-Tools 36.0.0).
 
 ```powershell
 # 1. Import assets from your local copy into Tsukihime_HD/
 pwsh -File import_assets.ps1 -Source "C:\Games\Tsukihime"
 
-# 2. Run all 8 integrity checks (including official Ren'Py 8.5.3 lint)
+# 2. Run all 8 integrity checks (including official Ren'Py 8.6.2 lint)
 python scripts/verify_project.py
 
 # 3. Run open-source compliance audit (.gitignore, font licenses, zero local-path leaks)
@@ -95,6 +122,9 @@ pwsh -File launch_tsukihime.ps1
 # 5. Build standalone BYOA_Importer.exe & flat zero-asset Windows release ZIP
 python scripts/build_importer_exe.py
 python scripts/build_release_package.py
+
+# 6. Build zero-asset Android Shell APK (patches RAPT SAF bridge & runs compliance/DEX audit)
+python scripts/build_android_apk.py --output release/BlueGlassHD-2.2.0-android-shell.apk
 ```
 
 ---

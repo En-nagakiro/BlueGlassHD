@@ -9,6 +9,8 @@ Tsukihime_HD/game/story/
 Tsukihime_HD/game/core/story_variables.rpy
 Tsukihime_HD/game/core/image_definitions.rpy
 Tsukihime_HD/game/core/byoa_meta.rpy
+Tsukihime_HD/game/byoa_manifest.json
+Tsukihime_HD/game/byoa_assets.rpa
 Tsukihime_HD/game/audio/0*.wav
 Tsukihime_HD/game/audio/0*.flac
 Tsukihime_HD/game/audio/0*.ogg
@@ -44,6 +46,13 @@ build_pyinstaller/
 *.exe
 *.exe.sha256
 *.spec
+*.bghd.zip
+*.apk
+*.apk.sha256
+*.aab
+*.keystore
+Tsukihime_HD/android.json
+Tsukihime_HD/android-*
 
 # 5. Python & OS temporary artifacts
 __pycache__/

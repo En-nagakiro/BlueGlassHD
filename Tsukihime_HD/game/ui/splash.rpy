@@ -2,6 +2,14 @@
 ## ui/splash.rpy - Two-Beat Editorial Opening Ident (BYOA Compliant)
 ## ==============================================================================
 
+init -2 python:
+    def _splash_normalize_quote(raw_quote):
+        """Normalize 3+ consecutive em-dashes/bars (—/―/─) to standard double em-dash (——)."""
+        if not raw_quote:
+            return ""
+        import re
+        return re.sub(r"[—―─]{3,}", "——", str(raw_quote))
+
 init -1:
     transform splash_brand_pulse:
         alpha 0.0 yoffset 6
@@ -37,8 +45,9 @@ label splashscreen:
         $ renpy.music.play(_title_bgm, channel="music", loop=True, fadein=2.2, if_changed=True)
 
     if BYOA_SPLASH_QUOTE:
+        $ _splash_q = _splash_normalize_quote(BYOA_SPLASH_QUOTE)
         $ _sub_block = f"\n\n{{size=15}}{{color=#7b92ac}}{{font=fonts/lora_italic.ttf}}{BYOA_SPLASH_SUB}{{/font}}{{/color}}{{/size}}" if BYOA_SPLASH_SUB else ""
-        show expression Text(f"{{size=32}}{{color=#dce8f5}}{{font=fonts/notoserif_sc.otf}}{BYOA_SPLASH_QUOTE}{{/font}}{{/color}}{{/size}}{_sub_block}", text_align=0.5) as splash_quote at splash_quote_reveal:
+        show expression Text(f"{{size=32}}{{color=#dce8f5}}{{font=fonts/notoserif_sc.otf}}{_splash_q}{{/font}}{{/color}}{{/size}}{_sub_block}", text_align=0.5) as splash_quote at splash_quote_reveal:
             xalign 0.5
             yalign 0.5
         $ renpy.pause(4.0)

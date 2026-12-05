@@ -77,56 +77,122 @@ init -2 python:
         "his_e08", "cmo_04a", "cmo_04b", "cmo_16", "cmo_20",
     }
 
-    # NScripter semantics:
+    # NScripter semantics (matching Tsukihime 2000 0.txt effect types 0..14):
     #   0 / waitdisp   = defer display until the next transition (None)
     #   1 / nowaitdisp = immediate single-beat cut so consecutive flashes/cuts stay visible (Pause(0.05))
-    TSUKI_TRANSITIONS = {
-        "nowaitdisp": Pause(0.05),
-        "waitdisp": None,
-        "crossfade_fst": Dissolve(0.28),
-        "crossfade_mid": Dissolve(0.60),
-        "crossfade_slw": Dissolve(1.25),
-        "lshutter_fst": CropMove(0.28, "wipeleft"),
-        "lshutter_mid": CropMove(0.55, "wipeleft"),
-        "lshutter_slw": CropMove(1.05, "wipeleft"),
-        "rshutter_fst": CropMove(0.28, "wiperight"),
-        "rshutter_mid": CropMove(0.55, "wiperight"),
-        "rshutter_slw": CropMove(1.05, "wiperight"),
-        "tshutter_fst": CropMove(0.28, "wipeup"),
-        "tshutter_mid": CropMove(0.55, "wipeup"),
-        "tshutter_slw": CropMove(1.05, "wipeup"),
-        "bshutter_fst": CropMove(0.28, "wipedown"),
-        "bshutter_mid": CropMove(0.55, "wipedown"),
-        "bshutter_slw": CropMove(1.05, "wipedown"),
-        "lcartain_fst": CropMove(0.32, "wiperight"),
-        "lcartain_mid": CropMove(0.62, "wiperight"),
-        "lcartain_slw": CropMove(1.15, "wiperight"),
-        "rcartain_fst": CropMove(0.32, "wipeleft"),
-        "rcartain_mid": CropMove(0.62, "wipeleft"),
-        "rcartain_slw": CropMove(1.15, "wipeleft"),
-        "tcartain_fst": CropMove(0.32, "wipedown"),
-        "tcartain_mid": CropMove(0.62, "wipedown"),
-        "tcartain_slw": CropMove(1.15, "wipedown"),
-        "bcartain_fst": CropMove(0.32, "wipeup"),
-        "bcartain_mid": CropMove(0.62, "wipeup"),
-        "bcartain_slw": CropMove(1.15, "wipeup"),
-        "lscroll_fst": PushMove(0.35, "pushleft"),
-        "lscroll_mid": PushMove(0.65, "pushleft"),
-        "lscroll_slw": PushMove(1.10, "pushleft"),
-        "rscroll_fst": PushMove(0.35, "pushright"),
-        "rscroll_mid": PushMove(0.65, "pushright"),
-        "rscroll_slw": PushMove(1.10, "pushright"),
-        "tscroll_fst": PushMove(0.35, "pushup"),
-        "tscroll_mid": PushMove(0.65, "pushup"),
-        "tscroll_slw": PushMove(1.10, "pushup"),
-        "bscroll_fst": PushMove(0.35, "pushdown"),
-        "bscroll_mid": PushMove(0.65, "pushdown"),
-        "bscroll_slw": PushMove(1.10, "pushdown"),
-        "flash_red": Fade(0.08, 0.0, 0.28, color="#ff0000"),
-        "flash_white": Fade(0.08, 0.0, 0.28, color="#ffffff"),
-        "flash_black": Fade(0.15, 0.0, 0.35, color="#000000"),
-        "flash_blue": Fade(0.08, 0.0, 0.25, color="#0044ff"),
+    #   2..5 / shutter = simultaneous multi-slat Venetian blinds (ImageDissolve procedural masks)
+    #   6..9 / cartain = cascading pleated curtain wave (ImageDissolve procedural masks)
+    #   10   / crossfade = smooth dissolve
+    #   11..14 / scroll  = directional push
+    _SHUTTER_DURS = {"fst": 0.35, "mid": 0.65, "slw": 1.20}
+    _CARTAIN_DURS = {"fst": 0.40, "mid": 0.75, "slw": 1.35}
+
+    TSUKI_TRANSITION_DURATIONS = {
+        "nowaitdisp": 0.05,
+        "waitdisp": 0.0,
+        "crossfade_fst": 0.28,
+        "crossfade_mid": 0.60,
+        "crossfade_slw": 1.25,
+        "lshutter_fst": _SHUTTER_DURS["fst"],
+        "lshutter_mid": _SHUTTER_DURS["mid"],
+        "lshutter_slw": _SHUTTER_DURS["slw"],
+        "rshutter_fst": _SHUTTER_DURS["fst"],
+        "rshutter_mid": _SHUTTER_DURS["mid"],
+        "rshutter_slw": _SHUTTER_DURS["slw"],
+        "tshutter_fst": _SHUTTER_DURS["fst"],
+        "tshutter_mid": _SHUTTER_DURS["mid"],
+        "tshutter_slw": _SHUTTER_DURS["slw"],
+        "bshutter_fst": _SHUTTER_DURS["fst"],
+        "bshutter_mid": _SHUTTER_DURS["mid"],
+        "bshutter_slw": _SHUTTER_DURS["slw"],
+        "lcartain_fst": _CARTAIN_DURS["fst"],
+        "lcartain_mid": _CARTAIN_DURS["mid"],
+        "lcartain_slw": _CARTAIN_DURS["slw"],
+        "rcartain_fst": _CARTAIN_DURS["fst"],
+        "rcartain_mid": _CARTAIN_DURS["mid"],
+        "rcartain_slw": _CARTAIN_DURS["slw"],
+        "tcartain_fst": _CARTAIN_DURS["fst"],
+        "tcartain_mid": _CARTAIN_DURS["mid"],
+        "tcartain_slw": _CARTAIN_DURS["slw"],
+        "bcartain_fst": _CARTAIN_DURS["fst"],
+        "bcartain_mid": _CARTAIN_DURS["mid"],
+        "bcartain_slw": _CARTAIN_DURS["slw"],
+        "lscroll_fst": 0.35,
+        "lscroll_mid": 0.65,
+        "lscroll_slw": 1.10,
+        "rscroll_fst": 0.35,
+        "rscroll_mid": 0.65,
+        "rscroll_slw": 1.10,
+        "tscroll_fst": 0.35,
+        "tscroll_mid": 0.65,
+        "tscroll_slw": 1.10,
+        "bscroll_fst": 0.35,
+        "bscroll_mid": 0.65,
+        "bscroll_slw": 1.10,
+        "flash_red": 0.36,
+        "flash_white": 0.36,
+        "flash_black": 0.50,
+        "flash_blue": 0.33,
     }
+
+    def _build_transition_table(aspect_tag):
+        sh_h = f"gui/transitions/shutter_h_{aspect_tag}.png"
+        cu_h = f"gui/transitions/curtain_h_{aspect_tag}.png"
+        sh_v = "gui/transitions/shutter_v.png"
+        cu_v = "gui/transitions/curtain_v.png"
+        return {
+            "nowaitdisp": Pause(0.05),
+            "waitdisp": None,
+            "crossfade_fst": Dissolve(0.28),
+            "crossfade_mid": Dissolve(0.60),
+            "crossfade_slw": Dissolve(1.25),
+            # NScripter types 2..5: simultaneous multi-slat Venetian shutters
+            "lshutter_fst": ImageDissolve(sh_h, _SHUTTER_DURS["fst"], ramplen=8, reverse=False),
+            "lshutter_mid": ImageDissolve(sh_h, _SHUTTER_DURS["mid"], ramplen=8, reverse=False),
+            "lshutter_slw": ImageDissolve(sh_h, _SHUTTER_DURS["slw"], ramplen=8, reverse=False),
+            "rshutter_fst": ImageDissolve(sh_h, _SHUTTER_DURS["fst"], ramplen=8, reverse=True),
+            "rshutter_mid": ImageDissolve(sh_h, _SHUTTER_DURS["mid"], ramplen=8, reverse=True),
+            "rshutter_slw": ImageDissolve(sh_h, _SHUTTER_DURS["slw"], ramplen=8, reverse=True),
+            "tshutter_fst": ImageDissolve(sh_v, _SHUTTER_DURS["fst"], ramplen=8, reverse=False),
+            "tshutter_mid": ImageDissolve(sh_v, _SHUTTER_DURS["mid"], ramplen=8, reverse=False),
+            "tshutter_slw": ImageDissolve(sh_v, _SHUTTER_DURS["slw"], ramplen=8, reverse=False),
+            "bshutter_fst": ImageDissolve(sh_v, _SHUTTER_DURS["fst"], ramplen=8, reverse=True),
+            "bshutter_mid": ImageDissolve(sh_v, _SHUTTER_DURS["mid"], ramplen=8, reverse=True),
+            "bshutter_slw": ImageDissolve(sh_v, _SHUTTER_DURS["slw"], ramplen=8, reverse=True),
+            # NScripter types 6..9: cascading pleated curtain blinds
+            "lcartain_fst": ImageDissolve(cu_h, _CARTAIN_DURS["fst"], ramplen=8, reverse=False),
+            "lcartain_mid": ImageDissolve(cu_h, _CARTAIN_DURS["mid"], ramplen=8, reverse=False),
+            "lcartain_slw": ImageDissolve(cu_h, _CARTAIN_DURS["slw"], ramplen=8, reverse=False),
+            "rcartain_fst": ImageDissolve(cu_h, _CARTAIN_DURS["fst"], ramplen=8, reverse=True),
+            "rcartain_mid": ImageDissolve(cu_h, _CARTAIN_DURS["mid"], ramplen=8, reverse=True),
+            "rcartain_slw": ImageDissolve(cu_h, _CARTAIN_DURS["slw"], ramplen=8, reverse=True),
+            "tcartain_fst": ImageDissolve(cu_v, _CARTAIN_DURS["fst"], ramplen=8, reverse=False),
+            "tcartain_mid": ImageDissolve(cu_v, _CARTAIN_DURS["mid"], ramplen=8, reverse=False),
+            "tcartain_slw": ImageDissolve(cu_v, _CARTAIN_DURS["slw"], ramplen=8, reverse=False),
+            "bcartain_fst": ImageDissolve(cu_v, _CARTAIN_DURS["fst"], ramplen=8, reverse=True),
+            "bcartain_mid": ImageDissolve(cu_v, _CARTAIN_DURS["mid"], ramplen=8, reverse=True),
+            "bcartain_slw": ImageDissolve(cu_v, _CARTAIN_DURS["slw"], ramplen=8, reverse=True),
+            # NScripter types 11..14: directional scrolls
+            "lscroll_fst": PushMove(0.35, "pushleft"),
+            "lscroll_mid": PushMove(0.65, "pushleft"),
+            "lscroll_slw": PushMove(1.10, "pushleft"),
+            "rscroll_fst": PushMove(0.35, "pushright"),
+            "rscroll_mid": PushMove(0.65, "pushright"),
+            "rscroll_slw": PushMove(1.10, "pushright"),
+            "tscroll_fst": PushMove(0.35, "pushup"),
+            "tscroll_mid": PushMove(0.65, "pushup"),
+            "tscroll_slw": PushMove(1.10, "pushup"),
+            "bscroll_fst": PushMove(0.35, "pushdown"),
+            "bscroll_mid": PushMove(0.65, "pushdown"),
+            "bscroll_slw": PushMove(1.10, "pushdown"),
+            "flash_red": Fade(0.08, 0.0, 0.28, color="#ff0000"),
+            "flash_white": Fade(0.08, 0.0, 0.28, color="#ffffff"),
+            "flash_black": Fade(0.15, 0.0, 0.35, color="#000000"),
+            "flash_blue": Fade(0.08, 0.0, 0.25, color="#0044ff"),
+        }
+
+    TSUKI_TRANSITIONS = _build_transition_table("16x9")
+    TSUKI_TRANSITIONS_4X3 = _build_transition_table("4x3")
 
     TSUKI_DIRECTIONAL_TRANS = {
         k for k in TSUKI_TRANSITIONS
@@ -140,12 +206,28 @@ init -2 python:
         "ima_11b": "#9d011f",
     }
 
+    def tsuki_is_4x3():
+        return getattr(persistent, "aspect_mode", "4x3_ambient") != "16x9_full"
+
     def tsuki_get_transition(name):
         if name is None:
             return None
         if not isinstance(name, str):
             return name
-        return TSUKI_TRANSITIONS.get(name, Dissolve(0.45))
+        table = TSUKI_TRANSITIONS_4X3 if tsuki_is_4x3() else TSUKI_TRANSITIONS
+        return table.get(name, Dissolve(0.45))
+
+    def _tsuki_resolve_trans_duration(trans, t_obj):
+        if isinstance(trans, str) and trans in TSUKI_TRANSITION_DURATIONS:
+            return float(TSUKI_TRANSITION_DURATIONS[trans])
+        t_kwargs = getattr(t_obj, "kwargs", None) or {}
+        if "time" in t_kwargs and isinstance(t_kwargs["time"], (int, float)):
+            return float(t_kwargs["time"])
+        t_args = getattr(t_obj, "args", None) or ()
+        for arg in t_args:
+            if isinstance(arg, (int, float)) and not isinstance(arg, bool):
+                return float(arg)
+        return float(getattr(t_obj, "delay", 0.45) or 0.45)
 
     def _current_stage_prefs():
         return (
@@ -371,9 +453,8 @@ init -2 python:
         t = tsuki_get_transition(trans)
         if t is None:
             return
-        if persistent.aspect_mode != "16x9_full" and isinstance(trans, str) and trans in TSUKI_DIRECTIONAL_TRANS:
-            t_args = getattr(t, "args", None)
-            dur = float(t_args[0]) if (t_args and len(t_args) > 0) else float(getattr(t, "delay", 0.45) or 0.45)
+        if tsuki_is_4x3() and isinstance(trans, str) and trans in TSUKI_DIRECTIONAL_TRANS:
+            dur = _tsuki_resolve_trans_duration(trans, t)
             renpy.with_statement({
                 "master": t,
                 "pillars": Dissolve(min(dur, 0.35)),

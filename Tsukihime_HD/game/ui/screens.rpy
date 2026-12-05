@@ -147,6 +147,10 @@ init -1 python:
             self.amp_y = float(amp_y)
 
         def __call__(self, trans, st, at):
+            if renpy.variant("touch") or renpy.mobile:
+                trans.xoffset = 0
+                trans.yoffset = 0
+                return None
             nx, ny = _TITLE_PARALLAX.get_offset()
             trans.subpixel = True
             trans.xoffset = -nx * self.amp_x
@@ -412,7 +416,9 @@ init -1 python:
             is_default = self.preset.startswith("default_")
 
             # 1. Breathing high-altitude star glints & ultra-fine rising moonlight / crevice dust
-            for spec in self.specs:
+            _is_mob = bool(renpy.mobile or renpy.variant("mobile"))
+            _active_specs = self.specs[::2] if _is_mob else self.specs
+            for spec in _active_specs:
                 (kind, x0, y_bot, y_span, vy, ph0, sw_amp, sw_f, sw_p,
                  tw_f, tw_p, rot0, rot_sp, sc, alpha_pk) = spec
                 entry = base_renders.get(kind)
@@ -572,7 +578,7 @@ init -1 python:
                     pr.blit(base_cr, (0, 0))
                     rv.subpixel_blit(pr, (hx - ocx, hy - ocy))
 
-            renpy.redraw(self, 0)
+            renpy.redraw(self, 0.033 if _is_mob else 0)
             return rv
 
     TITLE_PARTICLES_DEFAULT_SKY = TitleParticleField("default_sky")
@@ -669,6 +675,10 @@ style button:
     hover_sound "audio/ui_hover.wav"
     activate_sound "audio/ui_click.wav"
 
+style button:
+    variant "touch"
+    hover_sound None
+
 style button_text is gui_text:
     properties gui.text_properties("button")
     yalign 0.5
@@ -689,6 +699,15 @@ style bar:
     right_gutter 11
     thumb_offset 11
 
+style bar:
+    variant "touch"
+    ysize 44
+    thumb Transform("gui/slider/hairline_thumb.png", zoom=2.0)
+    hover_thumb Transform("gui/slider/hairline_thumb_hover.png", zoom=2.0)
+    left_gutter 22
+    right_gutter 22
+    thumb_offset 22
+
 style vbar:
     xsize 6
     top_bar Solid("#dce8f524")
@@ -700,11 +719,19 @@ style scrollbar:
     thumb Solid("#8fa6be66")
     hover_thumb Solid("#a2c6e6cc")
 
+style scrollbar:
+    variant "touch"
+    ysize 10
+
 style vscrollbar:
     xsize 6
     base_bar Solid("#dce8f514")
     thumb Solid("#8fa6be66")
     hover_thumb Solid("#a2c6e6cc")
+
+style vscrollbar:
+    variant "touch"
+    xsize 10
 
 style slider:
     ysize 22
@@ -715,6 +742,15 @@ style slider:
     left_gutter 11
     right_gutter 11
     thumb_offset 11
+
+style slider:
+    variant "touch"
+    ysize 44
+    thumb Transform("gui/slider/hairline_thumb.png", zoom=2.0)
+    hover_thumb Transform("gui/slider/hairline_thumb_hover.png", zoom=2.0)
+    left_gutter 22
+    right_gutter 22
+    thumb_offset 22
 
 style vslider:
     xsize 22
@@ -732,8 +768,9 @@ style frame:
 ## ==============================================================================
 screen nvl(dialogue, items=None):
     $ is_4x3 = (persistent.aspect_mode != "16x9_full")
+    $ is_small = renpy.variant("small")
     $ veil_w = 1440 if is_4x3 else 1920
-    $ col_w = 1180 if is_4x3 else 1280
+    $ col_w = (1320 if is_4x3 else 1560) if is_small else (1180 if is_4x3 else 1280)
     $ cur_font = get_story_font()
     $ cur_size = int(persistent.nvl_font_size)
     $ has_content = bool(dialogue or items)
@@ -750,9 +787,9 @@ screen nvl(dialogue, items=None):
 
             vbox:
                 xalign 0.5
-                ypos 74
+                ypos (44 if is_small else 74)
                 xsize col_w
-                spacing 14
+                spacing (10 if is_small else 14)
 
                 for d in dialogue:
                     window:
@@ -768,7 +805,7 @@ screen nvl(dialogue, items=None):
                             font cur_font
                             size cur_size
                             color "#eef4fa"
-                            line_spacing 15
+                            line_spacing (12 if is_small else 15)
                             outlines [(1, "#000000cc", 0, 1)]
                             adjust_spacing False
 
@@ -862,23 +899,25 @@ style input:
 ## ==============================================================================
 screen choice(items):
     style_prefix "choice"
+    $ is_small = renpy.variant("small")
+    $ is_touch = renpy.variant("touch")
 
     add Solid("#070b147a")
 
     vbox:
         xalign 0.5
-        yalign 0.46
-        spacing 16
+        yalign 0.45
+        spacing (20 if is_small else 16)
 
         for idx, i in enumerate(items):
             $ was_chosen = bool(i.chosen)
 
             button:
                 action i.action
-                hover_sound "audio/ui_hover.wav"
+                hover_sound (None if is_touch else "audio/ui_hover.wav")
                 activate_sound "audio/ui_choice.wav"
-                xsize 1040
-                ysize 68
+                xsize (1280 if is_small else 1040)
+                ysize (90 if is_small else 68)
                 background Frame("gui/mist/choice_idle.png", 22, 20)
                 hover_background Frame("gui/mist/choice_hover.png", 22, 20)
                 padding (0, 0)
@@ -890,16 +929,16 @@ screen choice(items):
 
                     if was_chosen:
                         hbox:
-                            xpos 26
+                            xpos 28
                             yalign 0.5
                             spacing 6
-                            add Transform("gui/icons/check.png", zoom=0.46) yalign 0.5
-                            text ui_tr("已选", "Seen") size 13 color "#92cfb9" font "fonts/lxgw_xihei.ttf" yalign 0.5
+                            add Transform("gui/icons/check.png", zoom=(0.58 if is_small else 0.46)) yalign 0.5
+                            text ui_tr("已选", "Seen") size (17 if is_small else 13) color "#92cfb9" font "fonts/lxgw_xihei.ttf" yalign 0.5
 
                     text i.caption:
                         xalign 0.5
                         yalign 0.5
-                        size 25
+                        size (30 if is_small else 25)
                         color ("#9fb3c8" if was_chosen else "#eef4fa")
                         hover_color "#ffffff"
                         font get_story_font()
@@ -907,7 +946,7 @@ screen choice(items):
 
 
 ## ==============================================================================
-## Floating Soft Frosted Quick Menu (Zero 4:3 overlap!)
+## Floating Soft Frosted Quick Menu (Desktop Zero-4:3-Overlap + Touch Safe Dock)
 ## ==============================================================================
 default quick_menu = True
 
@@ -915,58 +954,92 @@ screen quick_menu():
     zorder 100
 
     if quick_menu and not main_menu and not renpy.showing("phase_a") and not renpy.showing("phase_b"):
-        $ qbuttons = [
-            ("Q.SAVE", QuickSave()),
-            ("Q.LOAD", QuickLoad()),
-            ("SAVE", ShowMenu("save")),
-            ("LOAD", ShowMenu("load")),
-            ("AUTO", Preference("auto-forward", "toggle")),
-            ("SKIP", Skip()),
-            ("TREE", ShowMenu("flowchart")),
-            ("LOG", ShowMenu("history")),
-            ("CONFIG", ShowMenu("preferences")),
-        ]
+        $ is_touch = renpy.variant("touch")
+        $ is_small = renpy.variant("small")
 
-        if persistent.aspect_mode != "16x9_full":
-            # 4:3 mode: sleek dark-frosted vertical dock centered cleanly inside the right 240px pillar (x=1680..1920)
-            # Uses quick_pill.png (dark translucent glass) so controls stay legible over bright white/daytime pillars!
+        if is_touch:
+            # Touch devices (Android phones & tablets): bottom-center frosted dock inset well clear
+            # of Android's left/right swipe-back edge zones and bottom gesture navigation bar!
+            $ touch_qbuttons = [
+                (ui_tr("回溯", "BACK"),  Rollback()),
+                (ui_tr("履历", "LOG"),   ShowMenu("history")),
+                (ui_tr("快进", "SKIP"),  Skip()),
+                (ui_tr("自动", "AUTO"),  Preference("auto-forward", "toggle")),
+                (ui_tr("快存", "Q.S"),   QuickSave()),
+                (ui_tr("快读", "Q.L"),   QuickLoad()),
+                (ui_tr("隐藏", "HIDE"),  HideInterface()),
+                (ui_tr("菜单", "MENU"),  ShowMenu("save")),
+            ]
             frame:
-                xpos 1800
-                xanchor 0.5
-                yalign 0.96
-                xsize 104
-                background Frame("gui/mist/quick_pill.png", 20, 16)
-                padding (10, 12)
-
-                vbox:
-                    xalign 0.5
-                    spacing 4
-                    for label_text, act in qbuttons:
-                        button:
-                            action act
-                            xsize 84
-                            ysize 30
-                            background None
-                            hover_background Frame("gui/mist/nav_hover.png", 12, 10)
-                            padding (0, 0)
-                            text label_text size 12 color "#b2c4d8" hover_color "#ffffff" selected_color "#a2c6e6" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
-        else:
-            # 16:9 widescreen mode: compact bottom-right floating capsule
-            frame:
-                xalign 0.988
-                yalign 0.990
-                background Frame("gui/mist/quick_pill.png", 20, 16)
-                padding (16, 6)
+                xalign 0.5
+                yalign (0.955 if is_small else 0.968)
+                background Frame("gui/mist/quick_pill.png", 24, 18)
+                padding ((18, 8) if is_small else (16, 6))
 
                 hbox:
-                    spacing 14
-                    for label_text, act in qbuttons:
+                    spacing (12 if is_small else 10)
+                    for label_text, act in touch_qbuttons:
                         button:
                             action act
+                            ysize (60 if is_small else 48)
                             background None
-                            hover_background None
-                            padding (2, 1)
-                            text label_text size 12 color "#92a5ba" hover_color "#ffffff" selected_color "#a2c6e6" font "fonts/lxgw_xihei.ttf"
+                            hover_background Frame("gui/mist/nav_hover.png", 14, 12)
+                            selected_background Frame("gui/mist/pill_active.png", 14, 12)
+                            padding ((20, 0) if is_small else (16, 0))
+                            text label_text size (20 if is_small else 16) color "#c8d6e6" hover_color "#ffffff" selected_color "#ffffff" font "fonts/lxgw_xihei.ttf" yalign 0.5
+        else:
+            $ qbuttons = [
+                ("Q.SAVE", QuickSave()),
+                ("Q.LOAD", QuickLoad()),
+                ("SAVE", ShowMenu("save")),
+                ("LOAD", ShowMenu("load")),
+                ("AUTO", Preference("auto-forward", "toggle")),
+                ("SKIP", Skip()),
+                ("TREE", ShowMenu("flowchart")),
+                ("LOG", ShowMenu("history")),
+                ("CONFIG", ShowMenu("preferences")),
+            ]
+
+            if persistent.aspect_mode != "16x9_full":
+                # 4:3 mode: sleek dark-frosted vertical dock centered cleanly inside the right 240px pillar (x=1680..1920)
+                # Uses quick_pill.png (dark translucent glass) so controls stay legible over bright white/daytime pillars!
+                frame:
+                    xpos 1800
+                    xanchor 0.5
+                    yalign 0.96
+                    xsize 104
+                    background Frame("gui/mist/quick_pill.png", 20, 16)
+                    padding (10, 12)
+
+                    vbox:
+                        xalign 0.5
+                        spacing 4
+                        for label_text, act in qbuttons:
+                            button:
+                                action act
+                                xsize 84
+                                ysize 30
+                                background None
+                                hover_background Frame("gui/mist/nav_hover.png", 12, 10)
+                                padding (0, 0)
+                                text label_text size 12 color "#b2c4d8" hover_color "#ffffff" selected_color "#a2c6e6" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
+            else:
+                # 16:9 widescreen mode: compact bottom-right floating capsule
+                frame:
+                    xalign 0.988
+                    yalign 0.990
+                    background Frame("gui/mist/quick_pill.png", 20, 16)
+                    padding (16, 6)
+
+                    hbox:
+                        spacing 14
+                        for label_text, act in qbuttons:
+                            button:
+                                action act
+                                background None
+                                hover_background None
+                                padding (2, 1)
+                                text label_text size 12 color "#92a5ba" hover_color "#ffffff" selected_color "#a2c6e6" font "fonts/lxgw_xihei.ttf"
 
 
 init python:
@@ -985,21 +1058,29 @@ screen main_menu():
         $ newest = renpy.newest_slot()
         $ tsuki_unlocked = is_tsukishoku_unlocked()
         $ cleared_cnt = get_cleared_endings_count()
+        $ is_small = renpy.variant("small")
+        $ is_mob_fx = bool(renpy.mobile or renpy.variant("mobile"))
+        $ mm_btn_w = 430 if is_small else 344
+        $ mm_btn_h = 60 if is_small else 46
+        $ mm_en_sz = 24 if is_small else 20
+        $ mm_zh_sz = 19 if is_small else 15
+        $ mm_zh_x = 308 if is_small else 248
 
         if tsuki_unlocked and renpy.loadable("gui/title_eclipse_moon.png") and renpy.loadable("gui/title_eclipse_kanji.png"):
-            # Post-5-Route Clear (Eclipse / 月蝕): Cobalt-Violet Starry Sky + Depth Mouse Micro-Parallax (4-10px)
+            # Post-5-Route Clear (Eclipse / 月蝕): Cobalt-Violet Starry Sky + Depth Micro-Parallax
             add "gui/main_menu_eclipse_sky.webp" at title_parallax_bg(amp_x=4.0, amp_y=2.8, base_zoom=1.014)
             add TITLE_PARTICLES_ECLIPSE_SKY at title_parallax_layer(amp_x=4.0, amp_y=2.8)
 
-            # Layer 1: Upper-sky moonlit cotton wisps drifting gently BEHIND the moon (3 seamless tiles for zero edge gaps)
-            fixed at title_parallax_layer(amp_x=5.0, amp_y=3.5):
-                xsize 1920
-                ysize 1080
-                hbox at title_cloud_loop_ltr(period=94.0, y_pos=0, alpha_val=0.86):
-                    spacing 0
-                    add "gui/title_cloud_high.png"
-                    add "gui/title_cloud_high.png"
-                    add "gui/title_cloud_high.png"
+            # Layer 1: Upper-sky moonlit cotton wisps (skipped on mobile to cut full-screen overdraw)
+            if not is_mob_fx:
+                fixed at title_parallax_layer(amp_x=5.0, amp_y=3.5):
+                    xsize 1920
+                    ysize 1080
+                    hbox at title_cloud_loop_ltr(period=94.0, y_pos=0, alpha_val=0.86):
+                        spacing 0
+                        add "gui/title_cloud_high.png"
+                        add "gui/title_cloud_high.png"
+                        add "gui/title_cloud_high.png"
 
             # Layer 2: Radiant Full Moon + Breathing Additive Ice-Cyan / Amethyst Corona
             fixed at title_parallax_layer(amp_x=6.0, amp_y=4.2):
@@ -1018,28 +1099,51 @@ screen main_menu():
                     add "gui/title_cloud_far.png"
                     add "gui/title_cloud_far.png"
 
-            # Layer 4: Ultra-fine ice-blue & pale-violet cloud-crevice dust + carved pearl `月姫` calligraphy
-            add TITLE_PARTICLES_ECLIPSE_MID at title_parallax_layer(amp_x=8.0, amp_y=5.4)
-            fixed at title_parallax_layer(amp_x=8.4, amp_y=5.6):
+            # Layer 4: Ultra-fine ice-blue & pale-violet cloud-crevice dust + foreground amethyst mist (lightened on mobile)
+            add TITLE_PARTICLES_ECLIPSE_MID at title_parallax_layer(amp_x=8.0, amp_y=5.2)
+            if not is_mob_fx:
+                fixed at title_parallax_layer(amp_x=8.2, amp_y=5.4):
+                    xsize 1920
+                    ysize 1080
+                    hbox at title_cloud_loop_ltr(period=34.0, y_pos=650, alpha_val=0.82, y_zoom=1.032):
+                        spacing 0
+                        add "gui/title_cloud_near.png"
+                        add "gui/title_cloud_near.png"
+                        add "gui/title_cloud_near.png"
+                    add TITLE_PARTICLES_ECLIPSE_FRONT
+
+            # Layer 5: Luminous alabaster `月姫` calligraphy strictly ABOVE all cloud layers (never occluded!)
+            fixed at title_parallax_layer(amp_x=9.0, amp_y=5.8):
                 xsize 1920
                 ysize 1080
                 add "gui/title_eclipse_kanji.png" xpos 1150 ypos 160
 
-            # Layer 5: Foreground silky translucent amethyst mist & sparse foreground crevice dust
-            fixed at title_parallax_layer(amp_x=10.0, amp_y=6.5):
+            # Layer 6: Fixed velvet-indigo left spine readability gradient (anchored to UI plane, 0px shift)
+            add "gui/title_eclipse_left_veil.png" xpos 0 ypos 0
+        elif tsuki_unlocked:
+            # Post-Clear Legacy Eclipse Fallback (only for old/custom packs missing title_eclipse_moon/kanji;
+            # keeps mist strictly below y=815 so `月姫` at y=215..789 is NEVER occluded by purple clouds!)
+            fixed at title_parallax_bg(amp_x=4.0, amp_y=2.8, base_zoom=1.014):
                 xsize 1920
                 ysize 1080
-                hbox at title_cloud_loop_ltr(period=34.0, y_pos=650, alpha_val=0.82, y_zoom=1.032):
+                add Transform("gui/main_menu.webp", matrixcolor=TintMatrix("#cdc6ff") * BrightnessMatrix(-0.02))
+            add TITLE_PARTICLES_ECLIPSE_SKY at title_parallax_layer(amp_x=4.0, amp_y=2.8)
+            fixed at title_parallax_layer(amp_x=6.0, amp_y=4.2):
+                xsize 1920
+                ysize 1080
+                add "gui/title_eclipse_corona.png" at title_corona_breathe
+            fixed at title_parallax_layer(amp_x=7.5, amp_y=5.0):
+                xsize 1920
+                ysize 1080
+                hbox at title_cloud_loop_ltr(period=42.0, y_pos=750, alpha_val=0.62, y_zoom=1.024):
                     spacing 0
                     add "gui/title_cloud_near.png"
                     add "gui/title_cloud_near.png"
                     add "gui/title_cloud_near.png"
-                add TITLE_PARTICLES_ECLIPSE_FRONT
-
-            # Layer 6: Fixed velvet-indigo left spine readability gradient (anchored to UI plane, 0px shift)
+            add TITLE_PARTICLES_ECLIPSE_MID at title_parallax_layer(amp_x=8.0, amp_y=5.4)
             add "gui/title_eclipse_left_veil.png" xpos 0 ypos 0
         else:
-            # Default Astronomical Night Title Screen + Depth Mouse Micro-Parallax (4.5-9px)
+            # Default Astronomical Night Title Screen + Depth Micro-Parallax
             fixed at title_parallax_bg(amp_x=4.5, amp_y=3.2, base_zoom=1.014):
                 xsize 1920
                 ysize 1080
@@ -1055,15 +1159,15 @@ screen main_menu():
         # Editorial Epigraph & Edition Header (Top-Left Spine X=136)
         vbox:
             xpos 136
-            ypos 148
-            spacing 14
+            ypos (100 if is_small else 148)
+            spacing 12
 
-            text "CLASSIC HD  ·  BYOA EDITION" size 12 color ("#bab4ec" if tsuki_unlocked else "#8398b0") font "fonts/lxgw_xihei.ttf" kerning 2
+            text "CLASSIC HD  ·  BYOA EDITION" size (15 if is_small else 12) color ("#bab4ec" if tsuki_unlocked else "#8398b0") font "fonts/lxgw_xihei.ttf" kerning 2
 
             vbox:
                 spacing 4
-                text "Blue Blue Glass Moon," size 30 color ("#f5f4ff" if tsuki_unlocked else "#eaf1f9") font "fonts/lora_italic.ttf"
-                text "Under The Crimson Air." size 30 color ("#d0c4f8" if tsuki_unlocked else "#a4bdd6") font "fonts/lora_italic.ttf"
+                text "Blue Blue Glass Moon," size (34 if is_small else 30) color ("#f5f4ff" if tsuki_unlocked else "#eaf1f9") font "fonts/lora_italic.ttf"
+                text "Under The Crimson Air." size (34 if is_small else 30) color ("#d0c4f8" if tsuki_unlocked else "#a4bdd6") font "fonts/lora_italic.ttf"
 
             fixed:
                 xsize 280
@@ -1074,8 +1178,8 @@ screen main_menu():
         # Soft Rounded Frosted-Mist Hover Menu Column (Flush X=136 spine!)
         vbox:
             xpos 116
-            ypos 360
-            spacing 4
+            ypos (288 if is_small else 360)
+            spacing (6 if is_small else 4)
 
             $ cont_hov = Frame("gui/mist/nav_hover.png", 18, 16) if newest else None
             $ std_hov = Frame("gui/mist/nav_hover.png", 18, 16)
@@ -1084,8 +1188,8 @@ screen main_menu():
 
             # 1. CONTINUE
             button:
-                xsize 344
-                ysize 46
+                xsize mm_btn_w
+                ysize mm_btn_h
                 action (FileLoad(newest, confirm=False) if newest else None)
                 background None
                 hover_background cont_hov
@@ -1094,14 +1198,14 @@ screen main_menu():
                 fixed:
                     xfill True
                     yfill True
-                    text "CONTINUE" xpos 20 yalign 0.5 size 20 font "fonts/lora_reg.ttf" kerning 3 color ("#dce6f2" if newest else "#485669") hover_color ("#ffffff" if newest else "#485669") insensitive_color "#485669"
+                    text "CONTINUE" xpos 20 yalign 0.5 size mm_en_sz font "fonts/lora_reg.ttf" kerning 3 color ("#dce6f2" if newest else "#485669") hover_color ("#ffffff" if newest else "#485669") insensitive_color "#485669"
                     if not is_ui_en():
-                        text "继续" xpos 248 yalign 0.52 size 15 font "fonts/lxgw_xihei.ttf" color ("#8fa3ba" if newest else "#3a4656") hover_color ("#dce8f5" if newest else "#3a4656") insensitive_color "#3a4656"
+                        text "继续" xpos mm_zh_x yalign 0.52 size mm_zh_sz font "fonts/lxgw_xihei.ttf" color ("#8fa3ba" if newest else "#3a4656") hover_color ("#dce8f5" if newest else "#3a4656") insensitive_color "#3a4656"
 
             # 2. NEW GAME
             button:
-                xsize 344
-                ysize 46
+                xsize mm_btn_w
+                ysize mm_btn_h
                 action Start()
                 background None
                 hover_background std_hov
@@ -1110,14 +1214,14 @@ screen main_menu():
                 fixed:
                     xfill True
                     yfill True
-                    text "NEW GAME" xpos 20 yalign 0.5 size 20 font "fonts/lora_reg.ttf" kerning 3 color "#e8f0f9" hover_color "#ffffff"
+                    text "NEW GAME" xpos 20 yalign 0.5 size mm_en_sz font "fonts/lora_reg.ttf" kerning 3 color "#e8f0f9" hover_color "#ffffff"
                     if not is_ui_en():
-                        text "初章" xpos 248 yalign 0.52 size 15 font "fonts/lxgw_xihei.ttf" color "#92a7be" hover_color "#eef4fa"
+                        text "初章" xpos mm_zh_x yalign 0.52 size mm_zh_sz font "fonts/lxgw_xihei.ttf" color "#92a7be" hover_color "#eef4fa"
 
             # 3. LOAD GAME
             button:
-                xsize 344
-                ysize 46
+                xsize mm_btn_w
+                ysize mm_btn_h
                 action ShowMenu("load")
                 background None
                 hover_background std_hov
@@ -1126,14 +1230,14 @@ screen main_menu():
                 fixed:
                     xfill True
                     yfill True
-                    text "LOAD GAME" xpos 20 yalign 0.5 size 20 font "fonts/lora_reg.ttf" kerning 3 color "#dce6f2" hover_color "#ffffff"
+                    text "LOAD GAME" xpos 20 yalign 0.5 size mm_en_sz font "fonts/lora_reg.ttf" kerning 3 color "#dce6f2" hover_color "#ffffff"
                     if not is_ui_en():
-                        text "读档" xpos 248 yalign 0.52 size 15 font "fonts/lxgw_xihei.ttf" color "#8fa3ba" hover_color "#dce8f5"
+                        text "读档" xpos mm_zh_x yalign 0.52 size mm_zh_sz font "fonts/lxgw_xihei.ttf" color "#8fa3ba" hover_color "#dce8f5"
 
             # 4. FLOWCHART
             button:
-                xsize 344
-                ysize 46
+                xsize mm_btn_w
+                ysize mm_btn_h
                 action ShowMenu("flowchart")
                 background None
                 hover_background std_hov
@@ -1142,14 +1246,14 @@ screen main_menu():
                 fixed:
                     xfill True
                     yfill True
-                    text "FLOWCHART" xpos 20 yalign 0.5 size 20 font "fonts/lora_reg.ttf" kerning 3 color "#dce6f2" hover_color "#ffffff"
+                    text "FLOWCHART" xpos 20 yalign 0.5 size mm_en_sz font "fonts/lora_reg.ttf" kerning 3 color "#dce6f2" hover_color "#ffffff"
                     if not is_ui_en():
-                        text "分支" xpos 248 yalign 0.52 size 15 font "fonts/lxgw_xihei.ttf" color "#8fa3ba" hover_color "#dce8f5"
+                        text "分支" xpos mm_zh_x yalign 0.52 size mm_zh_sz font "fonts/lxgw_xihei.ttf" color "#8fa3ba" hover_color "#dce8f5"
 
             # 5. GALLERY
             button:
-                xsize 344
-                ysize 46
+                xsize mm_btn_w
+                ysize mm_btn_h
                 action ShowMenu("cg_gallery")
                 background None
                 hover_background std_hov
@@ -1158,14 +1262,14 @@ screen main_menu():
                 fixed:
                     xfill True
                     yfill True
-                    text "GALLERY" xpos 20 yalign 0.5 size 20 font "fonts/lora_reg.ttf" kerning 3 color "#dce6f2" hover_color "#ffffff"
+                    text "GALLERY" xpos 20 yalign 0.5 size mm_en_sz font "fonts/lora_reg.ttf" kerning 3 color "#dce6f2" hover_color "#ffffff"
                     if not is_ui_en():
-                        text "画廊" xpos 248 yalign 0.52 size 15 font "fonts/lxgw_xihei.ttf" color "#8fa3ba" hover_color "#dce8f5"
+                        text "画廊" xpos mm_zh_x yalign 0.52 size mm_zh_sz font "fonts/lxgw_xihei.ttf" color "#8fa3ba" hover_color "#dce8f5"
 
             # 6. SOUND TEST
             button:
-                xsize 344
-                ysize 46
+                xsize mm_btn_w
+                ysize mm_btn_h
                 action ShowMenu("music_room")
                 background None
                 hover_background std_hov
@@ -1174,14 +1278,14 @@ screen main_menu():
                 fixed:
                     xfill True
                     yfill True
-                    text "SOUND TEST" xpos 20 yalign 0.5 size 20 font "fonts/lora_reg.ttf" kerning 3 color "#dce6f2" hover_color "#ffffff"
+                    text "SOUND TEST" xpos 20 yalign 0.5 size mm_en_sz font "fonts/lora_reg.ttf" kerning 3 color "#dce6f2" hover_color "#ffffff"
                     if not is_ui_en():
-                        text "音乐" xpos 248 yalign 0.52 size 15 font "fonts/lxgw_xihei.ttf" color "#8fa3ba" hover_color "#dce8f5"
+                        text "音乐" xpos mm_zh_x yalign 0.52 size mm_zh_sz font "fonts/lxgw_xihei.ttf" color "#8fa3ba" hover_color "#dce8f5"
 
             # 7. CONFIG
             button:
-                xsize 344
-                ysize 46
+                xsize mm_btn_w
+                ysize mm_btn_h
                 action ShowMenu("preferences")
                 background None
                 hover_background std_hov
@@ -1190,14 +1294,14 @@ screen main_menu():
                 fixed:
                     xfill True
                     yfill True
-                    text "CONFIG" xpos 20 yalign 0.5 size 20 font "fonts/lora_reg.ttf" kerning 3 color "#dce6f2" hover_color "#ffffff"
+                    text "CONFIG" xpos 20 yalign 0.5 size mm_en_sz font "fonts/lora_reg.ttf" kerning 3 color "#dce6f2" hover_color "#ffffff"
                     if not is_ui_en():
-                        text "设置" xpos 248 yalign 0.52 size 15 font "fonts/lxgw_xihei.ttf" color "#8fa3ba" hover_color "#dce8f5"
+                        text "设置" xpos mm_zh_x yalign 0.52 size mm_zh_sz font "fonts/lxgw_xihei.ttf" color "#8fa3ba" hover_color "#dce8f5"
 
             # 8. QUIT
             button:
-                xsize 344
-                ysize 46
+                xsize mm_btn_w
+                ysize mm_btn_h
                 action Quit(confirm=True)
                 activate_sound "audio/ui_cancel.wav"
                 background None
@@ -1207,19 +1311,19 @@ screen main_menu():
                 fixed:
                     xfill True
                     yfill True
-                    text "QUIT" xpos 20 yalign 0.5 size 20 font "fonts/lora_reg.ttf" kerning 3 color ("#d0ccf0" if tsuki_unlocked else "#b4c3d4") hover_color "#f0b4be"
+                    text "QUIT" xpos 20 yalign 0.5 size mm_en_sz font "fonts/lora_reg.ttf" kerning 3 color ("#d0ccf0" if tsuki_unlocked else "#b4c3d4") hover_color "#f0b4be"
                     if not is_ui_en():
-                        text "退出" xpos 248 yalign 0.52 size 15 font "fonts/lxgw_xihei.ttf" color ("#a49ed4" if tsuki_unlocked else "#798ca2") hover_color "#e2a2ad"
+                        text "退出" xpos mm_zh_x yalign 0.52 size mm_zh_sz font "fonts/lxgw_xihei.ttf" color ("#a49ed4" if tsuki_unlocked else "#798ca2") hover_color "#e2a2ad"
 
             # Special Epilogue Postscript: 「月蝕」ECLIPSE (Full 5-Route Climax Story!)
             if tsuki_unlocked:
-                null height 12
+                null height 10
                 add Solid("#dec89448", xsize=280, ysize=1) xpos 20
-                null height 8
+                null height 6
 
                 button:
-                    xsize 344
-                    ysize 48
+                    xsize mm_btn_w
+                    ysize (62 if is_small else 48)
                     action [SetVariable("flowchart_target_node_id", "ext_07"), Start("flowchart_jump_dispatcher")]
                     background None
                     hover_background ecl_hov
@@ -1229,39 +1333,43 @@ screen main_menu():
                         xfill True
                         yfill True
                         add "gui/mist/dot_gold.png" xpos 4 yalign 0.5
-                        text "ECLIPSE" xpos 24 yalign 0.5 size 20 font "fonts/lora_reg.ttf" kerning 3.5 color "#ebd49a" hover_color "#fff6dc"
+                        text "ECLIPSE" xpos 24 yalign 0.5 size mm_en_sz font "fonts/lora_reg.ttf" kerning 3.5 color "#ebd49a" hover_color "#fff6dc"
                         if not is_ui_en():
-                            text "「月蝕」" xpos 238 yalign 0.52 size 15 font "fonts/lxgw_xihei.ttf" color "#cbb378" hover_color "#fae7b8"
+                            text "「月蝕」" xpos (mm_zh_x - 10) yalign 0.52 size mm_zh_sz font "fonts/lxgw_xihei.ttf" color "#cbb378" hover_color "#fae7b8"
 
         hbox:
             xpos 136
-            yalign 0.945
+            yalign (0.94 if is_small else 0.945)
             spacing 14
 
             $ _mm_ft_col = "#a8a0cf" if tsuki_unlocked else "#73879e"
-            text f"ENDINGS  {cleared_cnt} / 9   ·   v{config.version}" size 12 color _mm_ft_col font "fonts/lxgw_xihei.ttf" kerning 1.5 yalign 0.5
-            text "·" size 12 color _mm_ft_col font "fonts/lxgw_xihei.ttf" yalign 0.5
+            text f"ENDINGS  {cleared_cnt} / 9   ·   v{config.version}" size (16 if is_small else 12) color _mm_ft_col font "fonts/lxgw_xihei.ttf" kerning 1.5 yalign 0.5
+            text "·" size (16 if is_small else 12) color _mm_ft_col font "fonts/lxgw_xihei.ttf" yalign 0.5
             button:
                 action OpenURL(OFFICIAL_GITHUB_URL)
                 background None
                 hover_background None
-                padding (0, 0)
+                padding ((12, 8) if is_small else (0, 0))
                 yalign 0.5
-                text "GitHub" size 12 color _mm_ft_col hover_color "#eef4fa" font "fonts/lxgw_xihei.ttf" kerning 1.0
-            text "·" size 12 color _mm_ft_col font "fonts/lxgw_xihei.ttf" yalign 0.5
+                text "GitHub" size (16 if is_small else 12) color _mm_ft_col hover_color "#eef4fa" font "fonts/lxgw_xihei.ttf" kerning 1.0
+            text "·" size (16 if is_small else 12) color _mm_ft_col font "fonts/lxgw_xihei.ttf" yalign 0.5
             button:
                 action OpenURL(OFFICIAL_BILIBILI_URL)
                 background None
                 hover_background None
-                padding (0, 0)
+                padding ((12, 8) if is_small else (0, 0))
                 yalign 0.5
-                text "Bilibili" size 12 color _mm_ft_col hover_color "#eef4fa" font "fonts/lxgw_xihei.ttf" kerning 1.0
+                text "Bilibili" size (16 if is_small else 12) color _mm_ft_col hover_color "#eef4fa" font "fonts/lxgw_xihei.ttf" kerning 1.0
+
+        key "K_AC_BACK" action Quit(confirm=True)
 
 
 ## ==============================================================================
 ## Floating Rounded Frosted-Mist Navigation Rail & Game Menu Shell (Exact Plan A!)
 ## ==============================================================================
 screen navigation():
+    style_prefix "navigation"
+    $ is_small = renpy.variant("small")
     # Floating Rounded Glass Sidebar Card (matching proposal_A_frosted_mist.jpg!)
     frame:
         xpos 28
@@ -1273,66 +1381,96 @@ screen navigation():
 
         vbox:
             xpos 34
-            ypos 38
+            ypos (32 if is_small else 38)
             spacing 6
 
             text "月 姫" size 36 color "#eef4fa" font "fonts/lxgw_xihei.ttf"
-            text f"CLASSIC HD  ·  v{config.version}" size 12 color "#7e92a8" font "fonts/lxgw_xihei.ttf" kerning 2.0
+            text f"CLASSIC HD  ·  v{config.version}" size (14 if is_small else 12) color "#7e92a8" font "fonts/lxgw_xihei.ttf" kerning 2.0
 
-        vbox:
-            xpos 20
-            ypos 156
-            spacing 6
+        if not main_menu:
+            $ nav_buttons = [
+                (ui_tr("返回物语", "Resume"),     Return(),                False, None),
+                (ui_tr("保存进度", "Save"),       ShowMenu("save"),        False, "save"),
+                (ui_tr("读取记录", "Load"),       ShowMenu("load"),        False, "load"),
+                (ui_tr("快捷读档", "Quick Load"), QuickLoad(),             False, None),
+                (ui_tr("物语图谱", "Flowchart"),  ShowMenu("flowchart"),   False, "flowchart"),
+                (ui_tr("画廊鉴赏", "Gallery"),    ShowMenu("cg_gallery"),  False, "cg_gallery"),
+                (ui_tr("音乐鉴赏", "Sound Test"), ShowMenu("music_room"),  False, "music_room"),
+                (ui_tr("文本履历", "History"),    ShowMenu("history"),     False, "history"),
+                (ui_tr("系统设置", "Config"),     ShowMenu("preferences"), False, "preferences"),
+                (ui_tr("操作说明", "Controls"),   ShowMenu("help"),        False, "help"),
+                (ui_tr("关于本作", "About"),      ShowMenu("about"),       False, "about"),
+                (ui_tr("标题画面", "Main Menu"),  MainMenu(),              False, None),
+                (ui_tr("退出游戏", "Quit"),       Quit(confirm=True),      True,  None),
+            ]
+        else:
+            $ nav_buttons = [
+                (ui_tr("返回标题", "Back"),       Return(),                False, None),
+                (ui_tr("读取记录", "Load"),       ShowMenu("load"),        False, "load"),
+                (ui_tr("物语图谱", "Flowchart"),  ShowMenu("flowchart"),   False, "flowchart"),
+                (ui_tr("画廊鉴赏", "Gallery"),    ShowMenu("cg_gallery"),  False, "cg_gallery"),
+                (ui_tr("音乐鉴赏", "Sound Test"), ShowMenu("music_room"),  False, "music_room"),
+                (ui_tr("系统设置", "Config"),     ShowMenu("preferences"), False, "preferences"),
+                (ui_tr("操作说明", "Controls"),   ShowMenu("help"),        False, "help"),
+                (ui_tr("关于本作", "About"),      ShowMenu("about"),       False, "about"),
+                (ui_tr("退出游戏", "Quit"),       Quit(confirm=True),      True,  None),
+            ]
 
-            if not main_menu:
-                $ nav_buttons = [
-                    (ui_tr("返回物语", "Resume"),     Return(),                False, None),
-                    (ui_tr("保存进度", "Save"),       ShowMenu("save"),        False, "save"),
-                    (ui_tr("读取记录", "Load"),       ShowMenu("load"),        False, "load"),
-                    (ui_tr("快捷读档", "Quick Load"), QuickLoad(),             False, None),
-                    (ui_tr("物语图谱", "Flowchart"),  ShowMenu("flowchart"),   False, "flowchart"),
-                    (ui_tr("画廊鉴赏", "Gallery"),    ShowMenu("cg_gallery"),  False, "cg_gallery"),
-                    (ui_tr("音乐鉴赏", "Sound Test"), ShowMenu("music_room"),  False, "music_room"),
-                    (ui_tr("文本履历", "History"),    ShowMenu("history"),     False, "history"),
-                    (ui_tr("系统设置", "Config"),     ShowMenu("preferences"), False, "preferences"),
-                    (ui_tr("操作说明", "Controls"),   ShowMenu("help"),        False, "help"),
-                    (ui_tr("关于本作", "About"),      ShowMenu("about"),       False, "about"),
-                    (ui_tr("标题画面", "Main Menu"),  MainMenu(),              False, None),
-                    (ui_tr("退出游戏", "Quit"),       Quit(confirm=True),      True,  None),
-                ]
-            else:
-                $ nav_buttons = [
-                    (ui_tr("返回标题", "Back"),       Return(),                False, None),
-                    (ui_tr("读取记录", "Load"),       ShowMenu("load"),        False, "load"),
-                    (ui_tr("物语图谱", "Flowchart"),  ShowMenu("flowchart"),   False, "flowchart"),
-                    (ui_tr("画廊鉴赏", "Gallery"),    ShowMenu("cg_gallery"),  False, "cg_gallery"),
-                    (ui_tr("音乐鉴赏", "Sound Test"), ShowMenu("music_room"),  False, "music_room"),
-                    (ui_tr("系统设置", "Config"),     ShowMenu("preferences"), False, "preferences"),
-                    (ui_tr("操作说明", "Controls"),   ShowMenu("help"),        False, "help"),
-                    (ui_tr("关于本作", "About"),      ShowMenu("about"),       False, "about"),
-                    (ui_tr("退出游戏", "Quit"),       Quit(confirm=True),      True,  None),
-                ]
+        $ nav_sel_bg = Frame("gui/mist/nav_sel.png", 18, 16)
+        $ nav_hov_bg = Frame("gui/mist/nav_hover.png", 18, 16)
+        $ nav_rose_bg = Frame("gui/mist/nav_rose_hover.png", 18, 16)
 
-            $ nav_sel_bg = Frame("gui/mist/nav_sel.png", 18, 16)
-            $ nav_hov_bg = Frame("gui/mist/nav_hover.png", 18, 16)
-            $ nav_rose_bg = Frame("gui/mist/nav_rose_hover.png", 18, 16)
+        if is_small:
+            viewport:
+                xpos 18
+                ypos 140
+                xsize 270
+                ysize 854
+                scrollbars "vertical"
+                vscrollbar_unscrollable "hide"
+                draggable True
+                mousewheel True
 
-            for zh_lbl, nact, is_quit, scr_tag in nav_buttons:
-                $ is_cur_nav = bool(scr_tag and renpy.get_screen(scr_tag))
-                button:
-                    action nact
-                    xsize 266
-                    ysize 48
-                    background (nav_sel_bg if is_cur_nav else None)
-                    hover_background (nav_rose_bg if is_quit else (nav_sel_bg if is_cur_nav else nav_hov_bg))
-                    padding (0, 0)
+                vbox:
+                    spacing 8
+                    for zh_lbl, nact, is_quit, scr_tag in nav_buttons:
+                        $ is_cur_nav = bool(scr_tag and renpy.get_screen(scr_tag))
+                        button:
+                            action nact
+                            xsize 254
+                            ysize 64
+                            background (nav_sel_bg if is_cur_nav else None)
+                            hover_background (nav_rose_bg if is_quit else (nav_sel_bg if is_cur_nav else nav_hov_bg))
+                            padding (0, 0)
 
-                    fixed:
-                        xfill True
-                        yfill True
-                        if is_cur_nav:
-                            add "gui/mist/dot_accent.png" xpos 18 yalign 0.5
-                        text zh_lbl xpos (38 if is_cur_nav else 28) yalign 0.5 size 17 font ("fonts/lxgw_xihei.ttf" if is_cur_nav else "fonts/lxgw_xihei.ttf") color ("#ffffff" if is_cur_nav else ("#b0becf" if is_quit else "#b2c1d3")) hover_color ("#f2b6c0" if is_quit else "#ffffff")
+                            fixed:
+                                xfill True
+                                yfill True
+                                if is_cur_nav:
+                                    add "gui/mist/dot_accent.png" xpos 16 yalign 0.5
+                                text zh_lbl xpos (36 if is_cur_nav else 24) yalign 0.5 size 22 font "fonts/lxgw_xihei.ttf" color ("#ffffff" if is_cur_nav else ("#b0becf" if is_quit else "#c4d2e2")) hover_color ("#f2b6c0" if is_quit else "#ffffff")
+        else:
+            vbox:
+                xpos 20
+                ypos 156
+                spacing 6
+
+                for zh_lbl, nact, is_quit, scr_tag in nav_buttons:
+                    $ is_cur_nav = bool(scr_tag and renpy.get_screen(scr_tag))
+                    button:
+                        action nact
+                        xsize 266
+                        ysize 48
+                        background (nav_sel_bg if is_cur_nav else None)
+                        hover_background (nav_rose_bg if is_quit else (nav_sel_bg if is_cur_nav else nav_hov_bg))
+                        padding (0, 0)
+
+                        fixed:
+                            xfill True
+                            yfill True
+                            if is_cur_nav:
+                                add "gui/mist/dot_accent.png" xpos 18 yalign 0.5
+                            text zh_lbl xpos (38 if is_cur_nav else 28) yalign 0.5 size 17 font "fonts/lxgw_xihei.ttf" color ("#ffffff" if is_cur_nav else ("#b0becf" if is_quit else "#b2c1d3")) hover_color ("#f2b6c0" if is_quit else "#ffffff")
 
 
 screen game_menu(title, scroll=None, subtitle=""):
@@ -1348,7 +1486,7 @@ screen game_menu(title, scroll=None, subtitle=""):
         spacing 20
         text title size 32 color "#eef4fa" font "fonts/lxgw_xihei.ttf" yalign 0.5
         if subtitle:
-            text subtitle size 14 color "#7e92a8" font "fonts/lxgw_xihei.ttf" yalign 0.62
+            text subtitle size (17 if renpy.variant("small") else 14) color "#7e92a8" font "fonts/lxgw_xihei.ttf" yalign 0.62
 
     frame:
         style "game_menu_outer_frame"
@@ -1396,14 +1534,33 @@ screen game_menu(title, scroll=None, subtitle=""):
 
     if main_menu:
         key "game_menu" action ShowMenu("main_menu")
+        key "K_AC_BACK" action ShowMenu("main_menu")
+    else:
+        key "K_AC_BACK" action Return()
 
+
+style navigation_frame is frame
+style navigation_viewport is viewport
+style navigation_side is side
+style navigation_vscrollbar is vscrollbar
+style navigation_button is button
+style navigation_text is gui_text
+
+style navigation_viewport:
+    xsize 256
+
+style navigation_side:
+    spacing 4
+
+style navigation_vscrollbar:
+    unscrollable gui.unscrollable
 
 style game_menu_outer_frame is empty
 style game_menu_navigation_frame is empty
 style game_menu_content_frame is empty
-style game_menu_viewport is gui_viewport
-style game_menu_side is gui_side
-style game_menu_scrollbar is gui_vscrollbar
+style game_menu_viewport is viewport
+style game_menu_side is side
+style game_menu_vscrollbar is vscrollbar
 
 style game_menu_outer_frame:
     top_padding 114
@@ -1418,7 +1575,7 @@ style game_menu_content_frame:
     yfill True
 
 style game_menu_viewport:
-    xsize 1484
+    xsize 1462
 
 style game_menu_vscrollbar:
     unscrollable gui.unscrollable
@@ -1439,6 +1596,8 @@ screen load():
     use file_slots(ui_tr("读取记录", "Load"), ui_tr("选择存档继续物语旅程", "Select a save slot to resume"))
 
 screen file_slots(title, subtitle=""):
+    $ is_touch = renpy.variant("touch")
+    $ is_small = renpy.variant("small")
     use game_menu(title, subtitle=subtitle):
         fixed:
             xsize 1484
@@ -1446,119 +1605,179 @@ screen file_slots(title, subtitle=""):
 
             grid 3 2:
                 xalign 0.5
-                ypos 8
-                spacing 28
+                ypos (4 if is_touch else 8)
+                spacing (22 if is_touch else 28)
 
                 for i in range(6):
                     $ slot = i + 1
                     $ slot_occupied = FileLoadable(slot)
 
-                    fixed:
-                        xsize 452
-                        ysize 336
-
-                        button:
-                            action FileAction(slot)
-                            xfill True
-                            yfill True
+                    if is_touch:
+                        # Touch layout: Delete button sits in a dedicated non-overlapping bottom row!
+                        frame:
+                            xsize 452
+                            ysize 346
                             background Frame("gui/mist/card.png", 24, 24)
-                            hover_background Frame("gui/mist/card_sel.png", 24, 24)
-                            padding (24, 16)
+                            padding (18, 12)
 
                             vbox:
                                 spacing 8
                                 xalign 0.5
 
-                                fixed:
-                                    xsize 404
-                                    ysize 229
-                                    add Frame("gui/mist/thumb_bg.png", 16, 16) xsize 404 ysize 229
-                                    text ui_tr("空栏位", "Empty") size 15 color "#526275" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
-                                    if slot_occupied:
-                                        add AlphaMask(FileScreenshot(slot), Frame("gui/mist/mask_rr12.png", 16, 16)) xalign 0.5 yalign 0.5
+                                button:
+                                    action FileAction(slot)
+                                    xsize 416
+                                    ysize 270
+                                    background None
+                                    hover_background Frame("gui/mist/nav_hover.png", 16, 14)
+                                    padding (6, 4)
+
+                                    vbox:
+                                        spacing 6
+                                        xalign 0.5
+
+                                        fixed:
+                                            xsize 404
+                                            ysize 229
+                                            add Frame("gui/mist/thumb_bg.png", 16, 16) xsize 404 ysize 229
+                                            text ui_tr("空栏位", "Empty") size 17 color "#526275" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
+                                            if slot_occupied:
+                                                add AlphaMask(FileScreenshot(slot), Frame("gui/mist/mask_rr12.png", 16, 16)) xalign 0.5 yalign 0.5
+
+                                        hbox:
+                                            xsize 404
+                                            ysize 26
+                                            text (f"Slot {slot:02d}" if is_ui_en() else f"存档 {slot:02d}") size 17 color "#a2c6e6" font "fonts/lxgw_xihei.ttf" yalign 0.5
+                                            text FileTime(slot, format=_("{#file_time}%Y-%m-%d  %H:%M"), empty=ui_tr("尚未保存", "Empty")) size 15 color "#8b9db2" font "fonts/lxgw_xihei.ttf" xalign 1.0 yalign 0.5
 
                                 hbox:
-                                    xsize 404
-                                    ysize 22
-                                    text (f"Slot {slot:02d}" if is_ui_en() else f"存档 {slot:02d}") size 15 color "#a2c6e6" font "fonts/lxgw_xihei.ttf" yalign 0.5
-                                    text FileTime(slot, format=_("{#file_time}%Y-%m-%d  %H:%M"), empty=ui_tr("尚未保存", "Empty")) size 13 color "#8b9db2" font "fonts/lxgw_xihei.ttf" xalign 1.0 yalign 0.5
+                                    xsize 416
+                                    ysize 44
+                                    spacing 10
 
-                                fixed:
-                                    xsize 340
-                                    ysize 24
-                                    clipping True
-                                    text FileSaveName(slot) size 13 color "#d2deec" font "fonts/lxgw_xihei.ttf" yalign 0.5
+                                    fixed:
+                                        xsize (304 if slot_occupied else 416)
+                                        ysize 44
+                                        clipping True
+                                        text FileSaveName(slot) size 15 color "#d2deec" font "fonts/lxgw_xihei.ttf" yalign 0.5
 
-                            key "save_delete" action FileDelete(slot)
+                                    if slot_occupied:
+                                        button:
+                                            action FileDelete(slot)
+                                            activate_sound "audio/ui_cancel.wav"
+                                            xsize 100
+                                            ysize 42
+                                            yalign 0.5
+                                            background Frame("gui/mist/pill_idle.png", 14, 12)
+                                            hover_background Frame("gui/mist/pill_rose.png", 14, 12)
+                                            text ui_tr("删除", "Delete") size 16 color "#e8b4be" hover_color "#ffffff" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
+                    else:
+                        fixed:
+                            xsize 452
+                            ysize 336
 
-                        if slot_occupied:
                             button:
-                                action FileDelete(slot)
-                                activate_sound "audio/ui_cancel.wav"
-                                xpos 428
-                                xanchor 1.0
-                                ypos 282
-                                xsize 54
-                                ysize 26
-                                background Frame("gui/mist/pill_idle.png", 12, 10)
-                                hover_background Frame("gui/mist/pill_rose.png", 12, 10)
-                                text ui_tr("删除", "Del") size 12 color "#a8b9cc" hover_color "#fae0e4" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
+                                action FileAction(slot)
+                                xfill True
+                                yfill True
+                                background Frame("gui/mist/card.png", 24, 24)
+                                hover_background Frame("gui/mist/card_sel.png", 24, 24)
+                                padding (24, 16)
+
+                                vbox:
+                                    spacing 8
+                                    xalign 0.5
+
+                                    fixed:
+                                        xsize 404
+                                        ysize 229
+                                        add Frame("gui/mist/thumb_bg.png", 16, 16) xsize 404 ysize 229
+                                        text ui_tr("空栏位", "Empty") size 15 color "#526275" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
+                                        if slot_occupied:
+                                            add AlphaMask(FileScreenshot(slot), Frame("gui/mist/mask_rr12.png", 16, 16)) xalign 0.5 yalign 0.5
+
+                                    hbox:
+                                        xsize 404
+                                        ysize 22
+                                        text (f"Slot {slot:02d}" if is_ui_en() else f"存档 {slot:02d}") size 15 color "#a2c6e6" font "fonts/lxgw_xihei.ttf" yalign 0.5
+                                        text FileTime(slot, format=_("{#file_time}%Y-%m-%d  %H:%M"), empty=ui_tr("尚未保存", "Empty")) size 13 color "#8b9db2" font "fonts/lxgw_xihei.ttf" xalign 1.0 yalign 0.5
+
+                                    fixed:
+                                        xsize 340
+                                        ysize 24
+                                        clipping True
+                                        text FileSaveName(slot) size 13 color "#d2deec" font "fonts/lxgw_xihei.ttf" yalign 0.5
+
+                                key "save_delete" action FileDelete(slot)
+
+                            if slot_occupied:
+                                button:
+                                    action FileDelete(slot)
+                                    activate_sound "audio/ui_cancel.wav"
+                                    xpos 428
+                                    xanchor 1.0
+                                    ypos 282
+                                    xsize 54
+                                    ysize 26
+                                    background Frame("gui/mist/pill_idle.png", 12, 10)
+                                    hover_background Frame("gui/mist/pill_rose.png", 12, 10)
+                                    text ui_tr("删除", "Del") size 12 color "#a8b9cc" hover_color "#fae0e4" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
 
             # Soft Rounded Capsule Pagination Bar
             frame:
                 xalign 0.5
-                ypos 748
+                ypos (742 if is_touch else 748)
                 background Frame("gui/mist/seg_track.png", 26, 22)
-                padding (10, 6)
+                padding ((12, 8) if is_touch else (10, 6))
 
                 hbox:
-                    spacing 6
+                    spacing (8 if is_touch else 6)
 
                     button:
                         action FilePagePrevious()
-                        ysize 38
+                        ysize (54 if is_touch else 38)
                         background None
                         hover_background Frame("gui/mist/pill_hover.png", 20, 16)
-                        padding (16, 0)
-                        text ui_tr("上一页", "Prev") size 14 color "#a8b9cc" hover_color "#ffffff" font "fonts/lxgw_xihei.ttf" yalign 0.5
+                        padding ((24, 0) if is_touch else (16, 0))
+                        text ui_tr("上一页", "Prev") size (18 if is_touch else 14) color "#a8b9cc" hover_color "#ffffff" font "fonts/lxgw_xihei.ttf" yalign 0.5
 
                     if config.has_autosave:
                         button:
                             action FilePage("auto")
-                            xsize 68
-                            ysize 38
+                            xsize (84 if is_touch else 68)
+                            ysize (54 if is_touch else 38)
                             background None
                             hover_background Frame("gui/mist/pill_hover.png", 20, 16)
                             selected_background Frame("gui/mist/pill_active.png", 20, 16)
-                            text ui_tr("自动", "Auto") size 14 color "#9fb0c4" hover_color "#ffffff" selected_color "#ffffff" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
+                            text ui_tr("自动", "Auto") size (18 if is_touch else 14) color "#9fb0c4" hover_color "#ffffff" selected_color "#ffffff" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
 
                     if config.has_quicksave:
                         button:
                             action FilePage("quick")
-                            xsize 68
-                            ysize 38
+                            xsize (84 if is_touch else 68)
+                            ysize (54 if is_touch else 38)
                             background None
                             hover_background Frame("gui/mist/pill_hover.png", 20, 16)
                             selected_background Frame("gui/mist/pill_active.png", 20, 16)
-                            text ui_tr("快捷", "Quick") size 14 color "#9fb0c4" hover_color "#ffffff" selected_color "#ffffff" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
+                            text ui_tr("快捷", "Quick") size (18 if is_touch else 14) color "#9fb0c4" hover_color "#ffffff" selected_color "#ffffff" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
 
                     for page in range(1, 10):
                         button:
                             action FilePage(page)
-                            xsize 44
-                            ysize 38
+                            xsize (58 if is_touch else 44)
+                            ysize (54 if is_touch else 38)
                             background None
                             hover_background Frame("gui/mist/pill_hover.png", 20, 16)
                             selected_background Frame("gui/mist/pill_active.png", 20, 16)
-                            text f"{page:02d}" size 14 color "#9fb0c4" hover_color "#ffffff" selected_color "#ffffff" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
+                            text f"{page:02d}" size (17 if is_touch else 14) color "#9fb0c4" hover_color "#ffffff" selected_color "#ffffff" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
 
                     button:
                         action FilePageNext()
-                        ysize 38
+                        ysize (54 if is_touch else 38)
                         background None
                         hover_background Frame("gui/mist/pill_hover.png", 20, 16)
-                        padding (16, 0)
-                        text ui_tr("下一页", "Next") size 14 color "#a8b9cc" hover_color "#ffffff" font "fonts/lxgw_xihei.ttf" yalign 0.5
+                        padding ((24, 0) if is_touch else (16, 0))
+                        text ui_tr("下一页", "Next") size (18 if is_touch else 14) color "#a8b9cc" hover_color "#ffffff" font "fonts/lxgw_xihei.ttf" yalign 0.5
 
 
 ## ==============================================================================
@@ -1570,24 +1789,39 @@ screen preferences():
 
     default pref_tab = "display"
 
+    $ is_touch = renpy.variant("touch")
+    $ is_small = renpy.variant("small")
+    $ is_mobile_os = bool(renpy.android or renpy.mobile or renpy.variant("mobile"))
     $ main_pct = get_main_vol_pct()
     $ bgm_pct = get_bgm_vol_pct()
     $ sfx_pct = get_sfx_vol_pct()
     $ cleared_cnt = get_cleared_endings_count()
     $ tsuki_ok = is_tsukishoku_unlocked()
 
-    $ tab_defs = [
-        ("display",  ui_tr("画面与演出", "Display")),
-        ("reading",  ui_tr("阅读与字体", "Reading")),
-        ("audio",    ui_tr("声音与快进", "Audio & Skip")),
-        ("heroines", ui_tr("人物好感",   "Heroines")),
-    ]
+    if renpy.android:
+        $ tab_defs = [
+            ("display",  ui_tr("画面", "Display")),
+            ("reading",  ui_tr("阅读", "Reading")),
+            ("audio",    ui_tr("声音", "Audio")),
+            ("heroines", ui_tr("好感", "Heroines")),
+            ("storage",  ui_tr("数据管理", "Data")),
+        ]
+    else:
+        $ tab_defs = [
+            ("display",  ui_tr("画面与演出", "Display")),
+            ("reading",  ui_tr("阅读与快进", "Reading & Skip")),
+            ("audio",    ui_tr("声音设置",   "Audio")),
+            ("heroines", ui_tr("人物好感",   "Heroines")),
+        ]
     $ is_en = is_ui_en()
+    $ tab_btn_w = (166 if renpy.android else 184)
+    $ tab_bar_w = (len(tab_defs) * (tab_btn_w + 4) + 8)
+    $ toggle_zoom = 1.45 if is_touch else 1.0
 
-    use game_menu(ui_tr("系统设置", "Config"), subtitle=ui_tr("显示、阅读与声音", "Display, reading & audio")):
+    use game_menu(ui_tr("系统设置", "Config"), scroll=("viewport" if is_small else None), subtitle=ui_tr("显示、阅读与声音", "Display, reading & audio")):
         vbox:
             xsize 1444
-            spacing 26
+            spacing 24
 
             # ------------------------------------------------------------------
             # Floating Capsule Segmented Tab Bar + Reset Defaults + Bilingual Toggle
@@ -1595,8 +1829,8 @@ screen preferences():
             hbox:
                 xsize 1444
                 frame:
-                    xsize 760
-                    ysize 54
+                    xsize tab_bar_w
+                    ysize (64 if is_touch else 54)
                     background Frame("gui/mist/seg_track.png", 26, 22)
                     padding (6, 6)
 
@@ -1606,11 +1840,11 @@ screen preferences():
                             $ is_t = (pref_tab == tid)
                             button:
                                 action [SetScreenVariable("pref_tab", tid), Function(tsuki_on_pref_tab_click, tid)]
-                                xsize 184
-                                ysize 42
+                                xsize tab_btn_w
+                                ysize (52 if is_touch else 42)
                                 background (Frame("gui/mist/pill_active.png", 20, 16) if is_t else None)
                                 hover_background (Frame("gui/mist/pill_active.png", 20, 16) if is_t else Frame("gui/mist/pill_hover.png", 20, 16))
-                                text tlbl size 16 color ("#ffffff" if is_t else "#a8b8cb") font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
+                                text tlbl size (18 if is_touch else 16) color ("#ffffff" if is_t else "#a8b8cb") font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
 
                 # Right-aligned Reset Defaults + UI Language Capsule Switcher (简体中文 | English)
                 hbox:
@@ -1623,85 +1857,125 @@ screen preferences():
                             ui_tr("确定要将所有画面、阅读、声音与快进设置恢复为默认值吗？", "Restore all display, reading, audio, and skip settings to defaults?"),
                             Function(tsuki_reset_default_preferences),
                         )
-                        ysize 40
+                        ysize (52 if is_touch else 40)
                         background Frame("gui/mist/pill_idle.png", 18, 14)
                         hover_background Frame("gui/mist/pill_rose.png", 18, 14)
-                        padding (16, 0)
+                        padding ((20, 0) if is_touch else (16, 0))
                         yalign 0.5
-                        text ui_tr("恢复默认", "Defaults") size 13 color "#b8c7d8" hover_color "#fae0e4" font "fonts/lxgw_xihei.ttf" yalign 0.5
+                        text ui_tr("恢复默认", "Defaults") size (16 if is_touch else 13) color "#b8c7d8" hover_color "#fae0e4" font "fonts/lxgw_xihei.ttf" yalign 0.5
 
-                    text ui_tr("界面语言", "UI Language") size 13 color "#8294aa" font "fonts/lxgw_xihei.ttf" yalign 0.5
+                    if not renpy.android:
+                        text ui_tr("界面语言", "UI Language") size 13 color "#8294aa" font "fonts/lxgw_xihei.ttf" yalign 0.5
                     frame:
-                        xsize 204
-                        ysize 46
+                        xsize (216 if is_touch else 204)
+                        ysize (56 if is_touch else 46)
                         background Frame("gui/mist/seg_track.png", 22, 18)
                         padding (4, 4)
                         hbox:
                             spacing 4
                             button:
                                 action SetField(persistent, "ui_lang", "zh")
-                                xsize 96
-                                ysize 38
+                                xsize (102 if is_touch else 96)
+                                ysize (48 if is_touch else 38)
                                 background (Frame("gui/mist/pill_active.png", 18, 14) if not is_en else None)
                                 hover_background (Frame("gui/mist/pill_active.png", 18, 14) if not is_en else Frame("gui/mist/pill_hover.png", 18, 14))
-                                text "简体中文" size 13 color ("#ffffff" if not is_en else "#a4b5c8") font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
+                                text "简体中文" size (16 if is_touch else 13) color ("#ffffff" if not is_en else "#a4b5c8") font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
                             button:
                                 action SetField(persistent, "ui_lang", "en")
-                                xsize 96
-                                ysize 38
+                                xsize (102 if is_touch else 96)
+                                ysize (48 if is_touch else 38)
                                 background (Frame("gui/mist/pill_active.png", 18, 14) if is_en else None)
                                 hover_background (Frame("gui/mist/pill_active.png", 18, 14) if is_en else Frame("gui/mist/pill_hover.png", 18, 14))
-                                text "English" size 13 color ("#ffffff" if is_en else "#a4b5c8") font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
+                                text "English" size (16 if is_touch else 13) color ("#ffffff" if is_en else "#a4b5c8") font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
 
             # ==================================================================
-            # TAB 1: DISPLAY & STAGE FX (Exact 1:1 Proposal A Layout!)
+            # TAB 1: DISPLAY & STAGE FX (Desktop Display Mode / Mobile Rollback Side)
             # ==================================================================
             if pref_tab == "display":
                 vbox:
                     xsize 1444
                     spacing 24
 
-                    # Card 1: Display Mode with Recessed Capsule Switch
-                    frame:
-                        xsize 1444
-                        ysize 98
-                        background Frame("gui/mist/card.png", 24, 24)
-                        padding (32, 0)
+                    # Card 1: Desktop Window/Fullscreen OR Mobile Touch Rollback Side
+                    if not is_mobile_os:
+                        frame:
+                            xsize 1444
+                            ysize 98
+                            background Frame("gui/mist/card.png", 24, 24)
+                            padding (32, 0)
 
-                        hbox:
-                            xfill True
-                            yalign 0.5
-                            vbox:
-                                spacing 5
-                                text ui_tr("显示模式", "Display Mode") size 18 color "#eef4fa" font "fonts/lxgw_xihei.ttf"
-                                text ui_tr("快捷键 Alt+Enter / F", "Shortcut: Alt+Enter / F") size 13 color "#8294aa" font "fonts/lxgw_xihei.ttf"
-
-                            frame:
-                                xalign 1.0
+                            hbox:
+                                xfill True
                                 yalign 0.5
-                                xsize 312
-                                ysize 48
-                                background Frame("gui/mist/seg_track.png", 24, 20)
-                                padding (4, 4)
+                                vbox:
+                                    spacing 5
+                                    text ui_tr("显示模式", "Display Mode") size 18 color "#eef4fa" font "fonts/lxgw_xihei.ttf"
+                                    text ui_tr("快捷键 Alt+Enter / F", "Shortcut: Alt+Enter / F") size 13 color "#8294aa" font "fonts/lxgw_xihei.ttf"
 
-                                hbox:
-                                    spacing 4
-                                    button:
-                                        action Preference("display", "window")
-                                        xsize 150
-                                        ysize 40
-                                        background None
-                                        hover_background Frame("gui/mist/pill_hover.png", 20, 16)
-                                        selected_background Frame("gui/mist/pill_active.png", 20, 16)
-                                        text ui_tr("窗口模式", "Window") size 15 color "#a4b5c8" hover_color "#ffffff" selected_color "#ffffff" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
-                                    button:
-                                        action Preference("display", "fullscreen")
-                                        xsize 150
-                                        ysize 40
-                                        background None
-                                        hover_background Frame("gui/mist/pill_hover.png", 20, 16)
-                                        selected_background Frame("gui/mist/pill_active.png", 20, 16)
-                                        text ui_tr("全屏模式", "Fullscreen") size 15 color "#a4b5c8" hover_color "#ffffff" selected_color "#ffffff" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
+                                frame:
+                                    xalign 1.0
+                                    yalign 0.5
+                                    xsize 312
+                                    ysize 48
+                                    background Frame("gui/mist/seg_track.png", 24, 20)
+                                    padding (4, 4)
+
+                                    hbox:
+                                        spacing 4
+                                        button:
+                                            action Preference("display", "window")
+                                            xsize 150
+                                            ysize 40
+                                            background None
+                                            hover_background Frame("gui/mist/pill_hover.png", 20, 16)
+                                            selected_background Frame("gui/mist/pill_active.png", 20, 16)
+                                            text ui_tr("窗口模式", "Window") size 15 color "#a4b5c8" hover_color "#ffffff" selected_color "#ffffff" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
+                                        button:
+                                            action Preference("display", "fullscreen")
+                                            xsize 150
+                                            ysize 40
+                                            background None
+                                            hover_background Frame("gui/mist/pill_hover.png", 20, 16)
+                                            selected_background Frame("gui/mist/pill_active.png", 20, 16)
+                                            text ui_tr("全屏模式", "Fullscreen") size 15 color "#a4b5c8" hover_color "#ffffff" selected_color "#ffffff" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
+                    elif is_touch:
+                        frame:
+                            xsize 1444
+                            ysize 110
+                            background Frame("gui/mist/card.png", 24, 24)
+                            padding (32, 0)
+
+                            hbox:
+                                xfill True
+                                yalign 0.5
+                                vbox:
+                                    spacing 5
+                                    text ui_tr("侧边点击回溯（Rollback Side）", "Touch Rollback Side") size 20 color "#eef4fa" font "fonts/lxgw_xihei.ttf"
+                                    text ui_tr("点击屏幕左侧或右侧快速回溯上一页（也支持向右滑动）", "Tap left or right screen edge to roll back (swipe right also works)") size 15 color "#8294aa" font "fonts/lxgw_xihei.ttf"
+
+                                frame:
+                                    xalign 1.0
+                                    yalign 0.5
+                                    xsize 432
+                                    ysize 58
+                                    background Frame("gui/mist/seg_track.png", 24, 20)
+                                    padding (4, 4)
+
+                                    hbox:
+                                        spacing 4
+                                        for rval, rzh, ren_lbl in [
+                                            ("disable", "关闭", "Off"),
+                                            ("left",    "左侧", "Left"),
+                                            ("right",   "右侧", "Right"),
+                                        ]:
+                                            button:
+                                                action Preference("rollback side", rval)
+                                                xsize 138
+                                                ysize 50
+                                                background None
+                                                hover_background Frame("gui/mist/pill_hover.png", 20, 16)
+                                                selected_background Frame("gui/mist/pill_active.png", 20, 16)
+                                                text ui_tr(rzh, ren_lbl) size 17 color "#a4b5c8" hover_color "#ffffff" selected_color "#ffffff" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
 
                     # Section 2: Aspect Ratio 3 Soft Rounded Schematic Cards
                     vbox:
@@ -1709,8 +1983,12 @@ screen preferences():
                         hbox:
                             xpos 8
                             spacing 16
-                            text ui_tr("画面比例", "Aspect Ratio") size 18 color "#eef4fa" font "fonts/lxgw_xihei.ttf" yalign 0.5
-                            text ui_tr("默认 4:3 柔焦边，完整保留原画", "Default 4:3 ambient framing preserves full artwork") size 13 color "#8294aa" font "fonts/lxgw_xihei.ttf" yalign 0.55
+                            text ui_tr("画面比例", "Aspect Ratio") size (20 if is_touch else 18) color "#eef4fa" font "fonts/lxgw_xihei.ttf" yalign 0.5
+                            text (
+                                ui_tr("手机推荐 16:9 满屏，平板/桌面推荐 4:3 柔焦边", "16:9 Full recommended on phones; 4:3 Ambient on tablets/PC")
+                                if is_mobile_os else
+                                ui_tr("默认 4:3 柔焦边，完整保留原画", "Default 4:3 ambient framing preserves full artwork")
+                            ) size (15 if is_touch else 13) color "#8294aa" font "fonts/lxgw_xihei.ttf" yalign 0.55
 
                         hbox:
                             spacing 24
@@ -1735,13 +2013,13 @@ screen preferences():
                                         spacing 14
 
                                         add sch_img xalign 0.5
-                                        text albl size 17 color ("#ffffff" if is_a else "#c2d0e0") font "fonts/lxgw_xihei.ttf" xalign 0.5
-                                        text adesc size 13 color ("#a4bfd9" if is_a else "#7e90a6") font "fonts/lxgw_xihei.ttf" xalign 0.5
+                                        text albl size (19 if is_touch else 17) color ("#ffffff" if is_a else "#c2d0e0") font "fonts/lxgw_xihei.ttf" xalign 0.5
+                                        text adesc size (15 if is_touch else 13) color ("#a4bfd9" if is_a else "#7e90a6") font "fonts/lxgw_xihei.ttf" xalign 0.5
 
                     # Card 3: Grouped Frosted Panel for Stage FX Pill Toggle Switches
                     frame:
                         xsize 1444
-                        ysize 206
+                        ysize (220 if is_touch else 206)
                         background Frame("gui/mist/card.png", 24, 24)
                         padding (32, 8)
 
@@ -1752,65 +2030,67 @@ screen preferences():
 
                             fixed:
                                 xfill True
-                                ysize 92
+                                ysize (100 if is_touch else 92)
                                 hbox:
                                     xfill True
                                     yalign 0.5
                                     vbox:
                                         spacing 5
-                                        text ui_tr("环境光调色", "Ambient Sprite Tint") size 18 color "#eef4fa" font "fonts/lxgw_xihei.ttf"
-                                        text ui_tr("随场景时段调整立绘色调", "Adjust character tint to match scene time") size 13 color "#8294aa" font "fonts/lxgw_xihei.ttf"
+                                        text ui_tr("环境光调色", "Ambient Sprite Tint") size (20 if is_touch else 18) color "#eef4fa" font "fonts/lxgw_xihei.ttf"
+                                        text ui_tr("随场景时段调整立绘色调", "Adjust character tint to match scene time") size (15 if is_touch else 13) color "#8294aa" font "fonts/lxgw_xihei.ttf"
                                     button:
                                         action [ToggleField(persistent, "enable_ambient_lighting"), Function(tsuki_refresh_stage)]
                                         xalign 1.0
                                         yalign 0.5
                                         background None
-                                        padding (4, 4)
-                                        add ("gui/mist/toggle_on.png" if persistent.enable_ambient_lighting else "gui/mist/toggle_off.png")
+                                        padding ((12, 10) if is_touch else (4, 4))
+                                        add Transform(("gui/mist/toggle_on.png" if persistent.enable_ambient_lighting else "gui/mist/toggle_off.png"), zoom=toggle_zoom)
 
                             add Solid("#dce8f51a", xsize=1380, ysize=1)
 
                             fixed:
                                 xfill True
-                                ysize 92
+                                ysize (100 if is_touch else 92)
                                 hbox:
                                     xfill True
                                     yalign 0.5
                                     vbox:
                                         spacing 5
-                                        text ui_tr("镜头微动", "Subtle Camera Motion") size 18 color "#eef4fa" font "fonts/lxgw_xihei.ttf"
-                                        text ui_tr("在 CG 与转场叠加微幅缓动", "Gentle camera drift on event CGs") size 13 color "#8294aa" font "fonts/lxgw_xihei.ttf"
+                                        text ui_tr("镜头微动", "Subtle Camera Motion") size (20 if is_touch else 18) color "#eef4fa" font "fonts/lxgw_xihei.ttf"
+                                        text ui_tr("在 CG 与转场叠加微幅缓动", "Gentle camera drift on event CGs") size (15 if is_touch else 13) color "#8294aa" font "fonts/lxgw_xihei.ttf"
                                     button:
                                         action [ToggleField(persistent, "enable_cinematic_motion"), Function(tsuki_refresh_stage)]
                                         xalign 1.0
                                         yalign 0.5
                                         background None
-                                        padding (4, 4)
-                                        add ("gui/mist/toggle_on.png" if persistent.enable_cinematic_motion else "gui/mist/toggle_off.png")
+                                        padding ((12, 10) if is_touch else (4, 4))
+                                        add Transform(("gui/mist/toggle_on.png" if persistent.enable_cinematic_motion else "gui/mist/toggle_off.png"), zoom=toggle_zoom)
 
             # ==================================================================
-            # TAB 2: READING & TYPOGRAPHY (Rounded Live NVL Preview + Soft Cards)
+            # TAB 2: READING, TYPOGRAPHY & SKIPPING (Live Preview + Fonts + Sliders + Skip)
             # ==================================================================
             elif pref_tab == "reading":
+                $ prev_outer_h = 244 if is_small else 276
+                $ prev_inner_h = prev_outer_h - 24
                 vbox:
                     xsize 1444
-                    spacing 22
+                    spacing (18 if is_small else 22)
 
-                    # Rounded Frosted Frame around Live NVL Preview Stage (252px net height + clipping + 12px corners)
+                    # Rounded Frosted Frame around Live NVL Preview Stage
                     frame:
                         xsize 1444
-                        ysize 276
+                        ysize prev_outer_h
                         background Frame("gui/mist/card.png", 24, 24)
                         padding (12, 12)
 
                         fixed:
                             xsize 1420
-                            ysize 252
+                            ysize prev_inner_h
                             clipping True
-                            add Frame("gui/mist/thumb_bg.png", 16, 16) xsize 1420 ysize 252
+                            add Frame("gui/mist/thumb_bg.png", 16, 16) xsize 1420 ysize prev_inner_h
                             if renpy.loadable("images/bg/bg_40d.webp"):
-                                add AlphaMask(Transform("images/bg/bg_40d.webp", crop=(0.0, 0.30, 1.0, 0.236), crop_relative=True, xysize=(1420, 252)), Frame("gui/mist/mask_rr12.png", 16, 16))
-                            add AlphaMask(Transform(Solid("#060a12"), alpha=persistent.nvl_opacity, xsize=1420, ysize=252), Frame("gui/mist/mask_rr12.png", 16, 16))
+                                add AlphaMask(Transform("images/bg/bg_40d.webp", crop=(0.0, 0.30, 1.0, 0.236), crop_relative=True, xysize=(1420, prev_inner_h)), Frame("gui/mist/mask_rr12.png", 16, 16))
+                            add AlphaMask(Transform(Solid("#060a12"), alpha=persistent.nvl_opacity, xsize=1420, ysize=prev_inner_h), Frame("gui/mist/mask_rr12.png", 16, 16))
 
                             frame:
                                 xpos 22
@@ -1821,26 +2101,26 @@ screen preferences():
 
                             vbox:
                                 xpos 28
-                                ypos 50
+                                ypos (44 if is_small else 50)
                                 xsize 1364
-                                spacing 8
+                                spacing (6 if is_small else 8)
                                 text ui_tr("——啊，今晚的月色，竟然如此动人。", "—Ah, the moon is so beautiful tonight."):
                                     font get_story_font()
                                     size int(persistent.nvl_font_size)
                                     color "#eef4fa"
-                                    line_spacing 8
+                                    line_spacing (6 if is_small else 8)
                                     outlines [(1, "#000000cc", 0, 1)]
                                 text ui_tr("推开坡道尽头洋馆的铁门，夜风轻轻拂过被苍蓝月光照亮的庭院。", "Pushing open the iron gate at the hilltop, a cool breeze drifts across the moonlit courtyard."):
                                     font get_story_font()
                                     size int(persistent.nvl_font_size)
                                     color "#eef4fa"
-                                    line_spacing 8
+                                    line_spacing (6 if is_small else 8)
                                     outlines [(1, "#000000cc", 0, 1)]
 
-                    # Story Font Selector (3 Rounded Frosted Cards)
+                    # Story Font Selector (3 Rounded Frosted Cards — graceful optional font support)
                     vbox:
                         spacing 12
-                        text ui_tr("正文字体", "Story Font") xpos 8 size 18 color "#eef4fa" font "fonts/lxgw_xihei.ttf"
+                        text ui_tr("正文字体", "Story Font") xpos 8 size (20 if is_touch else 18) color "#eef4fa" font "fonts/lxgw_xihei.ttf"
                         hbox:
                             spacing 22
                             for fkey, flbl, fdesc in [
@@ -1848,26 +2128,28 @@ screen preferences():
                                 ("kai",  ui_tr("霞鹜文楷", "LXGW WenKai"),  ui_tr("楷书风格，观感柔和",   "Soft calligraphic style")),
                                 ("sans", ui_tr("思源黑体", "Noto Sans"),    ui_tr("无衬线体，清晰利落",   "Clean modern sans-serif")),
                             ]:
-                                $ is_f = (persistent.story_font == fkey)
+                                $ f_avail = is_story_font_available(fkey)
+                                $ is_f = (f_avail and persistent.story_font == fkey) or (fkey == "song" and not is_story_font_available(persistent.story_font))
+                                $ f_prev = get_story_font_preview(fkey)
                                 button:
-                                    action SetField(persistent, "story_font", fkey)
+                                    action (SetField(persistent, "story_font", fkey) if f_avail else None)
                                     xsize 466
-                                    ysize 92
+                                    ysize (102 if is_touch else 92)
                                     background (Frame("gui/mist/card_sel.png", 24, 24) if is_f else Frame("gui/mist/card.png", 24, 24))
-                                    hover_background (Frame("gui/mist/card_sel.png", 24, 24) if is_f else Frame("gui/mist/card_hover.png", 24, 24))
+                                    hover_background (Frame("gui/mist/card_sel.png", 24, 24) if is_f else (Frame("gui/mist/card_hover.png", 24, 24) if f_avail else Frame("gui/mist/card.png", 24, 24)))
                                     padding (26, 0)
                                     vbox:
                                         yalign 0.5
                                         spacing 5
-                                        text flbl size 19 color ("#ffffff" if is_f else "#ccd8e6") font STORY_FONT_MAP[fkey][0]
-                                        text fdesc size 13 color ("#a4bfd9" if is_f else "#7e90a6") font "fonts/lxgw_xihei.ttf"
+                                        text flbl size (21 if is_touch else 19) color ("#ffffff" if is_f else ("#ccd8e6" if f_avail else "#66788e")) font f_prev
+                                        text (fdesc if f_avail else ui_tr("未包含在当前数据包中（可选扩展字库）", "Optional font (not in current pack)")) size (14 if is_touch else 13) color ("#a4bfd9" if is_f else ("#7e90a6" if f_avail else "#5b6d82")) font "fonts/lxgw_xihei.ttf"
 
                     # Grouped Rounded Glass Card for 2x2 Smooth Circular-Thumb Sliders
                     frame:
                         xsize 1444
-                        ysize 236
+                        ysize (276 if is_touch else 236)
                         background Frame("gui/mist/card.png", 24, 24)
-                        padding (34, 26)
+                        padding (34, (22 if is_touch else 24))
 
                         hbox:
                             xfill True
@@ -1876,46 +2158,96 @@ screen preferences():
 
                             vbox:
                                 xsize 650
-                                spacing 34
+                                spacing (26 if is_touch else 34)
 
                                 vbox:
-                                    spacing 12
+                                    spacing 10
                                     hbox:
                                         xfill True
-                                        text ui_tr("正文字号", "Font Size") size 16 color "#eef4fa" font "fonts/lxgw_xihei.ttf"
-                                        text f"{int(persistent.nvl_font_size)} px" size 16 color "#a2c6e6" font "fonts/lxgw_xihei.ttf" xalign 1.0
-                                    bar value FieldValue(persistent, "nvl_font_size", range=14, offset=26, step=1) xfill True
+                                        text ui_tr("正文字号", "Font Size") size (18 if is_touch else 16) color "#eef4fa" font "fonts/lxgw_xihei.ttf"
+                                        text f"{int(persistent.nvl_font_size)} px" size (18 if is_touch else 16) color "#a2c6e6" font "fonts/lxgw_xihei.ttf" xalign 1.0
+                                    bar value FieldValue(persistent, "nvl_font_size", range=(22 if is_small else 14), offset=26, step=1) xfill True
 
                                 vbox:
-                                    spacing 12
+                                    spacing 10
                                     hbox:
                                         xfill True
-                                        text ui_tr("NVL 暗幕浓度", "NVL Veil Opacity") size 16 color "#eef4fa" font "fonts/lxgw_xihei.ttf"
-                                        text f"{int(round(persistent.nvl_opacity * 100))}%" size 16 color "#a2c6e6" font "fonts/lxgw_xihei.ttf" xalign 1.0
+                                        text ui_tr("NVL 暗幕浓度", "NVL Veil Opacity") size (18 if is_touch else 16) color "#eef4fa" font "fonts/lxgw_xihei.ttf"
+                                        text f"{int(round(persistent.nvl_opacity * 100))}%" size (18 if is_touch else 16) color "#a2c6e6" font "fonts/lxgw_xihei.ttf" xalign 1.0
                                     bar value FieldValue(persistent, "nvl_opacity", range=0.55, offset=0.35, step=0.02) xfill True
 
                             vbox:
                                 xsize 650
-                                spacing 34
+                                spacing (26 if is_touch else 34)
 
                                 vbox:
-                                    spacing 12
+                                    spacing 10
                                     hbox:
                                         xfill True
-                                        text ui_tr("文字显示速度", "Text Speed") size 16 color "#eef4fa" font "fonts/lxgw_xihei.ttf"
-                                        text ui_tr("最右侧即瞬间全显", "Rightmost = instant") size 13 color "#8294aa" font "fonts/lxgw_xihei.ttf" xalign 1.0 yalign 0.5
+                                        text ui_tr("文字显示速度", "Text Speed") size (18 if is_touch else 16) color "#eef4fa" font "fonts/lxgw_xihei.ttf"
+                                        text ui_tr("最右侧即瞬间全显", "Rightmost = instant") size (15 if is_touch else 13) color "#8294aa" font "fonts/lxgw_xihei.ttf" xalign 1.0 yalign 0.5
                                     bar value Preference("text speed") xfill True
 
                                 vbox:
-                                    spacing 12
+                                    spacing 10
                                     hbox:
                                         xfill True
-                                        text ui_tr("自动阅读等待", "Auto-Forward Delay") size 16 color "#eef4fa" font "fonts/lxgw_xihei.ttf"
-                                        text ui_tr("控制 AUTO 翻页停顿", "Controls AUTO advance pace") size 13 color "#8294aa" font "fonts/lxgw_xihei.ttf" xalign 1.0 yalign 0.5
+                                        text ui_tr("自动阅读等待", "Auto-Forward Delay") size (18 if is_touch else 16) color "#eef4fa" font "fonts/lxgw_xihei.ttf"
+                                        text ui_tr("控制 AUTO 翻页停顿", "Controls AUTO advance pace") size (15 if is_touch else 13) color "#8294aa" font "fonts/lxgw_xihei.ttf" xalign 1.0 yalign 0.5
                                     bar value Preference("auto-forward time") xfill True
 
+                    # 2-Column Skipping Pill Switches Card (mirrors the 2x2 slider layout above)
+                    frame:
+                        xsize 1444
+                        ysize (110 if is_touch else 96)
+                        background Frame("gui/mist/card.png", 24, 24)
+                        padding (34, 0)
+
+                        hbox:
+                            xfill True
+                            yalign 0.5
+                            spacing 24
+
+                            hbox:
+                                xsize 664
+                                yalign 0.5
+                                vbox:
+                                    spacing 4
+                                    yalign 0.5
+                                    text ui_tr("允许快进未读文本", "Skip Unseen Text") size (19 if is_touch else 17) color "#eef4fa" font "fonts/lxgw_xihei.ttf"
+                                    text (
+                                        ui_tr("点击底栏「快进」可快进未读剧情", "Allow SKIP button on unread lines")
+                                        if is_touch else
+                                        ui_tr("按住 Ctrl 或点击 SKIP 可快进未读剧情", "Allow Ctrl / SKIP on unread lines")
+                                    ) size (14 if is_touch else 13) color "#8294aa" font "fonts/lxgw_xihei.ttf"
+                                button:
+                                    action Preference("skip", "toggle")
+                                    xalign 1.0
+                                    yalign 0.5
+                                    background None
+                                    padding ((12, 10) if is_touch else (4, 4))
+                                    add Transform(("gui/mist/toggle_on.png" if _preferences.skip_unseen else "gui/mist/toggle_off.png"), zoom=toggle_zoom)
+
+                            add Solid("#dce8f51a", xsize=1, ysize=(58 if is_touch else 48)) yalign 0.5
+
+                            hbox:
+                                xsize 663
+                                yalign 0.5
+                                vbox:
+                                    spacing 4
+                                    yalign 0.5
+                                    text ui_tr("选择后继续快进", "Skip After Choices") size (19 if is_touch else 17) color "#eef4fa" font "fonts/lxgw_xihei.ttf"
+                                    text ui_tr("做出选择支后保持快进状态", "Stay in skip mode after choices") size (14 if is_touch else 13) color "#8294aa" font "fonts/lxgw_xihei.ttf"
+                                button:
+                                    action Preference("after choices", "toggle")
+                                    xalign 1.0
+                                    yalign 0.5
+                                    background None
+                                    padding ((12, 10) if is_touch else (4, 4))
+                                    add Transform(("gui/mist/toggle_on.png" if _preferences.skip_after_choices else "gui/mist/toggle_off.png"), zoom=toggle_zoom)
+
             # ==================================================================
-            # TAB 3: AUDIO & SKIPPING (2 Calm Grouped Frosted Glass Cards)
+            # TAB 3: AUDIO MIXER (Master + BGM + SFX with Mute & Test)
             # ==================================================================
             elif pref_tab == "audio":
                 vbox:
@@ -1925,7 +2257,7 @@ screen preferences():
                     # Card 1: Audio Mixer (Master + BGM + SFX with Mute & Test)
                     frame:
                         xsize 1444
-                        ysize 380
+                        ysize (450 if is_touch else 380)
                         background Frame("gui/mist/card.png", 24, 24)
                         padding (34, 20)
 
@@ -1940,21 +2272,21 @@ screen preferences():
                                     xfill True
                                     vbox:
                                         spacing 3
-                                        text ui_tr("总音量（Master）", "Master Volume") size 17 color "#eef4fa" font "fonts/lxgw_xihei.ttf"
-                                        text ui_tr("统一缩放全部音乐与音效通道", "Global scale for all audio channels") size 12 color "#8294aa" font "fonts/lxgw_xihei.ttf"
+                                        text ui_tr("总音量（Master）", "Master Volume") size (19 if is_touch else 17) color "#eef4fa" font "fonts/lxgw_xihei.ttf"
+                                        text ui_tr("统一缩放全部音乐与音效通道", "Global scale for all audio channels") size (14 if is_touch else 12) color "#8294aa" font "fonts/lxgw_xihei.ttf"
                                     hbox:
                                         xalign 1.0
                                         yalign 0.5
                                         spacing 14
-                                        text f"{main_pct}%" size 19 color "#a2c6e6" font "fonts/lxgw_xihei.ttf" yalign 0.5 min_width 58
+                                        text f"{main_pct}%" size (21 if is_touch else 19) color "#a2c6e6" font "fonts/lxgw_xihei.ttf" yalign 0.5 min_width 64
                                         button:
                                             action Preference("all mute", "toggle")
-                                            xsize 116
-                                            ysize 36
+                                            xsize (136 if is_touch else 116)
+                                            ysize (50 if is_touch else 36)
                                             background Frame("gui/mist/pill_idle.png", 20, 16)
                                             hover_background Frame("gui/mist/pill_hover.png", 20, 16)
                                             selected_background Frame("gui/mist/pill_rose.png", 20, 16)
-                                            text ui_tr("全部静音", "Mute All") size 13 color "#b8c7d8" hover_color "#ffffff" selected_color "#fae0e4" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
+                                            text ui_tr("全部静音", "Mute All") size (16 if is_touch else 13) color "#b8c7d8" hover_color "#ffffff" selected_color "#fae0e4" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
                                 bar value Preference("main volume") xfill True
 
                             add Solid("#dce8f51a", xsize=1376, ysize=1)
@@ -1965,21 +2297,21 @@ screen preferences():
                                     xfill True
                                     vbox:
                                         spacing 3
-                                        text ui_tr("背景音乐（BGM）", "Music Volume (BGM)") size 17 color "#eef4fa" font "fonts/lxgw_xihei.ttf"
-                                        text ui_tr("2000 原版原声带", "2000 Original Soundtrack") size 12 color "#8294aa" font "fonts/lxgw_xihei.ttf"
+                                        text ui_tr("背景音乐（BGM）", "Music Volume (BGM)") size (19 if is_touch else 17) color "#eef4fa" font "fonts/lxgw_xihei.ttf"
+                                        text ui_tr("2000 原版原声带", "2000 Original Soundtrack") size (14 if is_touch else 12) color "#8294aa" font "fonts/lxgw_xihei.ttf"
                                     hbox:
                                         xalign 1.0
                                         yalign 0.5
                                         spacing 14
-                                        text f"{bgm_pct}%" size 19 color "#a2c6e6" font "fonts/lxgw_xihei.ttf" yalign 0.5 min_width 58
+                                        text f"{bgm_pct}%" size (21 if is_touch else 19) color "#a2c6e6" font "fonts/lxgw_xihei.ttf" yalign 0.5 min_width 64
                                         button:
                                             action Preference("music mute", "toggle")
-                                            xsize 116
-                                            ysize 36
+                                            xsize (136 if is_touch else 116)
+                                            ysize (50 if is_touch else 36)
                                             background Frame("gui/mist/pill_idle.png", 20, 16)
                                             hover_background Frame("gui/mist/pill_hover.png", 20, 16)
                                             selected_background Frame("gui/mist/pill_rose.png", 20, 16)
-                                            text ui_tr("静音", "Mute") size 13 color "#b8c7d8" hover_color "#ffffff" selected_color "#fae0e4" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
+                                            text ui_tr("静音", "Mute") size (16 if is_touch else 13) color "#b8c7d8" hover_color "#ffffff" selected_color "#fae0e4" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
                                 bar value Preference("music volume") xfill True
 
                             add Solid("#dce8f51a", xsize=1376, ysize=1)
@@ -1990,79 +2322,151 @@ screen preferences():
                                     xfill True
                                     vbox:
                                         spacing 3
-                                        text ui_tr("音效音量（SFX）", "Sound Volume (SFX)") size 17 color "#eef4fa" font "fonts/lxgw_xihei.ttf"
-                                        text ui_tr("环境音效与界面按键音", "Ambient & UI sound effects") size 12 color "#8294aa" font "fonts/lxgw_xihei.ttf"
+                                        text ui_tr("音效音量（SFX）", "Sound Volume (SFX)") size (19 if is_touch else 17) color "#eef4fa" font "fonts/lxgw_xihei.ttf"
+                                        text ui_tr("环境音效与界面按键音", "Ambient & UI sound effects") size (14 if is_touch else 12) color "#8294aa" font "fonts/lxgw_xihei.ttf"
                                     hbox:
                                         xalign 1.0
                                         yalign 0.5
                                         spacing 12
-                                        text f"{sfx_pct}%" size 19 color "#a2c6e6" font "fonts/lxgw_xihei.ttf" yalign 0.5 min_width 58
+                                        text f"{sfx_pct}%" size (21 if is_touch else 19) color "#a2c6e6" font "fonts/lxgw_xihei.ttf" yalign 0.5 min_width 64
                                         button:
                                             action Preference("sound mute", "toggle")
-                                            xsize 92
-                                            ysize 36
+                                            xsize (112 if is_touch else 92)
+                                            ysize (50 if is_touch else 36)
                                             background Frame("gui/mist/pill_idle.png", 20, 16)
                                             hover_background Frame("gui/mist/pill_hover.png", 20, 16)
                                             selected_background Frame("gui/mist/pill_rose.png", 20, 16)
-                                            text ui_tr("静音", "Mute") size 13 color "#b8c7d8" hover_color "#ffffff" selected_color "#fae0e4" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
+                                            text ui_tr("静音", "Mute") size (16 if is_touch else 13) color "#b8c7d8" hover_color "#ffffff" selected_color "#fae0e4" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
                                         button:
                                             action Play("sound", "audio/ui_choice.wav")
-                                            xsize 104
-                                            ysize 36
+                                            xsize (126 if is_touch else 104)
+                                            ysize (50 if is_touch else 36)
                                             background Frame("gui/mist/pill_active.png", 20, 16)
                                             hover_background Frame("gui/mist/pill_hover.png", 20, 16)
-                                            text ui_tr("试听音效", "Test SFX") size 13 color "#eef4fa" hover_color "#ffffff" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
+                                            text ui_tr("试听音效", "Test SFX") size (16 if is_touch else 13) color "#eef4fa" hover_color "#ffffff" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
                                 bar value Preference("sound volume") xfill True
 
-                    # Card 2: Skipping Pill Switches
+            # ==================================================================
+            # TAB 5: ANDROID DATA & STORAGE MANAGER (renpy.android only)
+            # ==================================================================
+            elif pref_tab == "storage" and renpy.android:
+                $ pack_info = get_installed_pack_info()
+                $ byoa_st_cur = get_byoa_status()
+                $ free_space = bghd_get_available_storage_bytes()
+
+                vbox:
+                    xsize 1444
+                    spacing 24
+
                     frame:
                         xsize 1444
-                        ysize 206
                         background Frame("gui/mist/card.png", 24, 24)
-                        padding (34, 8)
+                        padding (34, 28)
 
                         vbox:
                             xfill True
-                            yalign 0.5
-                            spacing 0
+                            spacing 18
 
-                            fixed:
+                            hbox:
                                 xfill True
-                                ysize 92
-                                hbox:
-                                    xfill True
+                                vbox:
+                                    spacing 4
+                                    text ui_tr("已导入安卓数据包状态", "Installed Mobile Pack Status") size 22 color "#eef4fa" font "fonts/lxgw_xihei.ttf"
+                                    text ui_tr("所有原版图像、音频与剧本均保存在应用私有目录，与个人存档完全隔离", "Imported assets are stored in app-private storage, completely separate from your saves") size 15 color "#8294aa" font "fonts/lxgw_xihei.ttf"
+                                frame:
+                                    xalign 1.0
                                     yalign 0.5
-                                    vbox:
-                                        spacing 5
-                                        text ui_tr("允许快进未读文本", "Skip Unseen Text") size 18 color "#eef4fa" font "fonts/lxgw_xihei.ttf"
-                                        text ui_tr("开启后按住 Ctrl 或点击 SKIP 可快进未读剧情", "Allow Ctrl / SKIP to fast-forward unread lines") size 13 color "#8294aa" font "fonts/lxgw_xihei.ttf"
-                                    button:
-                                        action Preference("skip", "toggle")
-                                        xalign 1.0
-                                        yalign 0.5
-                                        background None
-                                        padding (4, 4)
-                                        add ("gui/mist/toggle_on.png" if _preferences.skip_unseen else "gui/mist/toggle_off.png")
+                                    background Frame("gui/mist/pill_idle.png", 20, 16)
+                                    padding (18, 10)
+                                    text (f"Free {bghd_format_bytes(free_space)}" if is_en else f"剩余可用 {bghd_format_bytes(free_space)}") size 16 color "#a2c6e6" font "fonts/lxgw_xihei.ttf"
 
                             add Solid("#dce8f51a", xsize=1376, ysize=1)
 
-                            fixed:
-                                xfill True
-                                ysize 92
+                            if pack_info:
+                                $ p_counts = pack_info.get("counts") or {}
+                                $ p_fonts = pack_info.get("optional_fonts") or []
+                                $ p_mode = pack_info.get("source_mode") or "pc_pack"
+                                $ p_mode_lbl = (ui_tr("手机原版直导 (Raw ZIP)", "On-Device Raw ZIP") if p_mode == "raw_zip" else ui_tr("PC 预处理包 (.bghd.zip)", "PC Mobile Pack (.bghd.zip)"))
                                 hbox:
                                     xfill True
-                                    yalign 0.5
+                                    spacing 48
                                     vbox:
-                                        spacing 5
-                                        text ui_tr("选择后继续快进", "Continue Skipping After Choices") size 18 color "#eef4fa" font "fonts/lxgw_xihei.ttf"
-                                        text ui_tr("做出选择支后保持快进状态", "Stay in skip mode after selecting a choice") size 13 color "#8294aa" font "fonts/lxgw_xihei.ttf"
-                                    button:
-                                        action Preference("after choices", "toggle")
-                                        xalign 1.0
-                                        yalign 0.5
-                                        background None
-                                        padding (4, 4)
-                                        add ("gui/mist/toggle_on.png" if _preferences.skip_after_choices else "gui/mist/toggle_off.png")
+                                        spacing 10
+                                        text bghd_escape_tags(f"Import Mode: {p_mode_lbl}" if is_en else f"导入方式：{p_mode_lbl}") substitute False size 18 color "#eef4fa" font "fonts/lxgw_xihei.ttf"
+                                        text bghd_escape_tags(f"Scale: {pack_info.get('scale_tier', '1x')}  ·  Audio: {pack_info.get('audio_format', 'ogg').upper()}" if is_en else f"画质规格：{pack_info.get('scale_tier', '1x')}  ·  音频：{pack_info.get('audio_format', 'ogg').upper()}") substitute False size 18 color "#d2deec" font "fonts/lxgw_xihei.ttf"
+                                        text bghd_escape_tags(f"Imported Size: {bghd_format_bytes(pack_info.get('disk_bytes', 0))}" if is_en else f"当前占用：{bghd_format_bytes(pack_info.get('disk_bytes', 0))}") substitute False size 18 color "#a2c6e6" font "fonts/lxgw_xihei.ttf"
+                                    vbox:
+                                        spacing 10
+                                        text bghd_escape_tags(f"Import Date: {pack_info.get('created_utc') or '—'}" if is_en else f"导入时间：{pack_info.get('created_utc') or '—'}") substitute False size 17 color "#c4d2e2" font "fonts/lxgw_xihei.ttf"
+                                        text bghd_escape_tags(
+                                            f"Images: {p_counts.get('images', '—')}  ·  Thumbs: {p_counts.get('thumbs', '—')}  ·  Audio: {p_counts.get('audio', '—')}  ·  Shards: {p_counts.get('story_shards', '—')}"
+                                            if is_en else
+                                            f"图像：{p_counts.get('images', '—')}  ·  缩略图：{p_counts.get('thumbs', '—')}  ·  音频：{p_counts.get('audio', '—')}  ·  剧本分片：{p_counts.get('story_shards', '—')}"
+                                        ) substitute False size 17 color "#b4c5d8" font "fonts/lxgw_xihei.ttf"
+                                        text bghd_escape_tags(
+                                            f"Optional Fonts: {', '.join(p_fonts) if p_fonts else 'None (Core fonts only)'}"
+                                            if is_en else
+                                            f"扩展字库：{', '.join(p_fonts) if p_fonts else '未安装（仅核心字库）'}"
+                                        ) substitute False size 17 color "#9ec4e8" font "fonts/lxgw_xihei.ttf"
+                            else:
+                                text ui_tr("未检测到 byoa_manifest.json 清单（可能为旧版或手动放入的资源）。", "No byoa_manifest.json found (legacy or manual install).") size 17 color "#9eb2c6" font "fonts/lxgw_xihei.ttf"
+
+                            # 5-category BYOA health strip
+                            frame:
+                                xfill True
+                                background Frame("gui/mist/seg_track.png", 20, 16)
+                                padding (24, 16)
+                                hbox:
+                                    xfill True
+                                    spacing 18
+                                    for k, lbl_zh, lbl_en in [
+                                        ("story",     "剧本", "Script"),
+                                        ("images",    "图像", "Images"),
+                                        ("title_art", "标题图", "Title"),
+                                        ("portraits", "肖像", "Portraits"),
+                                        ("audio",     "音频", "Audio"),
+                                    ]:
+                                        $ ok = byoa_st_cur.get(k, False)
+                                        hbox:
+                                            spacing 10
+                                            yalign 0.5
+                                            add ("gui/mist/dot_mint.png" if ok else "gui/mist/dot_dim.png") yalign 0.5
+                                            text ui_tr(lbl_zh, lbl_en) size 17 color ("#e8f8f0" if ok else "#9cb0c6") font "fonts/lxgw_xihei.ttf" yalign 0.5
+                                            text (ui_tr("正常", "OK") if ok else ui_tr("缺失", "Missing")) size 15 color ("#8ee6c6" if ok else "#e0a2ac") font "fonts/lxgw_xihei.ttf" yalign 0.5
+
+                    # Action Buttons Card
+                    frame:
+                        xsize 1444
+                        background Frame("gui/mist/card.png", 24, 24)
+                        padding (34, 26)
+
+                        vbox:
+                            xfill True
+                            spacing 16
+
+                            hbox:
+                                spacing 20
+                                button:
+                                    action [Function(bghd_importer_reset), Show("byoa_android_reimport_modal")]
+                                    ysize 68
+                                    background Frame("gui/mist/pill_active.png", 22, 18)
+                                    hover_background Frame("gui/mist/pill_hover.png", 22, 18)
+                                    padding (34, 0)
+                                    text ui_tr("重新导入 / 更换数据包", "Re-import / Replace Pack") size 20 color "#ffffff" font "fonts/lxgw_xihei.ttf" yalign 0.5
+
+                                button:
+                                    action Confirm(
+                                        ui_tr("确定要清除已导入的游戏资源吗？\n您的所有存档记录、已读进度与结局解锁将被完整保留。", "Clear all imported game assets?\nYour saves, read progress, and ending unlocks will be preserved."),
+                                        Function(clear_imported_assets),
+                                    )
+                                    activate_sound "audio/ui_cancel.wav"
+                                    ysize 68
+                                    background Frame("gui/mist/pill_idle.png", 22, 18)
+                                    hover_background Frame("gui/mist/pill_rose.png", 22, 18)
+                                    padding (34, 0)
+                                    text ui_tr("清除已导入资源", "Clear Imported Data") size 20 color "#f0b4be" hover_color "#ffffff" font "fonts/lxgw_xihei.ttf" yalign 0.5
+
+                            text ui_tr("提示：可随时重新导入 PC 数据包（.bghd.zip，体积更小、支持 2x 高清 / OGG 音频与可选扩展字库）或原版 .zip 覆盖资源，无需卸载，存档完全保留。", "Tip: Re-import a PC .bghd.zip (smaller OGG audio, 2x HD, optional extra fonts) or raw .zip anytime — your saves stay intact.") size 15 color "#8294aa" font "fonts/lxgw_xihei.ttf"
 
             # ==================================================================
             # TAB 4: HEROINE PORTRAITS & LIVE AFFECTION (Plan 3: Near 2 + Far 3)
@@ -2245,10 +2649,11 @@ screen history():
     tag menu
     predict False
 
+    $ is_small = renpy.variant("small")
     $ clean_hist = [(h, renpy.filter_text_tags(h.what, allow=gui.history_allow_tags)) for h in _history_list]
     $ clean_hist = [(h, w) for h, w in clean_hist if w and w.strip()]
 
-    use game_menu(ui_tr("文本履历", "History"), scroll="viewport_bottom", subtitle=ui_tr("回溯已阅读的剧情文本 · 点击任意条目可直跳回放", "Review recent dialogue · Click an entry to roll back")):
+    use game_menu(ui_tr("文本履历", "History"), scroll="viewport_bottom", subtitle=ui_tr("回溯已阅读的剧情文本 · 点击任意条目可直跳回放", "Review recent dialogue · Tap an entry to roll back")):
         if clean_hist:
             frame:
                 xsize 1420
@@ -2269,24 +2674,29 @@ screen history():
                             xfill True
                             background None
                             hover_background Frame("gui/mist/nav_hover.png", 14, 12)
-                            padding (14, 15)
+                            padding ((18, 20) if is_small else (14, 15))
                             text what:
                                 substitute False
                                 font get_story_font()
-                                size 24
+                                size (28 if is_small else 24)
                                 color "#e4edf7"
                                 hover_color "#ffffff"
                                 insensitive_color "#8b9cb0"
                                 line_spacing 10
         else:
-            text ui_tr("尚无阅读履历记录。", "No dialogue history yet.") size 18 color "#7f92a8" font "fonts/lxgw_xihei.ttf" xalign 0.5 yoffset 80
+            text ui_tr("尚无阅读履历记录。", "No dialogue history yet.") size (22 if is_small else 18) color "#7f92a8" font "fonts/lxgw_xihei.ttf" xalign 0.5 yoffset 80
 
 define gui.history_allow_tags = { "alt", "noalt", "rt", "rb", "art", "color" }
 
 
 screen help():
     tag menu
-    use game_menu(ui_tr("操作说明", "Controls"), scroll="viewport", subtitle=ui_tr("键盘与鼠标快捷交互", "Keyboard & mouse shortcuts")):
+    $ is_touch = renpy.variant("touch")
+    use game_menu(
+        ui_tr("操作说明", "Controls"),
+        scroll="viewport",
+        subtitle=(ui_tr("触控与手势快捷交互", "Touch & gesture controls") if is_touch else ui_tr("键盘与鼠标快捷交互", "Keyboard & mouse shortcuts")),
+    ):
         frame:
             xsize 1420
             background Frame("gui/mist/card.png", 24, 24)
@@ -2296,30 +2706,43 @@ screen help():
                 xfill True
                 spacing 0
 
-                $ bindings = [
-                    (ui_tr("左键 / Enter / Space", "Left Click / Enter / Space"), ui_tr("推进剧情、确认当前选择", "Advance dialogue or confirm")),
-                    (ui_tr("右键 / Esc", "Right Click / Esc"), ui_tr("唤出游戏菜单 / 返回上一级界面", "Open game menu / go back")),
-                    (ui_tr("滚轮向上 / PageUp", "Scroll Up / PageUp"), ui_tr("NVL 分页回溯历史对话（Rollback）", "Rollback previous NVL pages")),
-                    (ui_tr("滚轮向下 / PageDown", "Scroll Down / PageDown"), ui_tr("向前回放已回溯文本", "Roll forward rolled-back text")),
-                    (ui_tr("按住 Ctrl / Tab", "Hold Ctrl / Tab"), ui_tr("高速快进已读（或全部）文本", "Fast-forward read (or all) text")),
-                    (ui_tr("H / 鼠标中键", "H / Middle Click"), ui_tr("隐藏全部文字界面，纯享原画与立绘", "Hide text UI to view artwork")),
-                    (ui_tr("F / Alt + Enter", "F / Alt + Enter"), ui_tr("快速切换全屏 / 窗口模式", "Toggle Fullscreen / Windowed")),
-                    ("S", ui_tr("保存当前画面高清截图", "Save screenshot")),
-                    (ui_tr("画廊全屏：← / → / H", "Gallery Viewer: ← / → / H"), ui_tr("切换差分或上下张 CG，H 隐藏控制栏，Esc 关闭", "Switch variant/CG, H hides HUD, Esc closes")),
-                    (ui_tr("音乐鉴赏：Space / ← / →", "Sound Test: Space / ← / →"), ui_tr("播放或暂停当前曲目，左右键切换上下曲", "Play/pause track, Left/Right switch tracks")),
-                ]
+                if is_touch:
+                    $ bindings = [
+                        (ui_tr("轻点画面", "Tap Screen"), ui_tr("推进剧情、确认当前选择支", "Advance dialogue or confirm choice")),
+                        (ui_tr("底部快捷栏", "Bottom Quick Bar"), ui_tr("一键回溯、履历、快进、自动、快存、快读、隐藏与菜单", "One-tap Back, Log, Skip, Auto, Quick Save/Load, Hide & Menu")),
+                        (ui_tr("向右滑动", "Swipe Right"), ui_tr("NVL 分页回溯历史对话（Rollback）", "Rollback previous NVL pages")),
+                        (ui_tr("向左滑动", "Swipe Left"), ui_tr("向前回放已回溯文本", "Roll forward rolled-back text")),
+                        (ui_tr("向下滑动", "Swipe Down"), ui_tr("隐藏全部文字界面，纯享原画与立绘（轻点恢复）", "Hide text UI to view artwork (tap to restore)")),
+                        (ui_tr("向上滑动 / 返回键", "Swipe Up / Android Back"), ui_tr("唤出游戏菜单 / 返回上一级界面", "Open game menu / go back one level")),
+                        (ui_tr("画廊全屏", "Gallery Viewer"), ui_tr("轻点画面切换显示/隐藏控制栏，按钮切换差分或上下张", "Tap image to toggle HUD; use bar buttons for prev/next/variants")),
+                        (ui_tr("侧边点击回溯", "Edge Tap Rollback"), ui_tr("可在「系统设置 → 画面」开启左/右边缘轻点回溯", "Optional left/right edge tap rollback in Config -> Display")),
+                        (ui_tr("数据包与存储", "Data & Storage"), ui_tr("可在「系统设置 → 数据管理」重新导入或清理资源（存档保留）", "Re-import or clear packs in Config -> Data (saves preserved)")),
+                    ]
+                else:
+                    $ bindings = [
+                        (ui_tr("左键 / Enter / Space", "Left Click / Enter / Space"), ui_tr("推进剧情、确认当前选择", "Advance dialogue or confirm")),
+                        (ui_tr("右键 / Esc", "Right Click / Esc"), ui_tr("唤出游戏菜单 / 返回上一级界面", "Open game menu / go back")),
+                        (ui_tr("滚轮向上 / PageUp", "Scroll Up / PageUp"), ui_tr("NVL 分页回溯历史对话（Rollback）", "Rollback previous NVL pages")),
+                        (ui_tr("滚轮向下 / PageDown", "Scroll Down / PageDown"), ui_tr("向前回放已回溯文本", "Roll forward rolled-back text")),
+                        (ui_tr("按住 Ctrl / Tab", "Hold Ctrl / Tab"), ui_tr("高速快进已读（或全部）文本", "Fast-forward read (or all) text")),
+                        (ui_tr("H / 鼠标中键", "H / Middle Click"), ui_tr("隐藏全部文字界面，纯享原画与立绘", "Hide text UI to view artwork")),
+                        (ui_tr("F / Alt + Enter", "F / Alt + Enter"), ui_tr("快速切换全屏 / 窗口模式", "Toggle Fullscreen / Windowed")),
+                        ("S", ui_tr("保存当前画面高清截图", "Save screenshot")),
+                        (ui_tr("画廊全屏：← / → / H", "Gallery Viewer: ← / → / H"), ui_tr("切换差分或上下张 CG，H 隐藏控制栏，Esc 关闭", "Switch variant/CG, H hides HUD, Esc closes")),
+                        (ui_tr("音乐鉴赏：Space / ← / →", "Sound Test: Space / ← / →"), ui_tr("播放或暂停当前曲目，左右键切换上下曲", "Play/pause track, Left/Right switch tracks")),
+                    ]
 
                 for bi, (kname, kdesc) in enumerate(bindings):
                     if bi > 0:
                         add Solid("#dce8f518", xsize=1348, ysize=1)
                     fixed:
                         xfill True
-                        ysize 66
+                        ysize (76 if is_touch else 66)
                         hbox:
                             yalign 0.5
                             spacing 36
-                            text kname size 15 color "#a2c6e6" font "fonts/lxgw_xihei.ttf" min_width 280 yalign 0.5
-                            text kdesc size 16 color "#e2ecf7" font "fonts/lxgw_xihei.ttf" yalign 0.5
+                            text kname size (18 if is_touch else 15) color "#a2c6e6" font "fonts/lxgw_xihei.ttf" min_width (300 if is_touch else 280) yalign 0.5
+                            text kdesc size (18 if is_touch else 16) color "#e2ecf7" font "fonts/lxgw_xihei.ttf" yalign 0.5
 
 
 screen about():
@@ -2328,9 +2751,11 @@ screen about():
     if _update_check_state["status"] == "checking":
         timer 0.25 repeat True action Function(renpy.restart_interaction)
 
+    $ is_touch = renpy.variant("touch")
     $ _upd_st = _update_check_state["status"]
     $ _upd_ver = _update_check_state["latest"]
     $ _upd_url = _update_check_state["url"]
+    $ _android_pack = get_installed_pack_info() if renpy.android else None
 
     use game_menu(ui_tr("关于本作", "About"), scroll="viewport", subtitle=ui_tr("版本与开源许可", "Version & open-source licenses")):
         frame:
@@ -2358,17 +2783,23 @@ screen about():
                         (ui_tr("开源字库", "Open Fonts"), ui_tr("霞鹜新晰黑（IPA v1.0）、思源宋体 / 霞鹜文楷 / 思源黑体 / Lora（SIL OFL 1.1）", "LXGW Neo XiHei (IPA v1.0), Noto Serif / LXGW WenKai / Noto Sans / Lora (SIL OFL 1.1)")),
                         (ui_tr("资源来源", "Asset Source"), ui_tr("游戏图像、音频与剧本均由用户本地正版原盘导入", "All game art, audio, and scripts are imported locally from your own copy")),
                     ]
+                    if renpy.android and _android_pack:
+                        $ _ap_str = (
+                            f"{_android_pack.get('scale_tier', '1x')} · {_android_pack.get('audio_format', 'ogg').upper()} · {bghd_format_bytes(_android_pack.get('disk_bytes', 0))}"
+                        )
+                        $ credits_rows.append((ui_tr("安卓数据包", "Mobile Pack"), _ap_str))
+
                     for ci, (role, val) in enumerate(credits_rows):
                         if ci > 0:
                             add Solid("#dce8f514", xsize=1340, ysize=1)
                         fixed:
                             xfill True
-                            ysize 56
+                            ysize (64 if is_touch else 56)
                             hbox:
                                 yalign 0.5
                                 spacing 36
-                                text role size 15 color "#8ea2b8" font "fonts/lxgw_xihei.ttf" min_width 160 yalign 0.5
-                                text val size 15 color "#e4eef9" font "fonts/lxgw_xihei.ttf" yalign 0.5
+                                text role size (17 if is_touch else 15) color "#8ea2b8" font "fonts/lxgw_xihei.ttf" min_width 160 yalign 0.5
+                                text bghd_escape_tags(val) substitute False size (17 if is_touch else 15) color "#e4eef9" font "fonts/lxgw_xihei.ttf" yalign 0.5
 
                 add Solid("#dce8f51c", xsize=1340, ysize=1)
 
@@ -2383,54 +2814,83 @@ screen about():
 
                         button:
                             action OpenURL(OFFICIAL_GITHUB_URL)
-                            ysize 40
+                            ysize (54 if is_touch else 40)
                             background Frame("gui/mist/pill_active.png", 18, 14)
                             hover_background Frame("gui/mist/pill_hover.png", 18, 14)
-                            padding (20, 0)
-                            text ui_tr("GitHub 开源仓库", "GitHub Repository") size 14 color "#eef4fa" hover_color "#ffffff" font "fonts/lxgw_xihei.ttf" yalign 0.5
+                            padding ((24, 0) if is_touch else (20, 0))
+                            text ui_tr("GitHub 开源仓库", "GitHub Repository") size (17 if is_touch else 14) color "#eef4fa" hover_color "#ffffff" font "fonts/lxgw_xihei.ttf" yalign 0.5
 
                         button:
                             action OpenURL(OFFICIAL_BILIBILI_URL)
-                            ysize 40
+                            ysize (54 if is_touch else 40)
                             background Frame("gui/mist/pill_idle.png", 18, 14)
                             hover_background Frame("gui/mist/pill_hover.png", 18, 14)
-                            padding (20, 0)
-                            text ui_tr("作者 B 站主页", "Author Bilibili") size 14 color "#dce6f2" hover_color "#ffffff" font "fonts/lxgw_xihei.ttf" yalign 0.5
+                            padding ((24, 0) if is_touch else (20, 0))
+                            text ui_tr("作者 B 站主页", "Author Bilibili") size (17 if is_touch else 14) color "#dce6f2" hover_color "#ffffff" font "fonts/lxgw_xihei.ttf" yalign 0.5
 
                         button:
                             action Function(tsuki_trigger_manual_update_check)
-                            ysize 40
+                            ysize (54 if is_touch else 40)
                             background Frame("gui/mist/pill_idle.png", 18, 14)
                             hover_background Frame("gui/mist/pill_hover.png", 18, 14)
-                            padding (20, 0)
-                            text (ui_tr("检查中...", "Checking...") if _upd_st == "checking" else ui_tr("手动检查更新", "Check Updates")) size 14 color ("#a2c6e6" if _upd_st == "checking" else "#dce6f2") hover_color "#ffffff" font "fonts/lxgw_xihei.ttf" yalign 0.5
+                            padding ((24, 0) if is_touch else (20, 0))
+                            text (ui_tr("检查中...", "Checking...") if _upd_st == "checking" else ui_tr("手动检查更新", "Check Updates")) size (17 if is_touch else 14) color ("#a2c6e6" if _upd_st == "checking" else "#dce6f2") hover_color "#ffffff" font "fonts/lxgw_xihei.ttf" yalign 0.5
 
-                        if _upd_st == "available":
+                        if renpy.android:
                             button:
-                                action OpenURL(_upd_url)
-                                ysize 40
-                                background Frame("gui/mist/pill_gold.png", 18, 14)
+                                action [Function(bghd_importer_reset), Show("byoa_android_reimport_modal")]
+                                ysize 54
+                                background Frame("gui/mist/pill_idle.png", 18, 14)
                                 hover_background Frame("gui/mist/pill_hover.png", 18, 14)
-                                padding (18, 0)
-                                text (f"New Release {_upd_ver} · Download" if is_ui_en() else f"发现新版本 {_upd_ver} · 点击前往") size 14 color "#fff5d8" font "fonts/lxgw_xihei.ttf" yalign 0.5
-                        elif _upd_st == "latest":
-                            text (f"Up to date ({_upd_ver})" if is_ui_en() else f"当前已是最新版本（{_upd_ver}）") size 13 color "#8ee6c6" font "fonts/lxgw_xihei.ttf" yalign 0.5
-                        elif _upd_st == "unavailable":
-                            text ui_tr("暂未检测到公开发行版本，可直接访问 GitHub 查看", "No public release detected yet; check GitHub directly") size 13 color "#93a5bc" font "fonts/lxgw_xihei.ttf" yalign 0.5
-                        elif _upd_st == "error":
-                            text ui_tr("检查失败或超时，请直接点击左侧 GitHub 按钮访问", "Update check failed; open GitHub directly") size 13 color "#e0a2ac" font "fonts/lxgw_xihei.ttf" yalign 0.5
-                        elif _upd_st == "idle":
-                            text ui_tr(f"当前版本 v{config.version}（仅手动触发，启动不自动联网）", f"v{config.version} (manual check only; never connects automatically)") size 13 color "#7e90a6" font "fonts/lxgw_xihei.ttf" yalign 0.5
+                                padding (24, 0)
+                                text ui_tr("更换数据包", "Re-import Pack") size 17 color "#a2c6e6" hover_color "#ffffff" font "fonts/lxgw_xihei.ttf" yalign 0.5
+
+                        if not renpy.android:
+                            if _upd_st == "available":
+                                button:
+                                    action OpenURL(_upd_url)
+                                    ysize (54 if is_touch else 40)
+                                    background Frame("gui/mist/pill_gold.png", 18, 14)
+                                    hover_background Frame("gui/mist/pill_hover.png", 18, 14)
+                                    padding (18, 0)
+                                    text (f"New Release {_upd_ver} · Download" if is_ui_en() else f"发现新版本 {_upd_ver} · 点击前往") size (16 if is_touch else 14) color "#fff5d8" font "fonts/lxgw_xihei.ttf" yalign 0.5
+                            elif _upd_st == "latest":
+                                text (f"Up to date ({_upd_ver})" if is_ui_en() else f"当前已是最新版本（{_upd_ver}）") size (15 if is_touch else 13) color "#8ee6c6" font "fonts/lxgw_xihei.ttf" yalign 0.5
+                            elif _upd_st == "unavailable":
+                                text ui_tr("暂未检测到公开发行版本，可直接访问 GitHub 查看", "No public release detected yet; check GitHub directly") size (15 if is_touch else 13) color "#93a5bc" font "fonts/lxgw_xihei.ttf" yalign 0.5
+                            elif _upd_st == "error":
+                                text ui_tr("检查失败或超时，请直接点击左侧 GitHub 按钮访问", "Update check failed; open GitHub directly") size (15 if is_touch else 13) color "#e0a2ac" font "fonts/lxgw_xihei.ttf" yalign 0.5
+                            elif _upd_st == "idle":
+                                text ui_tr(f"当前版本 v{config.version}（仅手动触发，启动不自动联网）", f"v{config.version} (manual check only; never connects automatically)") size 13 color "#7e90a6" font "fonts/lxgw_xihei.ttf" yalign 0.5
+
+                    if renpy.android and _upd_st in ("available", "latest", "unavailable", "error"):
+                        hbox:
+                            spacing 14
+                            yalign 0.5
+                            if _upd_st == "available":
+                                button:
+                                    action OpenURL(_upd_url)
+                                    ysize 50
+                                    background Frame("gui/mist/pill_gold.png", 18, 14)
+                                    hover_background Frame("gui/mist/pill_hover.png", 18, 14)
+                                    padding (22, 0)
+                                    text (f"New Release {_upd_ver} · Download" if is_ui_en() else f"发现新版本 {_upd_ver} · 点击前往") size 16 color "#fff5d8" font "fonts/lxgw_xihei.ttf" yalign 0.5
+                            elif _upd_st == "latest":
+                                text (f"Up to date ({_upd_ver})" if is_ui_en() else f"当前已是最新版本（{_upd_ver}）") size 16 color "#8ee6c6" font "fonts/lxgw_xihei.ttf" yalign 0.5
+                            elif _upd_st == "unavailable":
+                                text ui_tr("暂未检测到公开发行版本，可直接访问 GitHub 查看", "No public release detected yet; check GitHub directly") size 16 color "#93a5bc" font "fonts/lxgw_xihei.ttf" yalign 0.5
+                            elif _upd_st == "error":
+                                text ui_tr("检查失败或超时，请直接点击上方 GitHub 按钮访问", "Update check failed; open GitHub directly") size 16 color "#e0a2ac" font "fonts/lxgw_xihei.ttf" yalign 0.5
 
                     text ui_tr(
                         "永久免费开源，谨防付费倒卖与过期搬运；获取最新版与反馈问题请访问上方官方主页。",
                         "Free and open-source forever. Beware of paid resellers or outdated reposts; visit the official pages above for updates and feedback."
-                    ) size 13 color "#9db2c8" font "fonts/lxgw_xihei.ttf"
+                    ) size (15 if is_touch else 13) color "#9db2c8" font "fonts/lxgw_xihei.ttf"
 
                 text ui_tr(
                     "本项目为非官方开源兼容引擎，与 TYPE-MOON 无关联；所有原作版权归 TYPE-MOON / Notes Co., Ltd. 所有。",
                     "Unofficial open-source compatibility engine unaffiliated with TYPE-MOON. All original work copyrights belong to TYPE-MOON / Notes Co., Ltd."
-                ) size 13 color "#788aa0" font "fonts/lxgw_xihei.ttf"
+                ) size (15 if is_touch else 13) color "#788aa0" font "fonts/lxgw_xihei.ttf"
 
 
 ## ==============================================================================
@@ -2451,14 +2911,15 @@ init -1 python:
 screen confirm(message, yes_action, no_action):
     modal True
     zorder 300
+    $ is_small = renpy.variant("small")
 
     add Solid("#070a12d6") at modal_backdrop_fade
 
     frame:
         xalign 0.5
         yalign 0.5
-        xsize 660
-        ysize 276
+        xsize (840 if is_small else 660)
+        yminimum (340 if is_small else 276)
         background Frame("gui/mist/modal.png", 28, 28)
         padding (40, 34)
         at modal_editorial_in
@@ -2472,11 +2933,11 @@ screen confirm(message, yes_action, no_action):
                 xalign 0.5
                 spacing 8
                 add "gui/mist/dot_accent.png" yalign 0.5
-                text ui_tr("操作确认", "Confirm") size 14 color "#a2c6e6" font "fonts/lxgw_xihei.ttf" yalign 0.5
+                text ui_tr("操作确认", "Confirm") size (18 if is_small else 14) color "#a2c6e6" font "fonts/lxgw_xihei.ttf" yalign 0.5
 
             $ confirm_text = message if is_ui_en() else CONFIRM_PROMPT_TRANSLATIONS.get(message, _(message))
             text confirm_text:
-                size 20
+                size (25 if is_small else 20)
                 color "#eef4fa"
                 font "fonts/lxgw_xihei.ttf"
                 textalign 0.5
@@ -2485,27 +2946,28 @@ screen confirm(message, yes_action, no_action):
 
             hbox:
                 xalign 0.5
-                spacing 24
+                spacing 28
 
                 button:
                     action yes_action
-                    xsize 184
-                    ysize 46
+                    xsize (240 if is_small else 184)
+                    ysize (66 if is_small else 46)
                     background Frame("gui/mist/pill_active.png", 20, 16)
                     hover_background Frame("gui/mist/pill_rose.png", 20, 16)
-                    text ui_tr("确认", "Confirm") size 16 color "#ffffff" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
+                    text ui_tr("确认", "Confirm") size (21 if is_small else 16) color "#ffffff" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
 
                 button:
                     action no_action
                     activate_sound "audio/ui_cancel.wav"
-                    xsize 184
-                    ysize 46
+                    xsize (240 if is_small else 184)
+                    ysize (66 if is_small else 46)
                     background Frame("gui/mist/pill_idle.png", 20, 16)
                     hover_background Frame("gui/mist/pill_hover.png", 20, 16)
-                    text ui_tr("取消", "Cancel") size 16 color "#c8d6e6" hover_color "#ffffff" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
+                    text ui_tr("取消", "Cancel") size (21 if is_small else 16) color "#c8d6e6" hover_color "#ffffff" font "fonts/lxgw_xihei.ttf" xalign 0.5 yalign 0.5
 
     key "game_menu" action no_action
     key "K_ESCAPE" action no_action
+    key "K_AC_BACK" action no_action
 
 
 ## ==============================================================================
@@ -2513,19 +2975,20 @@ screen confirm(message, yes_action, no_action):
 ## ==============================================================================
 screen skip_indicator():
     zorder 100
+    $ is_mob = bool(renpy.mobile or renpy.variant("mobile"))
     frame:
-        xpos 24
-        ypos gui.skip_ypos
+        xpos (52 if is_mob else 24)
+        ypos (30 if is_mob else gui.skip_ypos)
         background Frame("gui/mist/quick_pill.png", 20, 16)
         padding (18, 7)
         hbox:
             spacing 8
             yalign 0.5
             add "gui/mist/dot_accent.png" yalign 0.5
-            text ui_tr("快进中", "Skipping") size 14 color "#eef4fa" font "fonts/lxgw_xihei.ttf" yalign 0.5
-            text "▶" at delayed_blink(0.0, 0.9) size 10 color "#a2c6e6" font "fonts/notosans_med.otf" yalign 0.5
-            text "▶" at delayed_blink(0.2, 0.9) size 10 color "#c4dcf2" font "fonts/notosans_med.otf" yalign 0.5
-            text "▶" at delayed_blink(0.4, 0.9) size 10 color "#eef4fa" font "fonts/notosans_med.otf" yalign 0.5
+            text ui_tr("快进中", "Skipping") size (18 if is_mob else 14) color "#eef4fa" font "fonts/lxgw_xihei.ttf" yalign 0.5
+            text "▶" at delayed_blink(0.0, 0.9) size (14 if is_mob else 10) color "#a2c6e6" font "fonts/lxgw_xihei.ttf" yalign 0.5
+            text "▶" at delayed_blink(0.2, 0.9) size (14 if is_mob else 10) color "#c4dcf2" font "fonts/lxgw_xihei.ttf" yalign 0.5
+            text "▶" at delayed_blink(0.4, 0.9) size (14 if is_mob else 10) color "#eef4fa" font "fonts/lxgw_xihei.ttf" yalign 0.5
 
 transform delayed_blink(delay, cycle):
     alpha 0.30
@@ -2539,15 +3002,16 @@ transform delayed_blink(delay, cycle):
 
 screen notify(message):
     zorder 100
+    $ is_mob = bool(renpy.mobile or renpy.variant("mobile"))
     frame at notify_appear:
-        xpos 24
-        ypos gui.notify_ypos
+        xpos (52 if is_mob else 24)
+        ypos (84 if is_mob else gui.notify_ypos)
         background Frame("gui/mist/quick_pill.png", 20, 16)
         padding (18, 8)
         hbox:
             spacing 10
             add "gui/mist/dot_accent.png" yalign 0.5
-            text "[message!tq]" size 14 color "#eef4fa" font "fonts/lxgw_xihei.ttf" yalign 0.5
+            text "[message!tq]" size (18 if is_mob else 14) color "#eef4fa" font "fonts/lxgw_xihei.ttf" yalign 0.5
     timer 3.0 action Hide("notify")
 
 transform notify_appear:

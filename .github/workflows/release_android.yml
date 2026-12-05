@@ -11,6 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       RENPY_VERSION: "8.6.2"
+      SDL_AUDIODRIVER: "dummy"
     steps:
       - name: Checkout Open-Source Repository
         uses: actions/checkout@v4
@@ -78,7 +79,7 @@ jobs:
           VERSION=$(python -c 'import re; s=open("Tsukihime_HD/game/options.rpy", encoding="utf-8").read(); print(re.search(r"config\.version\s*=\s*\"([^\"]+)\"", s).group(1))')
           echo "APP_VERSION=${VERSION}" >> "$GITHUB_ENV"
           mkdir -p dist_android
-          python scripts/build_android_apk.py \
+          xvfb-run -a python scripts/build_android_apk.py \
             --renpy-sdk "/tmp/renpy-sdk/renpy-${RENPY_VERSION}-sdk" \
             --jdk "${JAVA_HOME}" \
             --android-sdk "${ANDROID_HOME}" \

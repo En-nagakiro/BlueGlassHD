@@ -2,8 +2,8 @@
 ## Main Script Entrypoint - Tsukihime Classic HD (月姬 ～Classic HD～ v2.0)
 ## ==============================================================================
 
-# Full-screen NVL Narrator (authentic Type-Moon literary prose presentation)
-define n = Character(None, kind=nvl)
+# Full-screen NVL Narrator (authentic Type-Moon literary prose presentation + line/page CTC)
+define n = TsukiNVLCharacter(None, kind=nvl)
 
 label start:
     $ persistent.execution_cnt += 1

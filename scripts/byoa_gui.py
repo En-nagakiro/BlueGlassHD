@@ -3,11 +3,12 @@
 Blue Glass Engine - Standalone Bilingual BYOA GUI/CLI Importer (BYOA_Importer.exe)
 ==================================================================================
 Zero-Python-dependency graphical importer for legally owned Tsukihime (2000) copies.
-Features:
-  - Single-folder UX with automatic sibling game/ detection & hard engine-core guard
-  - High-DPI safe layout (footer action bar packed bottom-first; never clipped!)
-  - Live Chinese / English bilingual toggle (auto-detects OS locale)
-  - Embedded Blue Glass Moon window icon
+Visual craft: Calibrated Frosted Mist (Scheme 1, Route A):
+  - Native Windows dark title bar (DwmSetWindowAttribute) + System DPI awareness
+  - Private Win32 font loading of sibling game/fonts/{lxgw_xihei.ttf,notoserif_sc.otf}
+  - 2x supersampled Pillow frosted-mist canvas (zero drop shadows, zero nested cards)
+  - Embedded seamless native Entry fields & collapsible monospace log drawer
+  - Live ZH / EN bilingual switch, Desktop Import & Android Pack (.bghd.zip) modes
 """
 
 import os
@@ -26,7 +27,7 @@ import urllib.request
 import urllib.error
 import json
 
-APP_VERSION = "2.2.0"
+APP_VERSION = "2.2.1"
 OFFICIAL_GITHUB_URL = "https://github.com/En-nagakiro/BlueGlassHD"
 OFFICIAL_RELEASES_URL = "https://github.com/En-nagakiro/BlueGlassHD/releases"
 OFFICIAL_BILIBILI_URL = "https://space.bilibili.com/1601243445"
@@ -60,71 +61,71 @@ def detect_default_lang():
 
 I18N = {
     "zh": {
-        "win_title": "月姬 Classic HD · BYOA 资源导入工具",
-        "eyebrow": "BLUE GLASS ENGINE  ·  BYOA IMPORTER",
-        "heading": "月姬 Classic HD 资源导入工具",
-        "subtitle": "选择本地原版《月姬 (2000)》目录，自动完成解包、剧本转译与高清标题合成。",
-        "subtitle_android": "选择本地原版《月姬 (2000)》目录，一键导出单文件 .bghd.zip 供安卓壳直接导入。",
+        "win_title": "月姬 Classic HD · 资源导入工具",
+        "title_main": "月姬 Classic HD",
+        "title_sub": "资源导入",
         "mode_desktop": "桌面端导入",
-        "mode_android": "导出安卓数据包 (.bghd.zip)",
-        "src_lbl": "原版《月姬》目录",
-        "mob_out_lbl": "导出数据包",
-        "browse": "浏览...",
-        "save_as": "另存为...",
+        "mode_android": "导出安卓包",
+        "src_lbl": "原版目录",
+        "eng_lbl": "引擎目录",
+        "mob_out_lbl": "导出路径",
+        "browse": "浏览",
+        "change": "更改",
         "browse_src_title": "选择原版《月姬 (2000)》目录",
         "browse_eng_title": "选择游戏根目录（需包含 game/ui 文件夹）",
         "save_pack_title": "保存安卓数据包 (.bghd.zip)",
-        "change_eng": "更改引擎目录",
-        "eng_ok_sibling": "●  目标引擎已就绪：同级 game/",
-        "eng_ok_path": "●  目标引擎已就绪：{path}",
-        "eng_missing": "○  未检测到同级引擎核心（game/ui），请放回解压后的游戏根目录或点击右侧指定",
-        "chk_wait_arc": "○  封包：等待选择原版目录",
-        "chk_wait_scr": "○  剧本：等待选择原版目录",
-        "chk_wait_bgm": "○  原声：等待选择原版目录",
-        "arc_missing": "未检测到 arc.nsa / arc.sar 或散装 image 目录",
-        "arc_ok": "已识别 {sources}",
-        "arc_err": "封包读取失败：{err}",
-        "scr_missing": "未检测到 0.txt 或 nscript.dat",
-        "scr_ok": "{src}（{lang} / {enc}）",
-        "bgm_missing": "未检测到原声音乐（可正常运行但无 BGM）",
-        "bgm_ok": "已检测到 {n} / 10 首原声曲目",
-        "qual_title": "画质模式",
-        "qual_fast": "极速模式（纯 CPU，约 10 秒完成，兼容所有电脑，推荐）",
-        "qual_hd": "AI 4× 超分模式（需 Vulkan 独显，耗时数分钟 · {hint}）",
-        "hd_ready": "已检测到 Vulkan 超分工具",
-        "hd_fallback": "未检测到工具（放入 tools/realesrgan/ 后可用）",
-        "mob_qual_title": "安卓数据包配置（自动转码 OGG 原声与 320×240 缩略图）",
-        "mob_1x": "1× 标准版（640×480 WebP + OGG，约 60 MB，流畅低显存，推荐）",
-        "mob_2x": "2× 高清版（1280×960 上限，约 90–110 MB · {hint}）",
-        "mob_2x_ai": "Vulkan AI 4×→2× 下采样",
-        "mob_2x_cpu": "CPU LANCZOS 2×，放 tools/realesrgan/ 可启用 AI",
-        "mob_fonts": "附带可选中文字库（霞鹜文楷 + 思源黑体，约 +21 MB）",
-        "mob_fonts_miss": "附带可选中文字库（未检测到同级 game/fonts/，将仅使用安卓壳内置字体）",
-        "status_init": "请选择包含 arc.nsa 与 0.txt / nscript.dat 的原版目录。",
-        "status_no_eng": "未检测到引擎核心目录（game/ui），请先确认本工具位于游戏根目录。",
-        "status_no_out": "请指定有效的 .bghd.zip 导出文件路径。",
-        "status_ready": "检测通过，点击右下角「开始导入」即可自动完成配置。",
-        "status_ready_android": "检测通过，点击右下角「导出安卓包」即可生成单文件 .bghd.zip。",
-        "status_running": "正在导入并构建本地运行资产，请稍候...",
-        "status_running_android": "正在转码 OGG、生成缩略图并打包 RPA-3.0，请稍候...",
-        "status_done": "导入完成，点击右下角「启动游戏」即可开始游玩。",
-        "status_done_android": "导出完成！将该 .bghd.zip 传至手机并在安卓壳内选择导入即可。",
-        "status_fail": "操作失败，请查看上方日志定位原因。",
+        "chk_arc": "封包",
+        "chk_scr": "剧本",
+        "chk_bgm": "原声",
+        "chk_wait": "等待选择",
+        "chk_missing": "未检测到",
+        "chk_err": "读取失败",
+        "chk_bgm_none": "无 BGM",
+        "chk_bgm_cnt": "{n} / 10",
+        "opt_fast_t": "极速模式",
+        "opt_fast_d": "纯 CPU WebP · 约 10 秒完成 · 兼容所有电脑 · 推荐",
+        "opt_hd_t": "AI 4× 超分",
+        "opt_hd_d_ready": "Vulkan 独显 · 耗时数分钟 · 已检测到超分工具",
+        "opt_hd_d_miss": "Vulkan 独显 · 放入 tools/realesrgan/ 后可用",
+        "opt_desk_hint": "自动提取立绘与背景，合成高清标题并生成分片剧本",
+        "opt_1x_t": "1× 标准版",
+        "opt_1x_d": "640×480 WebP + OGG · 约 60 MB · 推荐",
+        "opt_2x_t": "2× 高清版",
+        "opt_2x_d_ai": "1280×960 上限 · 约 100 MB · Vulkan AI 4×→2×",
+        "opt_2x_d_cpu": "1280×960 上限 · 约 100 MB · CPU LANCZOS",
+        "opt_fonts_t": "附带中文字库",
+        "opt_fonts_d_ok": "霞鹜文楷 + 思源黑体 · 约 +21 MB",
+        "opt_fonts_d_miss": "未检测到同级字库 · 将仅使用安卓壳内置字体",
+        "status_init": "请选择包含 arc.nsa 与 0.txt / nscript.dat 的原版目录",
+        "status_no_eng": "未检测到引擎核心（game/ui），请先指定游戏根目录",
+        "status_no_out": "请指定有效的 .bghd.zip 导出路径",
+        "status_ready": "检测通过，可直接导入本地游戏资源",
+        "status_ready_android": "检测通过，可导出单文件数据包",
+        "status_running": "正在解包、转码并构建本地资源…",
+        "status_running_android": "正在转码 OGG、生成缩略图并打包 RPA-3.0…",
+        "status_done": "导入完成，点击右下角启动游戏",
+        "status_done_android": "导出完成，将 .bghd.zip 复制到手机后在安卓壳中选择导入",
+        "status_fail": "操作失败，请查看下方日志定位原因",
         "btn_start": "开始导入",
         "btn_export": "导出安卓包",
+        "btn_running": "正在处理…",
         "btn_play": "启动游戏",
-        "btn_open_dir": "打开所在文件夹",
-        "footer_note": f"v{APP_VERSION} · 永久免费开源，谨防付费倒卖",
+        "btn_open_dir": "打开文件夹",
+        "meta_ver": f"v{APP_VERSION} · 免费开源",
+        "meta_eng_ok": "同级引擎已就绪",
+        "meta_eng_custom": "引擎目录已就绪",
+        "meta_eng_miss": "未检测到引擎",
         "link_github": "GitHub",
-        "link_bili": "B站主页",
         "link_update": "检查更新",
-        "upd_checking": "检查中...",
-        "upd_latest": "已是最新 ({v})",
+        "link_log_show": "查看日志",
+        "link_log_hide": "收起日志",
+        "upd_checking": "检查中…",
+        "upd_latest": "已是最新",
         "upd_avail": "有新版 {v}",
-        "upd_none": "暂无公开发布",
+        "upd_none": "暂无发布",
         "upd_err": "检查失败",
         "dlg_no_eng_t": "缺少引擎目录",
-        "dlg_no_eng_m": "未检测到引擎核心（game/ui），请将本工具放回解压后的游戏根目录再运行。",
+        "dlg_no_eng_m": "未检测到引擎核心（game/ui），请将本工具放回解压后的游戏根目录或点击更改指定。",
         "dlg_bad_src_t": "目录无效",
         "dlg_bad_src_m": "请选择有效的原版《月姬 (2000)》目录。",
         "dlg_bad_out_t": "导出路径无效",
@@ -136,77 +137,77 @@ I18N = {
             "已生成单文件便携数据包：\n{name}（{mb:.1f} MB）\n\n"
             "接下来在手机端导入：\n"
             "1. 将此 .bghd.zip 复制到安卓手机（如 Download 目录）。\n"
-            "2. 打开安卓端《月姬 Classic HD》壳应用，点击「选择数据包」选中该文件即可。\n\n"
-            "提示：可点击右下角「打开所在文件夹」快速定位文件。"
+            "2. 打开安卓端《月姬 Classic HD》壳应用，选择该文件即可导入。\n\n"
+            "提示：可点击右下角「打开文件夹」快速定位文件。"
         ),
         "lang_names": {"zh_hans": "简体中文", "zh_hant": "繁体中文", "ja": "日文原版", "en": "英文版"},
     },
     "en": {
-        "win_title": "Tsukihime Classic HD · BYOA Asset Importer",
-        "eyebrow": "BLUE GLASS ENGINE  ·  BYOA IMPORTER",
-        "heading": "Tsukihime Classic HD Asset Importer",
-        "subtitle": "Select your local Tsukihime (2000) folder to extract art, transpile script, and build HD title assets.",
-        "subtitle_android": "Select your Tsukihime (2000) folder to export one portable .bghd.zip pack for the Android shell APK.",
+        "win_title": "Tsukihime Classic HD · Asset Importer",
+        "title_main": "Tsukihime Classic HD",
+        "title_sub": "Importer",
         "mode_desktop": "Desktop Import",
-        "mode_android": "Export Android Pack (.bghd.zip)",
-        "src_lbl": "Tsukihime Folder",
+        "mode_android": "Android Pack",
+        "src_lbl": "Source Dir",
+        "eng_lbl": "Engine Dir",
         "mob_out_lbl": "Output Pack",
-        "browse": "Browse...",
-        "save_as": "Save As...",
+        "browse": "Browse",
+        "change": "Change",
         "browse_src_title": "Select Your Tsukihime (2000) Directory",
         "browse_eng_title": "Select Game Root Folder (containing game/ui)",
         "save_pack_title": "Save Android Mobile Pack (.bghd.zip)",
-        "change_eng": "Change Target",
-        "eng_ok_sibling": "●  Engine target ready: sibling game/",
-        "eng_ok_path": "●  Engine target ready: {path}",
-        "eng_missing": "○  Engine core (game/ui) not found beside importer. Place it in the game root or pick target.",
-        "chk_wait_arc": "○  Archive: waiting for source folder",
-        "chk_wait_scr": "○  Script: waiting for source folder",
-        "chk_wait_bgm": "○  Audio: waiting for source folder",
-        "arc_missing": "No arc.nsa / arc.sar archive or image/ folder found",
-        "arc_ok": "Detected {sources}",
-        "arc_err": "Archive read error: {err}",
-        "scr_missing": "No 0.txt or nscript.dat script found",
-        "scr_ok": "{src} ({lang} / {enc})",
-        "bgm_missing": "No BGM tracks found (game still runs without music)",
-        "bgm_ok": "Detected {n} / 10 soundtrack tracks",
-        "qual_title": "Visual Mode",
-        "qual_fast": "Fast Mode (CPU WebP, ~10 sec, works on all PCs, Recommended)",
-        "qual_hd": "AI 4x Upscale (Vulkan GPU, several minutes · {hint})",
-        "hd_ready": "Vulkan upscaler detected",
-        "hd_fallback": "Not installed (place under tools/realesrgan/ to enable)",
-        "mob_qual_title": "Android Pack Options (Auto OGG Vorbis + 320x240 Thumbnails)",
-        "mob_1x": "1x Standard (640x480 WebP + OGG, ~60 MB, low VRAM, Recommended)",
-        "mob_2x": "2x Mobile HD (1280x960 cap, ~90-110 MB · {hint})",
-        "mob_2x_ai": "Vulkan AI 4x->2x downsample",
-        "mob_2x_cpu": "CPU LANCZOS 2x; add tools/realesrgan/ for AI",
-        "mob_fonts": "Include optional CJK fonts (LXGW WenKai + Noto Sans SC, ~+21 MB)",
-        "mob_fonts_miss": "Include optional CJK fonts (sibling game/fonts/ not found; shell base fonts only)",
-        "status_init": "Select a Tsukihime (2000) folder containing arc.nsa and 0.txt / nscript.dat.",
-        "status_no_eng": "Engine core (game/ui) not detected. Keep this tool inside the unzipped game root.",
-        "status_no_out": "Please specify a valid .bghd.zip output file path.",
-        "status_ready": "Verification passed. Click 'Start Import' below to begin.",
-        "status_ready_android": "Verification passed. Click 'Export Android Pack' to build one .bghd.zip file.",
-        "status_running": "Importing and building local runtime assets, please wait...",
-        "status_running_android": "Encoding OGG audio, generating thumbnails & packing RPA-3.0...",
-        "status_done": "Import complete! Click 'Launch Game' below to play.",
-        "status_done_android": "Export complete! Transfer the .bghd.zip to your phone and select it inside the Android app.",
-        "status_fail": "Operation failed. Check the log above for details.",
+        "chk_arc": "Archive",
+        "chk_scr": "Script",
+        "chk_bgm": "BGM",
+        "chk_wait": "Waiting",
+        "chk_missing": "Missing",
+        "chk_err": "Read error",
+        "chk_bgm_none": "None",
+        "chk_bgm_cnt": "{n} / 10",
+        "opt_fast_t": "Fast Mode",
+        "opt_fast_d": "CPU WebP · ~10s · Works on all PCs · Recommended",
+        "opt_hd_t": "AI 4x Upscale",
+        "opt_hd_d_ready": "Vulkan GPU · Several minutes · Tool detected",
+        "opt_hd_d_miss": "Vulkan GPU · Place under tools/realesrgan/ to enable",
+        "opt_desk_hint": "Extracts sprites & BGs, synthesizes HD title art and sharded scripts",
+        "opt_1x_t": "1x Standard",
+        "opt_1x_d": "640x480 WebP + OGG · ~60 MB · Recommended",
+        "opt_2x_t": "2x Mobile HD",
+        "opt_2x_d_ai": "1280x960 cap · ~100 MB · Vulkan AI 4x->2x",
+        "opt_2x_d_cpu": "1280x960 cap · ~100 MB · CPU LANCZOS",
+        "opt_fonts_t": "Extra CJK Fonts",
+        "opt_fonts_d_ok": "LXGW WenKai + Noto Sans · ~+21 MB",
+        "opt_fonts_d_miss": "Sibling fonts not found · Shell base fonts only",
+        "status_init": "Select a Tsukihime (2000) folder with arc.nsa and 0.txt / nscript.dat",
+        "status_no_eng": "Engine core (game/ui) not found; select your game root folder",
+        "status_no_out": "Specify a valid .bghd.zip output file path",
+        "status_ready": "Checks passed; ready to import local assets",
+        "status_ready_android": "Checks passed; ready to export single-file pack",
+        "status_running": "Extracting, converting, and building local assets...",
+        "status_running_android": "Encoding OGG audio, thumbnails, and RPA-3.0 pack...",
+        "status_done": "Import complete; click Launch Game below",
+        "status_done_android": "Export complete; copy .bghd.zip to your phone and select it in-app",
+        "status_fail": "Operation failed; inspect the log below for details",
         "btn_start": "Start Import",
-        "btn_export": "Export Android Pack",
+        "btn_export": "Export Pack",
+        "btn_running": "Working...",
         "btn_play": "Launch Game",
-        "btn_open_dir": "Open Output Folder",
-        "footer_note": f"v{APP_VERSION} · Free & open-source · Beware of paid resellers",
+        "btn_open_dir": "Open Folder",
+        "meta_ver": f"v{APP_VERSION} · Open-source",
+        "meta_eng_ok": "Engine ready",
+        "meta_eng_custom": "Custom engine",
+        "meta_eng_miss": "Engine missing",
         "link_github": "GitHub",
-        "link_bili": "Bilibili",
-        "link_update": "Check Updates",
+        "link_update": "Updates",
+        "link_log_show": "View Log",
+        "link_log_hide": "Hide Log",
         "upd_checking": "Checking...",
-        "upd_latest": "Up to date ({v})",
-        "upd_avail": "New: {v}",
-        "upd_none": "No public release",
-        "upd_err": "Check failed",
+        "upd_latest": "Up to date",
+        "upd_avail": "New {v}",
+        "upd_none": "No release",
+        "upd_err": "Failed",
         "dlg_no_eng_t": "Missing Engine Directory",
-        "dlg_no_eng_m": "Engine core (game/ui) not found. Move BYOA_Importer.exe back into the unzipped game root.",
+        "dlg_no_eng_m": "Engine core (game/ui) not found. Move BYOA_Importer.exe into the game root or pick Target Dir.",
         "dlg_bad_src_t": "Invalid Folder",
         "dlg_bad_src_m": "Please select a valid Tsukihime (2000) installation folder.",
         "dlg_bad_out_t": "Invalid Output Path",
@@ -217,15 +218,18 @@ I18N = {
         "dlg_android_done_m": (
             "Portable mobile pack created:\n{name} ({mb:.1f} MB)\n\n"
             "Next steps on your Android device:\n"
-            "1. Copy this single .bghd.zip file to your phone (e.g., Download folder).\n"
-            "2. Open Blue Glass Engine on Android and tap 'Select Pack (.bghd.zip)' to import.\n\n"
-            "Tip: Click 'Open Output Folder' below to locate the file."
+            "1. Copy this .bghd.zip file to your phone (e.g., Download folder).\n"
+            "2. Open Blue Glass Engine on Android and select this file to import.\n\n"
+            "Tip: Click 'Open Folder' below to locate the exported file."
         ),
-        "lang_names": {"zh_hans": "Simplified Chinese", "zh_hant": "Traditional Chinese", "ja": "Japanese", "en": "English"},
+        "lang_names": {"zh_hans": "SC", "zh_hant": "TC", "ja": "JP", "en": "EN"},
     },
 }
 
 
+# ==============================================================================
+# Path, Engine Detection & Source Pre-Check Helpers (Preserved Public API)
+# ==============================================================================
 def clean_user_path(raw):
     """Strip surrounding whitespace and paired quotes (e.g. from Windows 'Copy as path')."""
     s = (raw or "").strip()
@@ -266,7 +270,6 @@ def detect_game_launcher(engine_dir):
             if os.path.isfile(cand):
                 return [cand]
 
-    # Dev SDK fallback: RENPY_SDK env var -> 8.6.x -> 8.x (sorted highest version first)
     env_sdk = os.environ.get("RENPY_SDK", "").strip()
     if env_sdk:
         env_exe = os.path.join(env_sdk, "renpy.exe")
@@ -278,7 +281,6 @@ def detect_game_launcher(engine_dir):
         return tuple(int(x) for x in m.groups()) if m else (0, 0, 0)
 
     search_roots = [
-        os.path.join("A:\\", "tools"),
         os.path.join(APP_ROOT, "tools", "renpy_sdk"),
         os.path.join(os.path.dirname(engine_dir), "tools", "renpy_sdk"),
     ]
@@ -304,13 +306,24 @@ def inspect_source_dir(src_dir, lang="zh"):
     result = {
         "valid": False,
         "archive_ok": False,
-        "archive_msg": tr["arc_missing"],
+        "archive_state": "wait",   # "wait" | "ok" | "err"
+        "archive_msg": tr["chk_wait"],
         "script_ok": False,
-        "script_msg": tr["scr_missing"],
+        "script_state": "wait",
+        "script_msg": tr["chk_wait"],
         "bgm_count": 0,
-        "bgm_msg": tr["bgm_missing"],
+        "bgm_state": "wait",       # "wait" | "ok" | "warn"
+        "bgm_msg": tr["chk_wait"],
     }
-    if not src_dir or not os.path.isdir(src_dir):
+    if not src_dir:
+        return result
+    if not os.path.isdir(src_dir):
+        result["archive_state"] = "err"
+        result["archive_msg"] = tr["chk_missing"]
+        result["script_state"] = "err"
+        result["script_msg"] = tr["chk_missing"]
+        result["bgm_state"] = "wait"
+        result["bgm_msg"] = tr["chk_bgm_none"]
         return result
 
     vfs = None
@@ -318,18 +331,33 @@ def inspect_source_dir(src_dir, lang="zh"):
         vfs = imp.NScripterVFS(src_dir)
         if vfs.entries:
             result["archive_ok"] = True
-            result["archive_msg"] = tr["arc_ok"].format(sources=", ".join(vfs.mounted_sources))
-    except Exception as e:
-        result["archive_msg"] = tr["arc_err"].format(err=e)
+            result["archive_state"] = "ok"
+            # Concise first source token (e.g. "arc.nsa" or "arc.sar" or "image/")
+            first_src = (vfs.mounted_sources[0].split(" ")[0] if vfs.mounted_sources else "arc.nsa")
+            if first_src == "loose":
+                first_src = "image/"
+            if len(vfs.mounted_sources) > 1:
+                first_src = f"{first_src} +{len(vfs.mounted_sources) - 1}"
+            result["archive_msg"] = first_src
+        else:
+            result["archive_state"] = "err"
+            result["archive_msg"] = tr["chk_missing"]
+    except Exception:
+        result["archive_state"] = "err"
+        result["archive_msg"] = tr["chk_err"]
 
     try:
-        _, enc, slang, s_src = imp.discover_and_decode_script(src_dir)
+        _, _enc, slang, s_src = imp.discover_and_decode_script(src_dir)
         result["script_ok"] = True
-        result["script_msg"] = tr["scr_ok"].format(
-            src=s_src, lang=tr["lang_names"].get(slang, slang), enc=enc
-        )
+        result["script_state"] = "ok"
+        short_scr = s_src.split(" ")[0]
+        if len(short_scr) > 14:
+            short_scr = short_scr[:12] + "…"
+        lang_disp = tr["lang_names"].get(slang, slang)
+        result["script_msg"] = f"{short_scr} · {lang_disp}"
     except Exception:
-        pass
+        result["script_state"] = "err"
+        result["script_msg"] = tr["chk_missing"]
 
     found = set()
     bgm_re = re.compile(r"^(?:track|bgm|cd|m)?[_-]?0*(\d{1,2})$")
@@ -343,29 +371,234 @@ def inspect_source_dir(src_dir, lang="zh"):
                 if m and 1 <= int(m.group(1)) <= 12:
                     found.add(int(m.group(1)))
 
-    for fn in os.listdir(src_dir):
-        full = os.path.join(src_dir, fn)
-        if os.path.isfile(full):
-            ext = os.path.splitext(fn)[1].lower()
-            if ext in (".wav", ".flac", ".ogg", ".mp3"):
-                m = bgm_re.match(os.path.splitext(fn)[0].lower())
-                if m and 1 <= int(m.group(1)) <= 12:
-                    found.add(int(m.group(1)))
-        elif fn.lower() in ("bgm", "cd", "music", "audio", "sound") and os.path.isdir(full):
-            for r_dir, _, fnames in os.walk(full):
-                for sub_fn in fnames:
-                    ext = os.path.splitext(sub_fn)[1].lower()
-                    if ext in (".wav", ".flac", ".ogg", ".mp3"):
-                        m = bgm_re.match(os.path.splitext(sub_fn)[0].lower())
-                        if m and 1 <= int(m.group(1)) <= 12:
-                            found.add(int(m.group(1)))
+    try:
+        for fn in os.listdir(src_dir):
+            full = os.path.join(src_dir, fn)
+            if os.path.isfile(full):
+                ext = os.path.splitext(fn)[1].lower()
+                if ext in (".wav", ".flac", ".ogg", ".mp3"):
+                    m = bgm_re.match(os.path.splitext(fn)[0].lower())
+                    if m and 1 <= int(m.group(1)) <= 12:
+                        found.add(int(m.group(1)))
+            elif fn.lower() in ("bgm", "cd", "music", "audio", "sound") and os.path.isdir(full):
+                for r_dir, _, fnames in os.walk(full):
+                    for sub_fn in fnames:
+                        ext = os.path.splitext(sub_fn)[1].lower()
+                        if ext in (".wav", ".flac", ".ogg", ".mp3"):
+                            m = bgm_re.match(os.path.splitext(sub_fn)[0].lower())
+                            if m and 1 <= int(m.group(1)) <= 12:
+                                found.add(int(m.group(1)))
+    except OSError:
+        pass
+
     bgm_n = min(10, len(found))
     result["bgm_count"] = bgm_n
-    if bgm_n > 0:
-        result["bgm_msg"] = tr["bgm_ok"].format(n=bgm_n)
+    if bgm_n >= 10:
+        result["bgm_state"] = "ok"
+        result["bgm_msg"] = tr["chk_bgm_cnt"].format(n=bgm_n)
+    elif bgm_n > 0:
+        result["bgm_state"] = "warn"
+        result["bgm_msg"] = tr["chk_bgm_cnt"].format(n=bgm_n)
+    else:
+        result["bgm_state"] = "wait"
+        result["bgm_msg"] = tr["chk_bgm_none"]
 
     result["valid"] = bool(result["archive_ok"] and result["script_ok"])
     return result
+
+
+# ==============================================================================
+# Win32 Private Fonts, Dark Titlebar & 2x Supersampled Frosted Mist Renderer
+# ==============================================================================
+def _discover_font_paths(engine_dir=""):
+    """Locate sibling game/fonts open-source fonts with clean Windows fallbacks."""
+    search_dirs = []
+    for base in (engine_dir, APP_ROOT, BUNDLE_DIR, os.path.dirname(APP_ROOT)):
+        if not base:
+            continue
+        for sub in (os.path.join(base, "game", "fonts"), os.path.join(base, "fonts")):
+            if os.path.isdir(sub) and sub not in search_dirs:
+                search_dirs.append(sub)
+
+    def _find_first(names, win_fallbacks):
+        for d in search_dirs:
+            for fn in names:
+                p = os.path.join(d, fn)
+                if os.path.isfile(p):
+                    return p
+        win_dir = os.environ.get("WINDIR", "")
+        if win_dir:
+            fdir = os.path.join(win_dir, "Fonts")
+            for fn in win_fallbacks:
+                p = os.path.join(fdir, fn)
+                if os.path.isfile(p):
+                    return p
+        return ""
+
+    return {
+        "sans": _find_first(["lxgw_xihei.ttf"], ["msyh.ttc", "segoeui.ttf", "arial.ttf"]),
+        "serif": _find_first(["notoserif_sc.otf"], ["simsun.ttc", "georgia.ttf", "msyh.ttc"]),
+        "mono": _find_first([], ["CascadiaMono.ttf", "consola.ttf", "lucon.ttf"]),
+    }
+
+
+def _register_win32_private_fonts(font_paths):
+    """Load sibling .ttf/.otf privately into this process via gdi32.AddFontResourceExW."""
+    if sys.platform != "win32":
+        return []
+    loaded = []
+    try:
+        gdi32 = ctypes.windll.gdi32
+        FR_PRIVATE = 0x10
+        for key in ("sans", "serif"):
+            p = font_paths.get(key)
+            if p and os.path.isfile(p):
+                # Only register non-system private fonts
+                win_dir = os.environ.get("WINDIR", "").lower()
+                if win_dir and os.path.abspath(p).lower().startswith(win_dir):
+                    continue
+                if gdi32.AddFontResourceExW(ctypes.c_wchar_p(p), FR_PRIVATE, 0) > 0:
+                    loaded.append(p)
+    except Exception:
+        pass
+    return loaded
+
+
+def _apply_win32_dark_titlebar(root):
+    """Enable native Windows 10/11 dark titlebar & caption color matching Scheme 1."""
+    if sys.platform != "win32":
+        return
+    try:
+        root.update_idletasks()
+        hwnd = ctypes.windll.user32.GetParent(root.winfo_id())
+        if not hwnd:
+            hwnd = root.winfo_id()
+        dwmapi = ctypes.windll.dwmapi
+        val = ctypes.c_int(1)
+        # DWMWA_USE_IMMERSIVE_DARK_MODE = 20 (Win10 2004+ / Win11), fallback 19
+        res = dwmapi.DwmSetWindowAttribute(hwnd, 20, ctypes.byref(val), ctypes.sizeof(val))
+        if res != 0:
+            dwmapi.DwmSetWindowAttribute(hwnd, 19, ctypes.byref(val), ctypes.sizeof(val))
+        # Win11 caption background (#12161E -> COLORREF 0x001E1612) & subtle text (#98ABBE -> 0x00BEAB98)
+        cap_bg = ctypes.c_int(0x001E1612)
+        cap_fg = ctypes.c_int(0x00BEAB98)
+        cap_bd = ctypes.c_int(0x002B231B)
+        dwmapi.DwmSetWindowAttribute(hwnd, 35, ctypes.byref(cap_bg), ctypes.sizeof(cap_bg))
+        dwmapi.DwmSetWindowAttribute(hwnd, 36, ctypes.byref(cap_fg), ctypes.sizeof(cap_fg))
+        dwmapi.DwmSetWindowAttribute(hwnd, 34, ctypes.byref(cap_bd), ctypes.sizeof(cap_bd))
+    except Exception:
+        pass
+
+
+def _get_window_dpi_scale(root):
+    """Detect exact physical DPI scale factor (1.0, 1.25, 1.5, 2.0, ...)."""
+    if sys.platform == "win32":
+        try:
+            hwnd = ctypes.windll.user32.GetParent(root.winfo_id()) or root.winfo_id()
+            dpi = ctypes.windll.user32.GetDpiForWindow(hwnd)
+            if dpi and dpi >= 96:
+                return max(1.0, min(2.5, float(dpi) / 96.0))
+        except Exception:
+            pass
+    try:
+        return max(1.0, min(2.5, float(root.winfo_fpixels("1i")) / 96.0))
+    except Exception:
+        return 1.0
+
+
+# Calibrated Frosted Mist (Scheme 1) exact design tokens
+MIST = {
+    "sheet_radius": 14,
+    "ctrl_radius": 8,
+    "btn_radius": 19,
+    "sheet_fill": (255, 255, 255, 14),
+    "sheet_outline": (220, 234, 250, 26),
+    "divider": (220, 234, 250, 22),
+    "input_fill": (25, 32, 43, 245),          # Seamless match for native tk.Entry bg="#19202b"
+    "input_bg_hex": "#19202b",
+    "input_outline": (220, 234, 250, 28),
+    "input_focus_outline": (178, 210, 238, 128),
+    "log_fill": (21, 27, 36, 248),            # Seamless match for native tk.Text bg="#151b24"
+    "log_bg_hex": "#151b24",
+    "log_outline": (220, 234, 250, 24),
+    "sec_btn_fill": (255, 255, 255, 14),
+    "sec_btn_hover_fill": (255, 255, 255, 24),
+    "sec_btn_outline": (220, 234, 250, 38),
+    "sec_btn_hover_outline": (220, 234, 250, 68),
+    "sec_btn_text": (220, 230, 242, 240),
+    "sec_btn_dis_text": (120, 136, 156, 180),
+    "pri_btn_fill": (158, 194, 228, 56),      # Matches in-game pill_active (Chroma <= 38)
+    "pri_btn_hover_fill": (168, 204, 238, 76),
+    "pri_btn_outline": (196, 222, 246, 116),
+    "pri_btn_hover_outline": (214, 234, 252, 162),
+    "pri_btn_text": (242, 247, 252, 255),
+    "pri_btn_dis_fill": (255, 255, 255, 10),
+    "pri_btn_dis_outline": (220, 234, 250, 24),
+    "pri_btn_dis_text": (122, 138, 158, 210),
+    "text_pri": (238, 244, 250, 255),
+    "text_sec": (214, 226, 238, 255),
+    "text_muted": (152, 171, 190, 255),
+    "text_subtle": (108, 127, 149, 255),
+    "text_hover": (196, 220, 244, 255),
+    "dot_ok": (166, 200, 230, 235),           # Soft ice (zero neon mint!)
+    "dot_wait": (152, 171, 190, 120),
+    "dot_warn": (222, 200, 148, 230),
+    "dot_err": (232, 156, 168, 230),
+    "seg_track_fill": (8, 11, 18, 118),
+    "seg_track_outline": (220, 234, 250, 24),
+    "seg_active_fill": (168, 200, 232, 48),
+    "seg_active_outline": (194, 220, 246, 102),
+    "seg_hover_fill": (255, 255, 255, 10),
+    "radio_ring": (220, 234, 250, 86),
+    "radio_active_ring": (178, 210, 238, 195),
+    "radio_fill": (178, 210, 238, 235),
+    "radio_dis_ring": (152, 171, 190, 46),
+    "check_fill": (158, 194, 228, 66),
+    "check_outline": (188, 218, 244, 150),
+    "check_off_fill": (10, 14, 22, 90),
+    "check_off_outline": (220, 234, 250, 82),
+    "check_mark": (238, 244, 250, 255),
+    "prog_track": (10, 14, 22, 135),
+    "prog_outline": (220, 234, 250, 22),
+    "prog_fill": (166, 200, 230, 220),
+}
+
+
+def _make_silky_mist_backdrop(w, h, seed=11, grain=0.80):
+    """Generate 16-bit dithered low-saturation Frosted Mist backdrop matching game_menu.webp."""
+    import numpy as np
+    from PIL import Image
+
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    nx = xx / float(max(1, w))
+    ny = yy / float(max(1, h))
+    t = np.clip(0.55 * nx + 0.45 * ny, 0.0, 1.0)
+    t = t * t * (3.0 - 2.0 * t)
+    c_tl = (16.0, 20.0, 28.0)
+    c_br = (27.0, 34.0, 46.0)
+    arr = np.zeros((h, w, 3), dtype=np.float32)
+    for ch in range(3):
+        arr[:, :, ch] = c_tl[ch] * (1.0 - t) + c_br[ch] * t
+
+    # Off-center upper-right cool mist lift (matching s1_mist)
+    gx, gy = 0.80 * w, 0.22 * h
+    dist = np.sqrt(((xx - gx) / (w * 0.56)) ** 2 + ((yy - gy) / (h * 0.56 * 1.3)) ** 2)
+    g_w = np.exp(-(dist ** 2))
+    arr[:, :, 0] += 14.0 * g_w
+    arr[:, :, 1] += 22.0 * g_w
+    arr[:, :, 2] += 34.0 * g_w
+
+    # Gentle lower-left atmospheric floor lift
+    gx2, gy2 = 0.16 * w, 0.85 * h
+    dist2 = np.sqrt(((xx - gx2) / (w * 0.48)) ** 2 + ((yy - gy2) / (h * 0.55)) ** 2)
+    g_w2 = np.exp(-(dist2 ** 2))
+    arr[:, :, 0] += 5.0 * g_w2
+    arr[:, :, 1] += 7.5 * g_w2
+    arr[:, :, 2] += 11.5 * g_w2
+
+    rng = np.random.default_rng(seed)
+    arr += rng.normal(0.0, grain, size=(h, w, 3)).astype(np.float32)
+    return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), mode="RGB").convert("RGBA")
 
 
 class _StreamQueueWriter(io.TextIOBase):
@@ -388,7 +621,15 @@ class _StreamQueueWriter(io.TextIOBase):
             self._buf = ""
 
 
-def launch_gui():
+def launch_gui(
+    init_mode=None,
+    init_lang=None,
+    init_src=None,
+    init_out=None,
+    init_expanded=False,
+    init_extra_fonts=None,
+    on_ready=None,
+):
     if sys.platform == "win32":
         try:
             ctypes.windll.shcore.SetProcessDpiAwareness(1)
@@ -396,36 +637,42 @@ def launch_gui():
             pass
 
     import tkinter as tk
-    from tkinter import ttk, filedialog, messagebox
+    from tkinter import filedialog, messagebox
+    import tkinter.font as tkfont
+    from PIL import Image, ImageDraw, ImageFont, ImageTk
 
-    BG_MAIN = "#121822"
-    BG_CARD = "#1b2433"
-    BG_INPUT = "#0f151e"
-    BORDER = "#2d3b50"
-    FG_PRI = "#eef4fa"
-    FG_SEC = "#93a5bb"
-    ACCENT = "#8ab8e6"
-    MINT = "#7ce0be"
-    ROSE = "#e89ca8"
-    GOLD = "#dec894"
+    LW = 760
+    LH_COLLAPSED = 478   # + ~36px native Win11 dark titlebar ~= 760x514 logical window
+    LH_EXPANDED = 654    # +176px collapsible log drawer
+
+    engine_dir_init = detect_engine_dir()
+    font_paths = _discover_font_paths(engine_dir_init)
+    _register_win32_private_fonts(font_paths)
 
     state = {
-        "lang": detect_default_lang(),
-        "mode": "desktop",  # "desktop" | "android"
+        "lang": init_lang if init_lang in ("zh", "en") else detect_default_lang(),
+        "mode": init_mode if init_mode in ("desktop", "android") else "desktop",
         "active": False,
         "imported": False,
         "failed": False,
         "last_pack_path": "",
+        "expanded": bool(init_expanded),
+        "progress": 0,
+        "hover": None,
+        "focused_entry": None,
+        "status_key": "status_init",
+        "status_tone": "sec",   # "sec" | "ok" | "err"
     }
+    upd_state = {"busy": False, "kind": "idle", "ver": "", "url": OFFICIAL_RELEASES_URL}
 
     def T(key):
         return I18N[state["lang"]][key]
 
     root = tk.Tk()
     root.title(T("win_title"))
-    root.configure(bg=BG_MAIN)
+    root.configure(bg="#12161e")
+    root.resizable(False, False)
 
-    engine_dir_init = detect_engine_dir()
     for ico_cand in (
         os.path.join(BUNDLE_DIR, "icon.ico"),
         os.path.join(engine_dir_init, "icon.ico") if engine_dir_init else "",
@@ -438,105 +685,790 @@ def launch_gui():
             except Exception:
                 pass
 
-    style = ttk.Style(root)
-    try:
-        style.theme_use("clam")
-    except Exception:
-        pass
-    style.configure(
-        "Mist.Horizontal.TProgressbar",
-        troughcolor=BG_INPUT,
-        background=ACCENT,
-        bordercolor=BORDER,
-        lightcolor=ACCENT,
-        darkcolor=ACCENT,
-        thickness=9,
+    dpi_scale = _get_window_dpi_scale(root)
+    # 2x supersampling relative to physical pixels for crisp lines, radii & glyphs at any DPI
+    SS = 2
+    RS = dpi_scale * SS
+
+    def P(val):
+        """Logical px -> physical Tkinter px."""
+        return int(round(val * dpi_scale))
+
+    def R(val):
+        """Logical px -> 2x-supersampled Pillow render px."""
+        return int(round(val * RS))
+
+    # Font cache for Pillow rendering
+    pil_fonts = {}
+
+    def F(kind, logical_px):
+        key = (kind, int(round(logical_px * RS)))
+        if key not in pil_fonts:
+            fpath = font_paths.get(kind) or font_paths.get("sans") or ""
+            try:
+                pil_fonts[key] = ImageFont.truetype(fpath, max(8, key[1])) if fpath else ImageFont.load_default()
+            except Exception:
+                pil_fonts[key] = ImageFont.load_default()
+        return pil_fonts[key]
+
+    # Pick crisp native monospace family for tk.Entry / tk.Text
+    avail_families = set(tkfont.families(root))
+    mono_family = "Cascadia Mono" if "Cascadia Mono" in avail_families else (
+        "Consolas" if "Consolas" in avail_families else "Courier New"
     )
+    entry_font = (mono_family, -max(11, P(12.2)))
+    log_font = (mono_family, -max(10, P(11.0)))
+    log_line_h = max(12, tkfont.Font(root=root, font=log_font).metrics("linespace"))
 
-    ui_font = ("Microsoft YaHei UI", 10)
-    ui_bold = ("Microsoft YaHei UI", 10, "bold")
-    ui_title = ("Microsoft YaHei UI", 14, "bold")
-    ui_small = ("Microsoft YaHei UI", 9)
-    mono_font = ("Consolas", 9)
-
-    src_var = tk.StringVar(value="")
+    src_var = tk.StringVar(value=init_src or "")
     tgt_var = tk.StringVar(value=engine_dir_init)
-    mob_out_var = tk.StringVar(value=os.path.join(APP_ROOT, "BlueGlassHD_Mobile_Pack.bghd.zip"))
+    mob_out_var = tk.StringVar(
+        value=init_out or os.path.join(APP_ROOT, "BlueGlassHD_Mobile_Pack.bghd.zip")
+    )
     qual_var = tk.StringVar(value="fast")
     mob_scale_var = tk.StringVar(value="1x")
-    extra_fonts_var = tk.BooleanVar(value=False)
-    status_var = tk.StringVar(value=T("status_init"))
+    extra_fonts_var = tk.BooleanVar(value=bool(init_extra_fonts) if init_extra_fonts is not None else False)
 
     msg_q = queue.Queue()
     esrgan_exe, _ = imp._find_realesrgan()
     avail_opt_fonts = imp.list_available_optional_fonts(engine_dir_init)
+    if init_extra_fonts is None and avail_opt_fonts:
+        extra_fonts_var.set(False)
+    if not avail_opt_fonts:
+        extra_fonts_var.set(False)
 
-    # --- Header + Top-Right Bilingual Switcher (中文 | EN) ---
-    hdr = tk.Frame(root, bg=BG_MAIN, padx=24, pady=12)
-    hdr.pack(side="top", fill="x")
+    # Cached source inspection to avoid redundant disk scans on every hover redraw
+    scan_cache = {
+        "key": None,
+        "info": inspect_source_dir("", lang=state["lang"]),
+    }
 
-    hdr_top = tk.Frame(hdr, bg=BG_MAIN)
-    hdr_top.pack(fill="x")
-    lbl_eye = tk.Label(hdr_top, text=T("eyebrow"), font=("Segoe UI", 9, "bold"), fg=ACCENT, bg=BG_MAIN)
-    lbl_eye.pack(side="left", anchor="w")
+    def get_source_info(force=False):
+        raw_src = clean_user_path(src_var.get())
+        ck = (raw_src, state["lang"])
+        if force or scan_cache["key"] != ck:
+            scan_cache["key"] = ck
+            scan_cache["info"] = inspect_source_dir(raw_src, lang=state["lang"])
+        return scan_cache["info"]
 
-    lang_box = tk.Frame(hdr_top, bg=BG_INPUT, highlightbackground=BORDER, highlightthickness=1, padx=2, pady=2)
-    lang_box.pack(side="right")
-
-    lbl_heading = tk.Label(hdr, text=T("heading"), font=ui_title, fg=FG_PRI, bg=BG_MAIN)
-    lbl_heading.pack(anchor="w", pady=(2, 1))
-    lbl_sub = tk.Label(hdr, text=T("subtitle"), font=ui_small, fg=FG_SEC, bg=BG_MAIN)
-    lbl_sub.pack(anchor="w")
-
-    # --- Segmented Mode Switcher: Desktop Import | Export Android Pack (.bghd.zip) ---
-    mode_wrap = tk.Frame(root, bg=BG_MAIN, padx=24)
-    mode_wrap.pack(side="top", fill="x", pady=(0, 8))
-    mode_bar = tk.Frame(mode_wrap, bg=BG_INPUT, highlightbackground=BORDER, highlightthickness=1, padx=3, pady=3)
-    mode_bar.pack(side="left")
-
-    btn_mode_desk = tk.Button(
-        mode_bar, text=T("mode_desktop"), font=ui_bold, relief="flat", padx=16, pady=4, cursor="hand2",
-        activebackground="#3a71a8", activeforeground="#ffffff",
+    # Main custom-drawn Canvas
+    canvas = tk.Canvas(
+        root,
+        width=P(LW),
+        height=P(LH_EXPANDED if state["expanded"] else LH_COLLAPSED),
+        bg="#12161e",
+        bd=0,
+        highlightthickness=0,
     )
-    btn_mode_desk.pack(side="left", padx=(0, 3))
-    btn_mode_and = tk.Button(
-        mode_bar, text=T("mode_android"), font=ui_bold, relief="flat", padx=16, pady=4, cursor="hand2",
-        activebackground="#3a71a8", activeforeground="#ffffff",
+    canvas.pack(fill="both", expand=True)
+
+    # Embedded seamless native Entry widgets (recessed inside Pillow rounded frames)
+    ent_src = tk.Entry(
+        canvas,
+        textvariable=src_var,
+        font=entry_font,
+        bg=MIST["input_bg_hex"],
+        fg="#d6e2ee",
+        disabledbackground=MIST["input_bg_hex"],
+        disabledforeground="#7d8ea4",
+        insertbackground="#eef4fa",
+        selectbackground="#37485d",
+        selectforeground="#eef4fa",
+        relief="flat",
+        bd=0,
+        highlightthickness=0,
     )
-    btn_mode_and.pack(side="left")
-
-    # --- FOOTER PACKED BOTTOM-FIRST (GUARANTEED ALWAYS VISIBLE AT ANY DPI!) ---
-    ftr_wrap = tk.Frame(root, bg="#161f2d")
-    ftr_wrap.pack(side="bottom", fill="x")
-    tk.Frame(ftr_wrap, bg=BORDER, height=1).pack(fill="x")
-    ftr = tk.Frame(ftr_wrap, bg="#161f2d", padx=24, pady=12)
-    ftr.pack(fill="x")
-
-    ftr_left = tk.Frame(ftr, bg="#161f2d")
-    ftr_left.pack(side="left")
-
-    lbl_footer = tk.Label(ftr_left, text=T("footer_note"), font=ui_small, fg=FG_SEC, bg="#161f2d", anchor="w")
-    lbl_footer.pack(anchor="w")
-
-    ftr_links = tk.Frame(ftr_left, bg="#161f2d")
-    ftr_links.pack(anchor="w", pady=(2, 0))
-
-    btn_link_gh = tk.Button(
-        ftr_links, text=T("link_github"), font=ui_small, fg=ACCENT, bg="#161f2d",
-        activebackground="#161f2d", activeforeground="#ffffff", relief="flat", bd=0,
-        padx=0, pady=0, cursor="hand2", command=lambda: webbrowser.open(OFFICIAL_GITHUB_URL),
+    ent_row2 = tk.Entry(
+        canvas,
+        textvariable=(mob_out_var if state["mode"] == "android" else tgt_var),
+        font=entry_font,
+        bg=MIST["input_bg_hex"],
+        fg="#d6e2ee",
+        disabledbackground=MIST["input_bg_hex"],
+        disabledforeground="#7d8ea4",
+        insertbackground="#eef4fa",
+        selectbackground="#37485d",
+        selectforeground="#eef4fa",
+        relief="flat",
+        bd=0,
+        highlightthickness=0,
     )
-    btn_link_gh.pack(side="left")
-    tk.Label(ftr_links, text="  ·  ", font=ui_small, fg="#516278", bg="#161f2d").pack(side="left")
-    btn_link_bili = tk.Button(
-        ftr_links, text=T("link_bili"), font=ui_small, fg=ACCENT, bg="#161f2d",
-        activebackground="#161f2d", activeforeground="#ffffff", relief="flat", bd=0,
-        padx=0, pady=0, cursor="hand2", command=lambda: webbrowser.open(OFFICIAL_BILIBILI_URL),
-    )
-    btn_link_bili.pack(side="left")
-    tk.Label(ftr_links, text="  ·  ", font=ui_small, fg="#516278", bg="#161f2d").pack(side="left")
 
-    upd_state = {"busy": False, "kind": "idle", "ver": "", "url": OFFICIAL_RELEASES_URL}
+    # Collapsible log drawer native Text + whisper-slim custom dark scrollbar (avoids white Win32 scrollbar)
+    log_frame = tk.Frame(canvas, bg=MIST["log_bg_hex"], bd=0, highlightthickness=0)
+    sb_w = max(6, P(7))
+    log_sb = tk.Canvas(log_frame, width=sb_w, bg=MIST["log_bg_hex"], bd=0, highlightthickness=0)
+    sb_state = {"lo": 0.0, "hi": 1.0, "drag_y": None, "drag_lo": 0.0}
+
+    def _draw_log_sb(lo=None, hi=None):
+        if lo is not None and hi is not None:
+            sb_state["lo"] = float(lo)
+            sb_state["hi"] = float(hi)
+        log_sb.delete("all")
+        h_px = max(1, log_sb.winfo_height())
+        if sb_state["hi"] - sb_state["lo"] >= 0.995:
+            return
+        y0 = int(round(sb_state["lo"] * h_px))
+        y1 = max(y0 + max(16, P(18)), int(round(sb_state["hi"] * h_px)))
+        y1 = min(h_px - 2, y1)
+        x0 = max(1, sb_w - max(4, P(4)))
+        log_sb.create_rectangle(x0, max(2, y0), sb_w - 1, y1, fill="#344459", outline="")
+
+    def _sb_press(ev):
+        sb_state["drag_y"] = ev.y
+        sb_state["drag_lo"] = sb_state["lo"]
+
+    def _sb_drag(ev):
+        if sb_state["drag_y"] is None:
+            return
+        h_px = max(1, log_sb.winfo_height())
+        delta = (ev.y - sb_state["drag_y"]) / float(h_px)
+        new_lo = max(0.0, min(1.0 - (sb_state["hi"] - sb_state["lo"]), sb_state["drag_lo"] + delta))
+        log_txt.yview_moveto(new_lo)
+
+    log_sb.bind("<Configure>", lambda _e: _draw_log_sb())
+    log_sb.bind("<Button-1>", _sb_press)
+    log_sb.bind("<B1-Motion>", _sb_drag)
+    log_sb.bind("<ButtonRelease-1>", lambda _e: sb_state.update({"drag_y": None}))
+
+    log_txt = tk.Text(
+        log_frame,
+        font=log_font,
+        bg=MIST["log_bg_hex"],
+        fg="#cdd9e8",
+        insertbackground="#eef4fa",
+        selectbackground="#37485d",
+        selectforeground="#eef4fa",
+        relief="flat",
+        bd=0,
+        highlightthickness=0,
+        state="disabled",
+        wrap="word",
+        yscrollcommand=_draw_log_sb,
+        padx=P(6),
+        pady=0,
+        spacing1=0,
+        spacing2=0,
+        spacing3=0,
+    )
+    log_txt.pack(side="left", fill="both", expand=True)
+    log_sb.pack(side="right", fill="y", padx=(2, 2))
+
+    # Pre-baked silky mist backdrops for collapsed & expanded heights (fast hover redraws!)
+    backdrop_cache = {}
+
+    def get_backdrop(lh_logical):
+        key = int(lh_logical)
+        if key not in backdrop_cache:
+            backdrop_cache[key] = _make_silky_mist_backdrop(R(LW), R(key), seed=11, grain=0.80)
+        return backdrop_cache[key]
+
+    # Canvas image item + window items
+    bg_img_ref = {"photo": None, "item": None}
+    win_items = {"ent_src": None, "ent_row2": None, "log": None}
+    hit_rects = {}  # id -> (x0, y0, x1, y1, enabled) in logical coordinates
+    redraw_pending = {"id": None}
+
+    def _normalize_pack_out_path(raw_out):
+        p = clean_user_path(raw_out)
+        if not p:
+            return ""
+        if os.path.isdir(p):
+            p = os.path.join(p, "BlueGlassHD_Mobile_Pack.bghd.zip")
+        elif p.lower().endswith(".bghd"):
+            p = p + ".zip"
+        elif not p.lower().endswith(".zip"):
+            p = p + ".bghd.zip"
+        return os.path.normpath(p)
+
+    def _refresh_optional_fonts():
+        nonlocal avail_opt_fonts
+        avail_opt_fonts = imp.list_available_optional_fonts(clean_user_path(tgt_var.get()) or APP_ROOT)
+        if not avail_opt_fonts:
+            extra_fonts_var.set(False)
+
+    def _can_run_action():
+        if state["active"]:
+            return False
+        if state["imported"]:
+            return True
+        info = get_source_info()
+        if state["mode"] == "android":
+            return bool(clean_user_path(mob_out_var.get()) and info["valid"])
+        return bool(is_valid_engine_dir(clean_user_path(tgt_var.get())) and info["valid"])
+
+    def _sync_status_text():
+        if state["active"]:
+            state["status_key"] = "status_running_android" if state["mode"] == "android" else "status_running"
+            state["status_tone"] = "ok"
+            return
+        if state["imported"]:
+            state["status_key"] = "status_done_android" if state["mode"] == "android" else "status_done"
+            state["status_tone"] = "ok"
+            return
+        if state["failed"]:
+            state["status_key"] = "status_fail"
+            state["status_tone"] = "err"
+            return
+        info = get_source_info()
+        if state["mode"] == "android":
+            if not info["valid"]:
+                state["status_key"] = "status_init"
+                state["status_tone"] = "muted"
+            elif not clean_user_path(mob_out_var.get()):
+                state["status_key"] = "status_no_out"
+                state["status_tone"] = "err"
+            else:
+                state["status_key"] = "status_ready_android"
+                state["status_tone"] = "sec"
+        else:
+            if not is_valid_engine_dir(clean_user_path(tgt_var.get())):
+                state["status_key"] = "status_no_eng"
+                state["status_tone"] = "err"
+            elif info["valid"]:
+                state["status_key"] = "status_ready"
+                state["status_tone"] = "sec"
+            else:
+                state["status_key"] = "status_init"
+                state["status_tone"] = "muted"
+
+    # Drawing primitives (2x supersampled RGBA compositing)
+    def _alpha_rect(cv, box_r, rad_r, fill=None, outline=None, outline_w=1.0):
+        layer = Image.new("RGBA", cv.size, (0, 0, 0, 0))
+        d = ImageDraw.Draw(layer)
+        x0, y0, x1, y1 = [int(round(v)) for v in box_r]
+        rr = int(round(rad_r))
+        if fill is not None:
+            d.rounded_rectangle([x0, y0, x1, y1], radius=rr, fill=fill)
+        if outline is not None and outline_w > 0:
+            d.rounded_rectangle([x0, y0, x1, y1], radius=rr, outline=outline, width=max(1, int(round(outline_w))))
+        return Image.alpha_composite(cv, layer)
+
+    def _alpha_line(cv, p0_r, p1_r, color, width_r=1.0):
+        layer = Image.new("RGBA", cv.size, (0, 0, 0, 0))
+        ImageDraw.Draw(layer).line([p0_r, p1_r], fill=color, width=max(1, int(round(width_r))))
+        return Image.alpha_composite(cv, layer)
+
+    def _draw_text(cv, xy_r, text, font, fill, anchor="lt"):
+        layer = Image.new("RGBA", cv.size, (0, 0, 0, 0))
+        ImageDraw.Draw(layer).text(xy_r, text, font=font, fill=fill, anchor=anchor)
+        return Image.alpha_composite(cv, layer)
+
+    def _text_w_logical(text, font):
+        if not text:
+            return 0.0
+        bb = font.getbbox(text)
+        return float(bb[2] - bb[0]) / RS
+
+    def _place_embedded_widgets(fx0, fx1, lh_logical):
+        # Position native Entry widgets seamlessly inside Pillow rounded boxes
+        ew = max(60, P(fx1 - fx0 - 18))
+        eh = max(18, P(22))
+        ex = P(fx0 + 10)
+        if win_items["ent_src"] is None:
+            win_items["ent_src"] = canvas.create_window(ex, P(140), window=ent_src, width=ew, height=eh, anchor="w")
+        else:
+            canvas.coords(win_items["ent_src"], ex, P(140))
+            canvas.itemconfigure(win_items["ent_src"], width=ew, height=eh)
+
+        if win_items["ent_row2"] is None:
+            win_items["ent_row2"] = canvas.create_window(ex, P(182), window=ent_row2, width=ew, height=eh, anchor="w")
+        else:
+            canvas.coords(win_items["ent_row2"], ex, P(182))
+            canvas.itemconfigure(win_items["ent_row2"], width=ew, height=eh)
+
+        # Position or hide collapsible log drawer Text widget
+        # Snap height to an exact whole-line multiple (with pady=0 inside tk.Text) so
+        # scrolled-off lines never leave half-clipped descenders peeking at the top edge!
+        if state["expanded"]:
+            lx = P(32 + 10)
+            box_top = P(506 + 10)
+            box_h = P(638 - 506 - 20)
+            lines_fit = max(4, box_h // log_line_h)
+            lh_in = lines_fit * log_line_h
+            ly = box_top + max(0, (box_h - lh_in) // 2)
+            lw_in = P(728 - 32 - 20)
+            if win_items["log"] is None:
+                win_items["log"] = canvas.create_window(lx, ly, window=log_frame, width=lw_in, height=lh_in, anchor="nw")
+            else:
+                canvas.coords(win_items["log"], lx, ly)
+                canvas.itemconfigure(win_items["log"], width=lw_in, height=lh_in, state="normal")
+        else:
+            if win_items["log"] is not None:
+                canvas.itemconfigure(win_items["log"], state="hidden")
+
+        # Keep canvas height synced
+        canvas.configure(width=P(LW), height=P(lh_logical))
+
+    def render_ui():
+        redraw_pending["id"] = None
+        _sync_status_text()
+
+        is_zh = (state["lang"] == "zh")
+        is_and = (state["mode"] == "android")
+        hov = state["hover"]
+        busy = state["active"]
+        lh = LH_EXPANDED if state["expanded"] else LH_COLLAPSED
+
+        cv = get_backdrop(lh).copy()
+        hit_rects.clear()
+
+        pad_x = 32
+        right_x = LW - 32
+
+        # --- 1. Header (y_mid = 31) ---
+        f_title = F("serif", 22 if is_zh else 20.5)
+        f_sub = F("sans", 14)
+        cv = _draw_text(cv, (R(pad_x), R(31)), T("title_main"), f_title, MIST["text_pri"], anchor="lm")
+        t_w = _text_w_logical(T("title_main"), f_title)
+        cv = _draw_text(cv, (R(pad_x + t_w + 14), R(33)), T("title_sub"), f_sub, MIST["text_muted"], anchor="lm")
+
+        # Minimal right-aligned 中文 / EN toggle (zero pill box)
+        f_lang = F("sans", 12.5)
+        en_w = _text_w_logical("EN", f_lang)
+        zh_w = _text_w_logical("中文", f_lang)
+        en_col = MIST["text_pri"] if not is_zh else (MIST["text_hover"] if hov == "lang_en" else MIST["text_subtle"])
+        zh_col = MIST["text_pri"] if is_zh else (MIST["text_hover"] if hov == "lang_zh" else MIST["text_subtle"])
+        cv = _draw_text(cv, (R(right_x), R(32)), "EN", f_lang, en_col, anchor="rm")
+        cv = _draw_text(cv, (R(right_x - en_w - 8), R(32)), "/", F("sans", 12), MIST["text_subtle"], anchor="rm")
+        zh_r = right_x - en_w - 20
+        cv = _draw_text(cv, (R(zh_r), R(32)), "中文", f_lang, zh_col, anchor="rm")
+        hit_rects["lang_en"] = (right_x - en_w - 4, 18, right_x + 4, 46, True)
+        hit_rects["lang_zh"] = (zh_r - zh_w - 4, 18, zh_r + 4, 46, True)
+
+        # --- 2. Capsule Mode Switcher (y = 60..94) ---
+        track_w = 296 if is_zh else 312
+        split_x = pad_x + (132 if is_zh else 156)
+        cv = _alpha_rect(
+            cv, (R(pad_x), R(60), R(pad_x + track_w), R(94)), R(17),
+            fill=MIST["seg_track_fill"], outline=MIST["seg_track_outline"], outline_w=1.0 * RS,
+        )
+        if not is_and:
+            # Desktop active pill
+            cv = _alpha_rect(
+                cv, (R(pad_x + 3), R(63), R(split_x), R(91)), R(14),
+                fill=MIST["seg_active_fill"], outline=MIST["seg_active_outline"], outline_w=1.0 * RS,
+            )
+            if hov == "mode_android" and not busy:
+                cv = _alpha_rect(
+                    cv, (R(split_x + 2), R(63), R(pad_x + track_w - 3), R(91)), R(14),
+                    fill=MIST["seg_hover_fill"],
+                )
+        else:
+            # Android active pill
+            if hov == "mode_desktop" and not busy:
+                cv = _alpha_rect(
+                    cv, (R(pad_x + 3), R(63), R(split_x - 2), R(91)), R(14),
+                    fill=MIST["seg_hover_fill"],
+                )
+            cv = _alpha_rect(
+                cv, (R(split_x), R(63), R(pad_x + track_w - 3), R(91)), R(14),
+                fill=MIST["seg_active_fill"], outline=MIST["seg_active_outline"], outline_w=1.0 * RS,
+            )
+
+        f_seg = F("sans", 13)
+        desk_cx = (pad_x + split_x) * 0.5
+        and_cx = (split_x + pad_x + track_w) * 0.5
+        cv = _draw_text(
+            cv, (R(desk_cx), R(77)), T("mode_desktop"), f_seg,
+            MIST["text_pri"] if not is_and else (MIST["text_sec"] if hov == "mode_desktop" and not busy else MIST["text_muted"]),
+            anchor="mm",
+        )
+        cv = _draw_text(
+            cv, (R(and_cx), R(77)), T("mode_android"), f_seg,
+            MIST["text_pri"] if is_and else (MIST["text_sec"] if hov == "mode_android" and not busy else MIST["text_muted"]),
+            anchor="mm",
+        )
+        hit_rects["mode_desktop"] = (pad_x, 60, split_x, 94, not busy)
+        hit_rects["mode_android"] = (split_x, 60, pad_x + track_w, 94, not busy)
+
+        # --- 3. Single Frosted Mist Task Sheet (y = 108..390) ---
+        sx0, sy0, sx1, sy1 = pad_x, 108, right_x, 390
+        cv = _alpha_rect(
+            cv, (R(sx0), R(sy0), R(sx1), R(sy1)), R(MIST["sheet_radius"]),
+            fill=MIST["sheet_fill"], outline=MIST["sheet_outline"], outline_w=1.0 * RS,
+        )
+
+        in_l = sx0 + 22
+        in_r = sx1 - 22
+        lbl_col_w = 76 if is_zh else 88
+        btn_w = 72
+        fx0 = in_l + lbl_col_w
+        fx1 = in_r - btn_w - 10
+        bx0, bx1 = fx1 + 10, in_r
+
+        def _draw_path_chrome(y_mid, label_txt, btn_txt, btn_id, focus_id):
+            nonlocal cv
+            cv = _draw_text(cv, (R(in_l), R(y_mid)), label_txt, F("sans", 13), MIST["text_muted"], anchor="lm")
+            fy0, fy1 = y_mid - 16, y_mid + 16
+            in_out = MIST["input_focus_outline"] if state["focused_entry"] == focus_id else MIST["input_outline"]
+            cv = _alpha_rect(
+                cv, (R(fx0), R(fy0), R(fx1), R(fy1)), R(MIST["ctrl_radius"]),
+                fill=MIST["input_fill"], outline=in_out, outline_w=1.0 * RS,
+            )
+            is_h = (hov == btn_id and not busy)
+            cv = _alpha_rect(
+                cv, (R(bx0), R(fy0), R(bx1), R(fy1)), R(MIST["ctrl_radius"]),
+                fill=(MIST["sec_btn_hover_fill"] if is_h else MIST["sec_btn_fill"]),
+                outline=(MIST["sec_btn_hover_outline"] if is_h else MIST["sec_btn_outline"]),
+                outline_w=1.0 * RS,
+            )
+            cv = _draw_text(
+                cv, (R((bx0 + bx1) * 0.5), R(y_mid)), btn_txt, F("sans", 12.5),
+                MIST["sec_btn_dis_text"] if busy else MIST["sec_btn_text"], anchor="mm",
+            )
+            hit_rects[btn_id] = (bx0, fy0, bx1, fy1, not busy)
+
+        _draw_path_chrome(140, T("src_lbl"), T("browse"), "btn_src", "src")
+        _draw_path_chrome(
+            182,
+            T("mob_out_lbl") if is_and else T("eng_lbl"),
+            T("change"),
+            "btn_row2",
+            "row2",
+        )
+
+        # Hairline Divider 1 (y = 214)
+        cv = _alpha_line(cv, (R(in_l), R(214)), (R(in_r), R(214)), MIST["divider"], width_r=1.0 * RS)
+
+        # --- Section 2: Single-Line 3-Item Verification Strip (y = 236) ---
+        info = get_source_info()
+        cy = 236
+        chk_cols = [
+            (T("chk_arc"), info["archive_msg"], info["archive_state"], in_l),
+            (T("chk_scr"), info["script_msg"], info["script_state"], in_l + (196 if is_zh else 210)),
+            (T("chk_bgm"), info["bgm_msg"], info["bgm_state"], in_l + (448 if is_zh else 458)),
+        ]
+        f_chk_k = F("sans", 12.5)
+        f_chk_v = F("sans", 12.5)
+        for k_txt, v_txt, st_kind, cx0 in chk_cols:
+            dot_layer = Image.new("RGBA", cv.size, (0, 0, 0, 0))
+            dd = ImageDraw.Draw(dot_layer)
+            dr = R(3)
+            dx, dy = R(cx0 + 3), R(cy)
+            if st_kind == "ok":
+                dd.ellipse([dx - dr, dy - dr, dx + dr, dy + dr], fill=MIST["dot_ok"])
+                v_col = MIST["text_sec"]
+            elif st_kind == "warn":
+                dd.ellipse([dx - dr, dy - dr, dx + dr, dy + dr], fill=MIST["dot_warn"])
+                v_col = MIST["dot_warn"]
+            elif st_kind == "err":
+                dd.ellipse([dx - dr, dy - dr, dx + dr, dy + dr], fill=MIST["dot_err"])
+                v_col = MIST["dot_err"]
+            else:
+                dd.ellipse([dx - dr, dy - dr, dx + dr, dy + dr], outline=MIST["dot_wait"], width=max(1, R(1.1)))
+                v_col = MIST["text_subtle"]
+            cv = Image.alpha_composite(cv, dot_layer)
+            cv = _draw_text(cv, (R(cx0 + 13), R(cy)), k_txt, f_chk_k, MIST["text_muted"], anchor="lm")
+            kw = _text_w_logical(k_txt, f_chk_k)
+            cv = _draw_text(cv, (R(cx0 + 13 + kw + 8), R(cy)), v_txt, f_chk_v, v_col, anchor="lm")
+
+        # Hairline Divider 2 (y = 258)
+        cv = _alpha_line(cv, (R(in_l), R(258)), (R(in_r), R(258)), MIST["divider"], width_r=1.0 * RS)
+
+        # --- Section 3: Mode-Specific Quality & Options (y = 258..390) ---
+        desc_x = in_l + (128 if is_zh else 144)
+
+        def _draw_radio_row(y_mid, selected, enabled, title_txt, desc_txt, hit_id):
+            nonlocal cv
+            is_h = (hov == hit_id and enabled and not busy)
+            rx = R(in_l + 7)
+            ry = R(y_mid)
+            r_out = R(7)
+            layer = Image.new("RGBA", cv.size, (0, 0, 0, 0))
+            d = ImageDraw.Draw(layer)
+            ring_col = (
+                MIST["radio_dis_ring"] if not enabled else
+                (MIST["radio_active_ring"] if selected else (MIST["text_hover"] if is_h else MIST["radio_ring"]))
+            )
+            d.ellipse([rx - r_out, ry - r_out, rx + r_out, ry + r_out], outline=ring_col, width=max(2, R(1.3)))
+            if selected and enabled:
+                r_in = R(3.6)
+                d.ellipse([rx - r_in, ry - r_in, rx + r_in, ry + r_in], fill=MIST["radio_fill"])
+            cv = Image.alpha_composite(cv, layer)
+
+            t_col = (
+                MIST["text_subtle"] if not enabled else
+                (MIST["text_pri"] if (selected or is_h) else MIST["text_sec"])
+            )
+            d_col = MIST["text_subtle"] if not enabled else MIST["text_muted"]
+            cv = _draw_text(cv, (R(in_l + 24), R(y_mid)), title_txt, F("sans", 13.5), t_col, anchor="lm")
+            cv = _draw_text(cv, (R(desc_x), R(y_mid)), desc_txt, F("sans", 12.5), d_col, anchor="lm")
+            hit_rects[hit_id] = (in_l - 4, y_mid - 15, in_r, y_mid + 15, bool(enabled and not busy))
+
+        if is_and:
+            cur_scale = mob_scale_var.get()
+            _draw_radio_row(286, cur_scale == "1x", True, T("opt_1x_t"), T("opt_1x_d"), "opt_0")
+            _draw_radio_row(
+                320, cur_scale == "2x", True,
+                T("opt_2x_t"),
+                T("opt_2x_d_ai") if esrgan_exe else T("opt_2x_d_cpu"),
+                "opt_1",
+            )
+            # Optional fonts checkbox (y = 360)
+            cby = 360
+            has_f = bool(avail_opt_fonts)
+            checked = bool(extra_fonts_var.get() and has_f)
+            is_ch = (hov == "opt_chk" and has_f and not busy)
+            cb_box = (R(in_l), R(cby - 7), R(in_l + 14), R(cby + 7))
+            cb_fill = MIST["check_fill"] if checked else MIST["check_off_fill"]
+            cb_out = (
+                MIST["radio_dis_ring"] if not has_f else
+                (MIST["check_outline"] if checked else (MIST["text_hover"] if is_ch else MIST["check_off_outline"]))
+            )
+            cv = _alpha_rect(cv, cb_box, R(3), fill=cb_fill, outline=cb_out, outline_w=1.2 * RS)
+            if checked:
+                ck_layer = Image.new("RGBA", cv.size, (0, 0, 0, 0))
+                ImageDraw.Draw(ck_layer).line(
+                    [(R(in_l + 3.2), R(cby + 0.3)), (R(in_l + 6.0), R(cby + 3.2)), (R(in_l + 10.8), R(cby - 3.0))],
+                    fill=MIST["check_mark"], width=max(2, R(1.6)), joint="curve",
+                )
+                cv = Image.alpha_composite(cv, ck_layer)
+            t_col = MIST["text_subtle"] if not has_f else (MIST["text_pri"] if (checked or is_ch) else MIST["text_sec"])
+            d_col = MIST["text_subtle"] if not has_f else MIST["text_muted"]
+            cv = _draw_text(cv, (R(in_l + 24), R(cby)), T("opt_fonts_t"), F("sans", 13), t_col, anchor="lm")
+            cv = _draw_text(
+                cv, (R(desc_x), R(cby)),
+                T("opt_fonts_d_ok") if has_f else T("opt_fonts_d_miss"),
+                F("sans", 12.5), d_col, anchor="lm",
+            )
+            hit_rects["opt_chk"] = (in_l - 4, cby - 15, in_r, cby + 15, bool(has_f and not busy))
+        else:
+            cur_q = qual_var.get()
+            _draw_radio_row(290, cur_q == "fast", True, T("opt_fast_t"), T("opt_fast_d"), "opt_0")
+            _draw_radio_row(
+                326, cur_q == "hd", bool(esrgan_exe),
+                T("opt_hd_t"),
+                T("opt_hd_d_ready") if esrgan_exe else T("opt_hd_d_miss"),
+                "opt_1",
+            )
+            cv = _draw_text(cv, (R(in_l), R(362)), T("opt_desk_hint"), F("sans", 12), MIST["text_subtle"], anchor="lm")
+
+        # --- 4. Footer Action Bar (y = 404..468) ---
+        st_col = (
+            MIST["dot_err"] if state["status_tone"] == "err" else
+            (MIST["dot_ok"] if state["status_tone"] == "ok" else
+             (MIST["text_muted"] if state["status_tone"] == "muted" else MIST["text_sec"]))
+        )
+        cv = _draw_text(cv, (R(pad_x), R(420)), T(state["status_key"]), F("sans", 13), st_col, anchor="lm")
+
+        # Footer subtle meta strip with clickable engine/GitHub/Updates/Log links + crisp vector chevron
+        f_meta = F("sans", 11.5)
+        cur_x = float(pad_x)
+        meta_y = 446.0
+
+        def _append_meta(text, color, hit_id=None, enabled=True):
+            nonlocal cv, cur_x
+            w_l = _text_w_logical(text, f_meta)
+            c_use = MIST["text_hover"] if (hit_id and hov == hit_id and enabled) else color
+            cv = _draw_text(cv, (R(cur_x), R(meta_y)), text, f_meta, c_use, anchor="lm")
+            if hit_id:
+                hit_rects[hit_id] = (cur_x - 3, meta_y - 10, cur_x + w_l + 3, meta_y + 10, enabled)
+            cur_x += w_l
+
+        def _append_sep():
+            _append_meta("  ·  ", MIST["text_subtle"])
+
+        _append_meta(T("meta_ver"), MIST["text_subtle"])
+        _append_sep()
+
+        eng_p = clean_user_path(tgt_var.get())
+        eng_ok = is_valid_engine_dir(eng_p)
+        if eng_ok:
+            is_sib = bool(
+                os.path.abspath(eng_p) == os.path.abspath(APP_ROOT)
+                or (engine_dir_init and os.path.abspath(eng_p) == os.path.abspath(engine_dir_init))
+            )
+            _append_meta(T("meta_eng_ok") if is_sib else T("meta_eng_custom"), MIST["text_subtle"], "link_eng", not busy)
+        else:
+            _append_meta(T("meta_eng_miss"), MIST["dot_err"], "link_eng", not busy)
+
+        _append_sep()
+        _append_meta(T("link_github"), MIST["text_subtle"], "link_gh", True)
+        _append_sep()
+
+        # Live update label
+        if upd_state["busy"]:
+            upd_txt, upd_col = T("upd_checking"), MIST["text_subtle"]
+        elif upd_state["kind"] == "avail":
+            upd_txt, upd_col = T("upd_avail").format(v=upd_state["ver"]), MIST["dot_warn"]
+        elif upd_state["kind"] == "latest":
+            upd_txt, upd_col = T("upd_latest"), MIST["dot_ok"]
+        elif upd_state["kind"] == "none":
+            upd_txt, upd_col = T("upd_none"), MIST["text_subtle"]
+        elif upd_state["kind"] == "err":
+            upd_txt, upd_col = T("upd_err"), MIST["dot_err"]
+        else:
+            upd_txt, upd_col = T("link_update"), MIST["text_subtle"]
+        _append_meta(upd_txt, upd_col, "link_upd", True)
+
+        _append_sep()
+        log_lbl = T("link_log_hide") if state["expanded"] else T("link_log_show")
+        log_x0 = cur_x
+        log_col = MIST["text_hover"] if hov == "link_log" else MIST["text_subtle"]
+        _append_meta(log_lbl, log_col)
+        # Crisp vector chevron (NEVER Unicode ▾!)
+        ch_x = cur_x + 7.0
+        ch_layer = Image.new("RGBA", cv.size, (0, 0, 0, 0))
+        if state["expanded"]:
+            pts = [(R(ch_x - 3.0), R(meta_y + 1.5)), (R(ch_x), R(meta_y - 1.8)), (R(ch_x + 3.0), R(meta_y + 1.5))]
+        else:
+            pts = [(R(ch_x - 3.0), R(meta_y - 1.5)), (R(ch_x), R(meta_y + 1.8)), (R(ch_x + 3.0), R(meta_y - 1.5))]
+        ImageDraw.Draw(ch_layer).line(pts, fill=log_col, width=max(2, R(1.1)), joint="curve")
+        cv = Image.alpha_composite(cv, ch_layer)
+        hit_rects["link_log"] = (log_x0 - 3, meta_y - 10, ch_x + 6, meta_y + 10, True)
+
+        # Single restrained primary CTA button (bottom-right, transitions in-place on completion!)
+        pb_w = 136 if is_zh else 142
+        pb_h = 38
+        pb_x0, pb_y0 = right_x - pb_w, 410
+        cta_enabled = _can_run_action()
+        cta_hov = (hov == "btn_cta" and cta_enabled)
+        if state["active"]:
+            cta_txt = T("btn_running")
+        elif state["imported"]:
+            cta_txt = T("btn_open_dir") if is_and else T("btn_play")
+        else:
+            cta_txt = T("btn_export") if is_and else T("btn_start")
+
+        if cta_enabled:
+            bfill = MIST["pri_btn_hover_fill"] if cta_hov else MIST["pri_btn_fill"]
+            bout = MIST["pri_btn_hover_outline"] if cta_hov else MIST["pri_btn_outline"]
+            btxt = MIST["pri_btn_text"]
+        else:
+            bfill = MIST["pri_btn_dis_fill"]
+            bout = MIST["pri_btn_dis_outline"]
+            btxt = MIST["pri_btn_dis_text"]
+
+        cv = _alpha_rect(
+            cv, (R(pb_x0), R(pb_y0), R(right_x), R(pb_y0 + pb_h)), R(MIST["btn_radius"]),
+            fill=bfill, outline=bout, outline_w=1.1 * RS,
+        )
+        cv = _draw_text(
+            cv, (R(pb_x0 + pb_w * 0.5), R(pb_y0 + pb_h * 0.5)), cta_txt,
+            F("sans", 13.5), btxt, anchor="mm",
+        )
+        hit_rects["btn_cta"] = (pb_x0, pb_y0, right_x, pb_y0 + pb_h, cta_enabled)
+
+        # --- 5. Collapsible Log Drawer (y = 476..654) ---
+        if state["expanded"]:
+            cv = _alpha_line(cv, (R(pad_x), R(476)), (R(right_x), R(476)), MIST["divider"], width_r=1.0 * RS)
+            pct = max(0, min(100, int(state["progress"])))
+            bar_x1 = right_x - 38
+            cv = _alpha_rect(
+                cv, (R(pad_x), R(490), R(bar_x1), R(495)), R(2.5),
+                fill=MIST["prog_track"], outline=MIST["prog_outline"], outline_w=0.8 * RS,
+            )
+            if pct > 0:
+                fill_w = max(5.0, (bar_x1 - pad_x) * (pct / 100.0))
+                cv = _alpha_rect(
+                    cv, (R(pad_x), R(490), R(pad_x + fill_w), R(495)), R(2.5),
+                    fill=MIST["prog_fill"],
+                )
+            cv = _draw_text(cv, (R(right_x), R(492)), f"{pct}%", F("mono", 11), MIST["text_subtle"], anchor="rm")
+            cv = _alpha_rect(
+                cv, (R(pad_x), R(506), R(right_x), R(638)), R(10),
+                fill=MIST["log_fill"], outline=MIST["log_outline"], outline_w=1.0 * RS,
+            )
+
+        # Downsample 2x supersampled canvas cleanly to exact physical window pixels
+        final_rgb = cv.convert("RGB").resize((P(LW), P(lh)), Image.Resampling.LANCZOS)
+        photo = ImageTk.PhotoImage(final_rgb)
+        bg_img_ref["photo"] = photo
+        if bg_img_ref["item"] is None:
+            bg_img_ref["item"] = canvas.create_image(0, 0, image=photo, anchor="nw")
+        else:
+            canvas.itemconfigure(bg_img_ref["item"], image=photo)
+        canvas.tag_lower(bg_img_ref["item"])
+        _place_embedded_widgets(fx0, fx1, lh)
+
+    def schedule_render():
+        if redraw_pending["id"] is None:
+            redraw_pending["id"] = root.after(10, render_ui)
+
+    def _sync_window_height(recenter=False):
+        lh = LH_EXPANDED if state["expanded"] else LH_COLLAPSED
+        pw, ph = P(LW), P(lh)
+        if recenter:
+            root.update_idletasks()
+            sw_s = root.winfo_screenwidth()
+            sh_s = root.winfo_screenheight()
+            px = max(0, (sw_s - pw) // 2)
+            py = max(0, (sh_s - ph - 36) // 2)
+            root.geometry(f"{pw}x{ph}+{px}+{py}")
+        else:
+            rx = root.winfo_x()
+            ry = root.winfo_y()
+            root.geometry(f"{pw}x{ph}+{rx}+{ry}")
+
+    def set_expanded(val):
+        val = bool(val)
+        if state["expanded"] == val:
+            return
+        state["expanded"] = val
+        _sync_window_height(recenter=False)
+        render_ui()
+
+    def _set_entries_enabled(enabled):
+        st = "normal" if enabled else "disabled"
+        ent_src.config(state=st)
+        ent_row2.config(state=st)
+
+    def apply_mode(new_mode):
+        if state["active"] or new_mode not in ("desktop", "android"):
+            return
+        state["mode"] = new_mode
+        state["imported"] = False
+        state["failed"] = False
+        ent_row2.config(textvariable=(mob_out_var if new_mode == "android" else tgt_var))
+        _refresh_optional_fonts()
+        render_ui()
+
+    def apply_language(new_lang):
+        if new_lang not in ("zh", "en"):
+            return
+        state["lang"] = new_lang
+        root.title(T("win_title"))
+        get_source_info(force=True)
+        render_ui()
+
+    def browse_src():
+        if state["active"]:
+            return
+        d = filedialog.askdirectory(title=T("browse_src_title"))
+        if d:
+            state["imported"] = False
+            state["failed"] = False
+            src_var.set(os.path.normpath(d))
+
+    def browse_eng():
+        if state["active"]:
+            return
+        d = filedialog.askdirectory(title=T("browse_eng_title"), initialdir=clean_user_path(tgt_var.get()) or APP_ROOT)
+        if d:
+            state["imported"] = False
+            state["failed"] = False
+            tgt_var.set(os.path.normpath(d))
+            _refresh_optional_fonts()
+            render_ui()
+
+    def browse_mob_out():
+        if state["active"]:
+            return
+        cur = clean_user_path(mob_out_var.get())
+        init_dir = os.path.dirname(cur) if cur and os.path.isdir(os.path.dirname(cur)) else APP_ROOT
+        init_file = os.path.basename(cur) if cur else "BlueGlassHD_Mobile_Pack.bghd.zip"
+        p = filedialog.asksaveasfilename(
+            title=T("save_pack_title"),
+            initialdir=init_dir,
+            initialfile=init_file,
+            defaultextension=".bghd.zip",
+            filetypes=[("Blue Glass Android Pack", "*.bghd.zip"), ("ZIP Archive", "*.zip")],
+        )
+        if p:
+            state["imported"] = False
+            state["failed"] = False
+            mob_out_var.set(_normalize_pack_out_path(p))
 
     def _parse_ver(v):
         nums = [int(x) for x in re.findall(r"\d+", str(v))]
@@ -544,32 +1476,14 @@ def launch_gui():
             nums.append(0)
         return tuple(nums[:3])
 
-    def _refresh_upd_button():
-        if upd_state["busy"]:
-            btn_link_upd.config(text=T("upd_checking"), fg=FG_SEC, command=on_check_update)
-            return
-        st_k = upd_state["kind"]
-        ver_s = upd_state["ver"]
-        u_url = upd_state["url"]
-        if st_k == "avail":
-            btn_link_upd.config(
-                text=T("upd_avail").format(v=ver_s), fg=GOLD,
-                command=lambda u=u_url: webbrowser.open(u),
-            )
-        elif st_k == "latest":
-            btn_link_upd.config(text=T("upd_latest").format(v=ver_s), fg=MINT, command=on_check_update)
-        elif st_k == "none":
-            btn_link_upd.config(text=T("upd_none"), fg=FG_SEC, command=on_check_update)
-        elif st_k == "err":
-            btn_link_upd.config(text=T("upd_err"), fg=ROSE, command=on_check_update)
-        else:
-            btn_link_upd.config(text=T("link_update"), fg=FG_SEC, command=on_check_update)
-
     def on_check_update():
         if upd_state["busy"]:
             return
+        if upd_state["kind"] == "avail":
+            webbrowser.open(upd_state["url"])
+            return
         upd_state["busy"] = True
-        _refresh_upd_button()
+        schedule_render()
 
         def _check_worker():
             latest = None
@@ -620,290 +1534,30 @@ def launch_gui():
 
         threading.Thread(target=_check_worker, daemon=True).start()
 
-    btn_link_upd = tk.Button(
-        ftr_links, text=T("link_update"), font=ui_small, fg=FG_SEC, bg="#161f2d",
-        activebackground="#161f2d", activeforeground="#ffffff", relief="flat", bd=0,
-        padx=0, pady=0, cursor="hand2", command=on_check_update,
-    )
-    btn_link_upd.pack(side="left")
-
-    def on_launch_game():
-        if state["mode"] == "android":
-            p = state.get("last_pack_path") or clean_user_path(mob_out_var.get())
-            if p and os.path.isfile(p):
-                if sys.platform == "win32":
-                    subprocess.Popen(["explorer", "/select,", os.path.normpath(p)])
-                elif sys.platform == "darwin":
-                    subprocess.Popen(["open", "-R", p])
-                else:
-                    subprocess.Popen(["xdg-open", os.path.dirname(p)])
-            elif p and os.path.isdir(os.path.dirname(p)):
-                if sys.platform == "win32":
-                    subprocess.Popen(["explorer", os.path.dirname(p)])
-            return
-        cmd = detect_game_launcher(clean_user_path(tgt_var.get()))
-        if not cmd:
-            messagebox.showinfo(T("dlg_launch_t"), T("dlg_launch_m"))
-            return
-        subprocess.Popen(cmd)
-        root.destroy()
-
-    btn_play = tk.Button(
-        ftr, text=T("btn_play"), font=ui_bold,
-        bg="#234942", fg="#e6fff6", disabledforeground="#627874",
-        activebackground="#2f6258", activeforeground="#ffffff",
-        relief="flat", padx=20, pady=7, cursor="hand2", state="disabled",
-        command=on_launch_game,
-    )
-    btn_play.pack(side="right", padx=(10, 0))
-
-    # --- Card 1: Single-Folder Source Picker + Auto-Detected Engine Status ---
-    c1 = tk.Frame(root, bg=BG_CARD, highlightbackground=BORDER, highlightthickness=1, padx=16, pady=12)
-    c1.pack(side="top", fill="x", padx=24, pady=(0, 10))
-    c1.columnconfigure(1, weight=1)
-
-    lbl_src = tk.Label(c1, text=T("src_lbl"), font=ui_bold, fg=FG_PRI, bg=BG_CARD, width=14, anchor="w")
-    lbl_src.grid(row=0, column=0, sticky="w", pady=2)
-    ent_src = tk.Entry(
-        c1, textvariable=src_var, font=ui_font, bg=BG_INPUT, fg=FG_PRI,
-        insertbackground=FG_PRI, relief="flat", highlightbackground=BORDER, highlightthickness=1,
-    )
-    ent_src.grid(row=0, column=1, sticky="ew", padx=(8, 10), pady=2, ipady=4)
-
-    chk_labels = {}
-    btn_start_ref = {"btn": None}
-
-    def _normalize_pack_out_path(raw_out):
-        p = clean_user_path(raw_out)
-        if not p:
-            return ""
-        if os.path.isdir(p):
-            p = os.path.join(p, "BlueGlassHD_Mobile_Pack.bghd.zip")
-        elif p.lower().endswith(".bghd"):
-            p = p + ".zip"
-        elif not p.lower().endswith(".zip"):
-            p = p + ".bghd.zip"
-        return os.path.normpath(p)
-
-    def _refresh_optional_fonts_ui():
-        nonlocal avail_opt_fonts
-        avail_opt_fonts = imp.list_available_optional_fonts(clean_user_path(tgt_var.get()) or APP_ROOT)
-        has_fonts = bool(avail_opt_fonts)
-        if not has_fonts:
-            extra_fonts_var.set(False)
-        chk_extra_fonts.config(
-            text=(T("mob_fonts") if has_fonts else T("mob_fonts_miss")),
-            fg=(FG_PRI if has_fonts else FG_SEC),
-            state=("disabled" if (state["active"] or not has_fonts) else "normal"),
-        )
-
-    def update_ready_state():
-        is_android = (state["mode"] == "android")
-        eng_path = clean_user_path(tgt_var.get())
-        eng_ok = is_valid_engine_dir(eng_path)
-        if eng_ok:
-            if os.path.abspath(eng_path) == os.path.abspath(APP_ROOT):
-                eng_lbl.config(text=T("eng_ok_sibling"), fg=MINT)
-            else:
-                eng_lbl.config(text=T("eng_ok_path").format(path=eng_path), fg=MINT)
-        else:
-            eng_lbl.config(text=T("eng_missing"), fg=ROSE)
-
-        out_pack = clean_user_path(mob_out_var.get())
-        out_ok = bool(out_pack)
-
-        raw_src = clean_user_path(src_var.get())
-        if not raw_src:
-            chk_labels["archive"].config(text=T("chk_wait_arc"), fg=FG_SEC)
-            chk_labels["script"].config(text=T("chk_wait_scr"), fg=FG_SEC)
-            chk_labels["bgm"].config(text=T("chk_wait_bgm"), fg=FG_SEC)
-            info = {"valid": False}
-        else:
-            info = inspect_source_dir(raw_src, lang=state["lang"])
-            chk_labels["archive"].config(
-                text=("●  " if info["archive_ok"] else "○  ") + info["archive_msg"],
-                fg=(MINT if info["archive_ok"] else FG_SEC),
-            )
-            chk_labels["script"].config(
-                text=("●  " if info["script_ok"] else "○  ") + info["script_msg"],
-                fg=(MINT if info["script_ok"] else FG_SEC),
-            )
-            chk_labels["bgm"].config(
-                text=("●  " if info["bgm_count"] > 0 else "○  ") + info["bgm_msg"],
-                fg=(MINT if info["bgm_count"] >= 10 else (GOLD if info["bgm_count"] > 0 else FG_SEC)),
-            )
-
-        if not state["active"] and btn_start_ref["btn"] is not None:
-            can_go = bool(out_ok and info["valid"]) if is_android else bool(eng_ok and info["valid"])
-            btn_start_ref["btn"].config(
-                state=("normal" if can_go else "disabled"),
-                bg=("#2e5d8c" if can_go else "#223042"),
-            )
-            if not state["imported"] and not state["failed"]:
-                if is_android:
-                    if not info["valid"]:
-                        status_var.set(T("status_init"))
-                    elif not out_ok:
-                        status_var.set(T("status_no_out"))
-                    else:
-                        status_var.set(T("status_ready_android"))
-                else:
-                    if not eng_ok:
-                        status_var.set(T("status_no_eng"))
-                    elif info["valid"]:
-                        status_var.set(T("status_ready"))
-                    else:
-                        status_var.set(T("status_init"))
-
-    def browse_src():
-        d = filedialog.askdirectory(title=T("browse_src_title"))
-        if d:
-            state["imported"] = False
-            state["failed"] = False
-            # src_var write trace invokes update_ready_state() automatically (avoid double scan)
-            src_var.set(os.path.normpath(d))
-
-    def browse_eng():
-        d = filedialog.askdirectory(title=T("browse_eng_title"), initialdir=tgt_var.get() or APP_ROOT)
-        if d:
-            tgt_var.set(os.path.normpath(d))
-            _refresh_optional_fonts_ui()
-            update_ready_state()
-
-    def browse_mob_out():
-        cur = clean_user_path(mob_out_var.get())
-        init_dir = os.path.dirname(cur) if cur and os.path.isdir(os.path.dirname(cur)) else APP_ROOT
-        init_file = os.path.basename(cur) if cur else "BlueGlassHD_Mobile_Pack.bghd.zip"
-        p = filedialog.asksaveasfilename(
-            title=T("save_pack_title"),
-            initialdir=init_dir,
-            initialfile=init_file,
-            defaultextension=".bghd.zip",
-            filetypes=[("Blue Glass Android Pack", "*.bghd.zip"), ("ZIP Archive", "*.zip")],
-        )
-        if p:
-            state["imported"] = False
-            state["failed"] = False
-            mob_out_var.set(_normalize_pack_out_path(p))
-
-    btn_b_src = tk.Button(
-        c1, text=T("browse"), font=ui_small, width=9, bg="#263448", fg=FG_PRI,
-        activebackground="#334660", activeforeground="#ffffff",
-        relief="flat", padx=8, pady=4, cursor="hand2", command=browse_src,
-    )
-    btn_b_src.grid(row=0, column=2, pady=2)
-
-    chk_box = tk.Frame(c1, bg=BG_INPUT, padx=12, pady=7, highlightbackground=BORDER, highlightthickness=1)
-    chk_box.grid(row=1, column=0, columnspan=3, sticky="ew", pady=(8, 6))
-    for key, tkey in (("archive", "chk_wait_arc"), ("script", "chk_wait_scr"), ("bgm", "chk_wait_bgm")):
-        lbl = tk.Label(chk_box, text=T(tkey), font=ui_small, fg=FG_SEC, bg=BG_INPUT, anchor="w")
-        lbl.pack(fill="x", pady=1)
-        chk_labels[key] = lbl
-
-    # Desktop target status row (row 2 when mode == "desktop")
-    eng_row = tk.Frame(c1, bg=BG_CARD)
-    eng_row.grid(row=2, column=0, columnspan=3, sticky="ew", pady=(2, 0))
-    eng_lbl = tk.Label(eng_row, text="", font=ui_small, fg=MINT, bg=BG_CARD, anchor="w")
-    eng_lbl.pack(side="left", fill="x", expand=True)
-    btn_b_eng = tk.Button(
-        eng_row, text=T("change_eng"), font=ui_small, bg=BG_CARD, fg=FG_SEC,
-        activebackground=BG_CARD, activeforeground=FG_PRI, relief="flat", cursor="hand2", command=browse_eng,
-    )
-    btn_b_eng.pack(side="right")
-
-    # Android output pack path row (row 2 when mode == "android")
-    mob_out_row = tk.Frame(c1, bg=BG_CARD)
-    mob_out_row.columnconfigure(1, weight=1)
-    lbl_mob_out = tk.Label(mob_out_row, text=T("mob_out_lbl"), font=ui_bold, fg=FG_PRI, bg=BG_CARD, width=14, anchor="w")
-    lbl_mob_out.grid(row=0, column=0, sticky="w", pady=2)
-    ent_mob_out = tk.Entry(
-        mob_out_row, textvariable=mob_out_var, font=ui_font, bg=BG_INPUT, fg=FG_PRI,
-        insertbackground=FG_PRI, relief="flat", highlightbackground=BORDER, highlightthickness=1,
-    )
-    ent_mob_out.grid(row=0, column=1, sticky="ew", padx=(8, 10), pady=2, ipady=4)
-    btn_b_mob_out = tk.Button(
-        mob_out_row, text=T("save_as"), font=ui_small, width=9, bg="#263448", fg=FG_PRI,
-        activebackground="#334660", activeforeground="#ffffff",
-        relief="flat", padx=8, pady=4, cursor="hand2", command=browse_mob_out,
-    )
-    btn_b_mob_out.grid(row=0, column=2, pady=2)
-
-    src_var.trace_add("write", lambda *_: update_ready_state())
-    mob_out_var.trace_add("write", lambda *_: update_ready_state())
-
-    # --- Card 2: Mode-Specific Quality & Options ---
-    c2 = tk.Frame(root, bg=BG_CARD, highlightbackground=BORDER, highlightthickness=1, padx=16, pady=10)
-    c2.pack(side="top", fill="x", padx=24, pady=(0, 10))
-    lbl_qual = tk.Label(c2, text=T("qual_title"), font=ui_bold, fg=FG_PRI, bg=BG_CARD)
-    lbl_qual.pack(anchor="w", pady=(0, 4))
-
-    desk_qual_frame = tk.Frame(c2, bg=BG_CARD)
-    desk_qual_frame.pack(fill="x")
-    rb_fast = tk.Radiobutton(
-        desk_qual_frame, text=T("qual_fast"), variable=qual_var, value="fast", font=ui_small,
-        fg=FG_PRI, bg=BG_CARD, selectcolor=BG_INPUT, activebackground=BG_CARD, activeforeground="#ffffff",
-    )
-    rb_fast.pack(anchor="w")
-
-    rb_hd = tk.Radiobutton(
-        desk_qual_frame, text=T("qual_hd").format(hint=T("hd_ready") if esrgan_exe else T("hd_fallback")),
-        variable=qual_var, value="hd", font=ui_small,
-        fg=(FG_PRI if esrgan_exe else FG_SEC), disabledforeground="#5c6e84", bg=BG_CARD, selectcolor=BG_INPUT,
-        activebackground=BG_CARD, activeforeground="#ffffff",
-        state=("normal" if esrgan_exe else "disabled"),
-    )
-    rb_hd.pack(anchor="w", pady=(2, 0))
-
-    mob_qual_frame = tk.Frame(c2, bg=BG_CARD)
-    rb_mob_1x = tk.Radiobutton(
-        mob_qual_frame, text=T("mob_1x"), variable=mob_scale_var, value="1x", font=ui_small,
-        fg=FG_PRI, bg=BG_CARD, selectcolor=BG_INPUT, activebackground=BG_CARD, activeforeground="#ffffff",
-    )
-    rb_mob_1x.pack(anchor="w")
-    rb_mob_2x = tk.Radiobutton(
-        mob_qual_frame,
-        text=T("mob_2x").format(hint=T("mob_2x_ai") if esrgan_exe else T("mob_2x_cpu")),
-        variable=mob_scale_var, value="2x", font=ui_small,
-        fg=FG_PRI, bg=BG_CARD, selectcolor=BG_INPUT, activebackground=BG_CARD, activeforeground="#ffffff",
-    )
-    rb_mob_2x.pack(anchor="w", pady=(2, 0))
-    chk_extra_fonts = tk.Checkbutton(
-        mob_qual_frame,
-        text=(T("mob_fonts") if avail_opt_fonts else T("mob_fonts_miss")),
-        variable=extra_fonts_var, font=ui_small,
-        fg=(FG_PRI if avail_opt_fonts else FG_SEC), disabledforeground="#5c6e84",
-        bg=BG_CARD, selectcolor=BG_INPUT, activebackground=BG_CARD, activeforeground="#ffffff",
-        state=("normal" if avail_opt_fonts else "disabled"),
-    )
-    chk_extra_fonts.pack(anchor="w", pady=(4, 0))
-
-    # --- Card 3: Progress & Compact Log Console (fills remaining middle space) ---
-    c3 = tk.Frame(root, bg=BG_CARD, highlightbackground=BORDER, highlightthickness=1, padx=16, pady=10)
-    c3.pack(side="top", fill="both", expand=True, padx=24, pady=(0, 10))
-
-    tk.Label(c3, textvariable=status_var, font=ui_small, fg=ACCENT, bg=BG_CARD, anchor="w").pack(fill="x", pady=(0, 6))
-    pbar = ttk.Progressbar(c3, style="Mist.Horizontal.TProgressbar", mode="determinate", maximum=100, value=0)
-    pbar.pack(fill="x", pady=(0, 6))
-
-    log_txt = tk.Text(
-        c3, height=5, font=mono_font, bg=BG_INPUT, fg="#cdd9e8",
-        relief="flat", state="disabled", wrap="word", padx=8, pady=5,
-    )
-    log_txt.pack(fill="both", expand=True)
-
     def append_log(line):
         log_txt.config(state="normal")
         log_txt.insert("end", line + "\n")
-        log_txt.see("end")
+        # Snap view to the bottom exact whole line (prevents sub-line descender peeking)
+        log_txt.yview_moveto(1.0)
         log_txt.config(state="disabled")
+        changed = False
         m_sub = re.search(r"\[3/6\]\s*Progress:\s*\d+/\d+\s*\((\d+)%\)", line)
         if m_sub:
-            pbar["value"] = 45 + int(int(m_sub.group(1)) * 0.25)
-            return
-        for step_i in range(1, 7):
-            if f"[{step_i}/6]" in line:
-                step_pcts = {1: 15, 2: 30, 3: 45, 4: 75, 5: 85, 6: 92}
-                pbar["value"] = max(int(pbar["value"]), step_pcts[step_i])
+            new_p = 45 + int(int(m_sub.group(1)) * 0.25)
+            if new_p != state["progress"]:
+                state["progress"] = new_p
+                changed = True
+        else:
+            for step_i in range(1, 7):
+                if f"[{step_i}/6]" in line:
+                    step_pcts = {1: 15, 2: 30, 3: 45, 4: 75, 5: 85, 6: 92}
+                    new_p = max(int(state["progress"]), step_pcts[step_i])
+                    if new_p != state["progress"]:
+                        state["progress"] = new_p
+                        changed = True
+                    break
+        if changed:
+            schedule_render()
 
     def worker_run_desktop(src_dir, target_proj, quality):
         old_out, old_err = sys.stdout, sys.stderr
@@ -933,7 +1587,8 @@ def launch_gui():
                 audio_ext_map=audio_ext_map,
             )
             t.transpile_all()
-            imp.clean_stale_desktop_bytecode(target_game)
+            if hasattr(imp, "clean_stale_desktop_bytecode"):
+                imp.clean_stale_desktop_bytecode(target_game)
             writer.flush()
             msg_q.put(("done", (True, "")))
         except Exception as e:
@@ -970,29 +1625,41 @@ def launch_gui():
             sys.stdout = old_out
             sys.stderr = old_err
 
-    def _set_controls_enabled(enabled):
-        st = "normal" if enabled else "disabled"
-        btn_mode_desk.config(state=st)
-        btn_mode_and.config(state=st)
-        btn_b_src.config(state=st)
-        btn_b_eng.config(state=st)
-        btn_b_mob_out.config(state=st)
-        ent_src.config(state=st)
-        ent_mob_out.config(state=st)
-        rb_fast.config(state=st)
-        rb_hd.config(state=("normal" if (enabled and esrgan_exe) else "disabled"))
-        rb_mob_1x.config(state=st)
-        rb_mob_2x.config(state=st)
-        _refresh_optional_fonts_ui()
+    def on_launch_or_reveal():
+        if state["mode"] == "android":
+            p = state.get("last_pack_path") or clean_user_path(mob_out_var.get())
+            if p and os.path.isfile(p):
+                if sys.platform == "win32":
+                    subprocess.Popen(["explorer", "/select,", os.path.normpath(p)])
+                elif sys.platform == "darwin":
+                    subprocess.Popen(["open", "-R", p])
+                else:
+                    subprocess.Popen(["xdg-open", os.path.dirname(p)])
+            elif p and os.path.isdir(os.path.dirname(p)):
+                if sys.platform == "win32":
+                    subprocess.Popen(["explorer", os.path.dirname(p)])
+            return
+        cmd = detect_game_launcher(clean_user_path(tgt_var.get()))
+        if not cmd:
+            messagebox.showinfo(T("dlg_launch_t"), T("dlg_launch_m"))
+            return
+        subprocess.Popen(cmd)
+        root.destroy()
 
-    def on_start_import():
+    def on_primary_cta():
+        if state["active"]:
+            return
+        if state["imported"]:
+            on_launch_or_reveal()
+            return
+
         src_dir = clean_user_path(src_var.get())
         if not os.path.isdir(src_dir):
             messagebox.showerror(T("dlg_bad_src_t"), T("dlg_bad_src_m"))
             return
 
-        is_android = (state["mode"] == "android")
-        if is_android:
+        is_and = (state["mode"] == "android")
+        if is_and:
             out_zip = _normalize_pack_out_path(mob_out_var.get())
             if not out_zip:
                 messagebox.showerror(T("dlg_bad_out_t"), T("dlg_bad_out_m"))
@@ -1008,16 +1675,15 @@ def launch_gui():
         state["imported"] = False
         state["failed"] = False
         state["last_pack_path"] = ""
-        btn_start.config(state="disabled", bg="#223042")
-        btn_play.config(state="disabled")
-        _set_controls_enabled(False)
-        pbar["value"] = 5
-        status_var.set(T("status_running_android") if is_android else T("status_running"))
+        state["progress"] = 5
+        _set_entries_enabled(False)
         log_txt.config(state="normal")
         log_txt.delete("1.0", "end")
         log_txt.config(state="disabled")
+        set_expanded(True)
+        render_ui()
 
-        if is_android:
+        if is_and:
             th = threading.Thread(
                 target=worker_run_android,
                 args=(
@@ -1037,110 +1703,106 @@ def launch_gui():
             )
         th.start()
 
-    btn_start = tk.Button(
-        ftr, text=T("btn_start"), font=ui_bold,
-        bg="#223042", fg="#ffffff", disabledforeground="#7e94ae",
-        activebackground="#3a71a8", activeforeground="#ffffff",
-        relief="flat", padx=24, pady=7, cursor="hand2", state="disabled",
-        command=on_start_import,
-    )
-    btn_start.pack(side="right")
-    btn_start_ref["btn"] = btn_start
+    # Canvas hit-testing & pointer bindings
+    def _hit_at(px, py):
+        lx, ly = px / dpi_scale, py / dpi_scale
+        for hid, (x0, y0, x1, y1, enabled) in hit_rects.items():
+            if x0 <= lx <= x1 and y0 <= ly <= y1:
+                return hid if enabled else None
+        return None
 
-    def apply_mode(new_mode):
+    def _on_motion(event):
+        h = _hit_at(event.x, event.y)
+        if h != state["hover"]:
+            state["hover"] = h
+            canvas.configure(cursor=("hand2" if h else ""))
+            schedule_render()
+
+    def _on_leave(_event):
+        if state["hover"] is not None:
+            state["hover"] = None
+            canvas.configure(cursor="")
+            schedule_render()
+
+    def _on_click(event):
+        h = _hit_at(event.x, event.y)
+        if not h:
+            return
+        if h == "lang_zh":
+            apply_language("zh")
+        elif h == "lang_en":
+            apply_language("en")
+        elif h == "mode_desktop":
+            apply_mode("desktop")
+        elif h == "mode_android":
+            apply_mode("android")
+        elif h == "btn_src":
+            browse_src()
+        elif h == "btn_row2":
+            if state["mode"] == "android":
+                browse_mob_out()
+            else:
+                browse_eng()
+        elif h == "opt_0":
+            state["imported"] = False
+            state["failed"] = False
+            if state["mode"] == "android":
+                mob_scale_var.set("1x")
+            else:
+                qual_var.set("fast")
+            render_ui()
+        elif h == "opt_1":
+            state["imported"] = False
+            state["failed"] = False
+            if state["mode"] == "android":
+                mob_scale_var.set("2x")
+            elif esrgan_exe:
+                qual_var.set("hd")
+            render_ui()
+        elif h == "opt_chk":
+            if avail_opt_fonts:
+                state["imported"] = False
+                state["failed"] = False
+                extra_fonts_var.set(not extra_fonts_var.get())
+                render_ui()
+        elif h == "link_eng":
+            browse_eng()
+        elif h == "link_gh":
+            webbrowser.open(OFFICIAL_GITHUB_URL)
+        elif h == "link_upd":
+            on_check_update()
+        elif h == "link_log":
+            set_expanded(not state["expanded"])
+        elif h == "btn_cta":
+            on_primary_cta()
+
+    canvas.bind("<Motion>", _on_motion)
+    canvas.bind("<Leave>", _on_leave)
+    canvas.bind("<Button-1>", _on_click)
+
+    def _on_entry_focus(which):
+        state["focused_entry"] = which
+        schedule_render()
+
+    ent_src.bind("<FocusIn>", lambda _e: _on_entry_focus("src"))
+    ent_src.bind("<FocusOut>", lambda _e: _on_entry_focus(None))
+    ent_row2.bind("<FocusIn>", lambda _e: _on_entry_focus("row2"))
+    ent_row2.bind("<FocusOut>", lambda _e: _on_entry_focus(None))
+
+    def _on_var_change(*_):
         if state["active"]:
             return
-        state["mode"] = new_mode
         state["imported"] = False
         state["failed"] = False
-        is_android = (new_mode == "android")
-        btn_play.config(state="disabled", bg="#234942", text=(T("btn_open_dir") if is_android else T("btn_play")))
-        btn_start.config(text=(T("btn_export") if is_android else T("btn_start")))
-        lbl_sub.config(text=(T("subtitle_android") if is_android else T("subtitle")))
-        lbl_qual.config(text=(T("mob_qual_title") if is_android else T("qual_title")))
+        _refresh_optional_fonts()
+        schedule_render()
 
-        btn_mode_desk.config(
-            bg=("#2e5d8c" if not is_android else BG_INPUT),
-            fg=("#ffffff" if not is_android else FG_SEC),
-        )
-        btn_mode_and.config(
-            bg=("#2e5d8c" if is_android else BG_INPUT),
-            fg=("#ffffff" if is_android else FG_SEC),
-        )
+    src_var.trace_add("write", _on_var_change)
+    tgt_var.trace_add("write", _on_var_change)
+    mob_out_var.trace_add("write", _on_var_change)
 
-        if is_android:
-            eng_row.grid_remove()
-            mob_out_row.grid(row=2, column=0, columnspan=3, sticky="ew", pady=(4, 0))
-            desk_qual_frame.pack_forget()
-            mob_qual_frame.pack(fill="x")
-        else:
-            mob_out_row.grid_remove()
-            eng_row.grid(row=2, column=0, columnspan=3, sticky="ew", pady=(2, 0))
-            mob_qual_frame.pack_forget()
-            desk_qual_frame.pack(fill="x")
-
-        _refresh_optional_fonts_ui()
-        update_ready_state()
-
-    btn_mode_desk.config(command=lambda: apply_mode("desktop"))
-    btn_mode_and.config(command=lambda: apply_mode("android"))
-
-    # Language switch buttons inside top-right pill
-    def apply_language(new_lang):
-        state["lang"] = new_lang
-        is_android = (state["mode"] == "android")
-        root.title(T("win_title"))
-        lbl_eye.config(text=T("eyebrow"))
-        lbl_heading.config(text=T("heading"))
-        lbl_sub.config(text=(T("subtitle_android") if is_android else T("subtitle")))
-        btn_mode_desk.config(text=T("mode_desktop"))
-        btn_mode_and.config(text=T("mode_android"))
-        lbl_src.config(text=T("src_lbl"))
-        lbl_mob_out.config(text=T("mob_out_lbl"))
-        btn_b_src.config(text=T("browse"))
-        btn_b_mob_out.config(text=T("save_as"))
-        btn_b_eng.config(text=T("change_eng"))
-        lbl_qual.config(text=(T("mob_qual_title") if is_android else T("qual_title")))
-        rb_fast.config(text=T("qual_fast"))
-        rb_hd.config(text=T("qual_hd").format(hint=T("hd_ready") if esrgan_exe else T("hd_fallback")))
-        rb_mob_1x.config(text=T("mob_1x"))
-        rb_mob_2x.config(text=T("mob_2x").format(hint=T("mob_2x_ai") if esrgan_exe else T("mob_2x_cpu")))
-        _refresh_optional_fonts_ui()
-        btn_start.config(text=(T("btn_export") if is_android else T("btn_start")))
-        btn_play.config(text=(T("btn_open_dir") if is_android else T("btn_play")))
-        lbl_footer.config(text=T("footer_note"))
-        btn_link_gh.config(text=T("link_github"))
-        btn_link_bili.config(text=T("link_bili"))
-        _refresh_upd_button()
-        btn_lang_zh.config(
-            bg=("#2e5d8c" if new_lang == "zh" else BG_INPUT),
-            fg=("#ffffff" if new_lang == "zh" else FG_SEC),
-        )
-        btn_lang_en.config(
-            bg=("#2e5d8c" if new_lang == "en" else BG_INPUT),
-            fg=("#ffffff" if new_lang == "en" else FG_SEC),
-        )
-        if state["imported"]:
-            status_var.set(T("status_done_android") if is_android else T("status_done"))
-        elif state["active"]:
-            status_var.set(T("status_running_android") if is_android else T("status_running"))
-        elif state["failed"]:
-            status_var.set(T("status_fail"))
-        if not state["active"]:
-            update_ready_state()
-
-    btn_lang_zh = tk.Button(
-        lang_box, text="中文", font=ui_small, relief="flat", padx=10, pady=2, cursor="hand2",
-        activebackground="#3a71a8", activeforeground="#ffffff",
-        command=lambda: apply_language("zh"),
-    )
-    btn_lang_zh.pack(side="left")
-    btn_lang_en = tk.Button(
-        lang_box, text="EN", font=ui_small, relief="flat", padx=10, pady=2, cursor="hand2",
-        activebackground="#3a71a8", activeforeground="#ffffff",
-        command=lambda: apply_language("en"),
-    )
-    btn_lang_en.pack(side="left")
+    root.bind("<Escape>", lambda _e: set_expanded(False) if (state["expanded"] and not state["active"]) else None)
+    root.bind("<Return>", lambda _e: on_primary_cta() if _can_run_action() else None)
 
     def poll_queue():
         try:
@@ -1154,21 +1816,19 @@ def launch_gui():
                     upd_state["kind"] = st_k
                     upd_state["ver"] = ver_s
                     upd_state["url"] = u_url
-                    _refresh_upd_button()
+                    schedule_render()
                 elif kind == "done":
                     ok_flag, out_pack_path = payload
-                    is_android = (state["mode"] == "android")
+                    is_and = (state["mode"] == "android")
                     state["active"] = False
-                    _set_controls_enabled(True)
+                    _set_entries_enabled(True)
                     if ok_flag:
                         state["imported"] = True
                         state["failed"] = False
                         state["last_pack_path"] = out_pack_path
-                        pbar["value"] = 100
-                        status_var.set(T("status_done_android") if is_android else T("status_done"))
-                        btn_play.config(state="normal", bg="#2a6054")
-                        btn_start.config(state="normal", bg="#2e5d8c")
-                        if is_android and out_pack_path and os.path.isfile(out_pack_path):
+                        state["progress"] = 100
+                        render_ui()
+                        if is_and and out_pack_path and os.path.isfile(out_pack_path):
                             sz_mb = os.path.getsize(out_pack_path) / (1024.0 * 1024.0)
                             messagebox.showinfo(
                                 T("dlg_android_done_t"),
@@ -1176,35 +1836,32 @@ def launch_gui():
                             )
                     else:
                         state["failed"] = True
-                        status_var.set(T("status_fail"))
-                        btn_start.config(state="normal", bg="#2e5d8c")
+                        set_expanded(True)
+                        render_ui()
         except queue.Empty:
             pass
         root.after(80, poll_queue)
 
-    # Measure required geometry across Android (tallest) + EN/ZH so neither mode ever clips!
-    init_lang = state["lang"]
-    req_w, req_h = 800, 690
-    for probe_mode in ("android", "desktop"):
-        for probe_lang in ("en", "zh"):
-            apply_mode(probe_mode)
-            apply_language(probe_lang)
-            root.update_idletasks()
-            req_w = max(req_w, root.winfo_reqwidth() + 28)
-            req_h = max(req_h, root.winfo_reqheight() + 36)
-    apply_mode("desktop")
-    apply_language(init_lang)
+    # Initial paint, geometry centering & native Win11 dark titlebar
+    render_ui()
+    _sync_window_height(recenter=True)
+    _apply_win32_dark_titlebar(root)
 
-    # High-DPI safe auto-sizing & centering (prevents clipping at 125% / 150% / 200% scaling!)
-    root.update_idletasks()
-    scr_w = root.winfo_screenwidth()
-    scr_h = root.winfo_screenheight()
-    win_w = min(req_w, max(680, scr_w - 60))
-    win_h = min(req_h, max(560, scr_h - 80))
-    pos_x = max(0, (scr_w - win_w) // 2)
-    pos_y = max(0, (scr_h - win_h) // 2)
-    root.geometry(f"{win_w}x{win_h}+{pos_x}+{pos_y}")
-    root.minsize(min(win_w, 720), min(win_h, 580))
+    if callable(on_ready):
+        ctx = {
+            "root": root,
+            "state": state,
+            "src_var": src_var,
+            "tgt_var": tgt_var,
+            "mob_out_var": mob_out_var,
+            "extra_fonts_var": extra_fonts_var,
+            "apply_mode": apply_mode,
+            "apply_language": apply_language,
+            "set_expanded": set_expanded,
+            "append_log": append_log,
+            "render_ui": render_ui,
+        }
+        root.after(180, lambda: on_ready(ctx))
 
     root.after(80, poll_queue)
     root.mainloop()

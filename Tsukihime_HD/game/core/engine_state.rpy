@@ -26,6 +26,7 @@ default persistent.nvl_opacity = 0.72                         # 0.35 .. 0.90 tra
 default persistent.nvl_font_size = tsuki_default_nvl_font_size()  # 26 .. 40 (PC) / 26 .. 48 (mobile)
 default persistent.enable_ambient_lighting = True             # Dynamic sunset/night/deep-night character tint
 default persistent.enable_cinematic_motion = True             # Subtle CG camera drift & impact pulses
+default persistent.enable_nvl_ctc = True                      # Inline NVL line-wait / page-break indicators
 default persistent.unlock_all_routes = False                  # Preserved for existing players' unlock status
 default persistent.ui_lang = None                             # None = auto-detect OS locale ("zh" | "en")
 
@@ -251,6 +252,7 @@ init -3 python:
         persistent.nvl_font_size = tsuki_default_nvl_font_size()
         persistent.enable_ambient_lighting = True
         persistent.enable_cinematic_motion = True
+        persistent.enable_nvl_ctc = True
         try:
             _preferences.text_cps = 55
             _preferences.afm_time = 15

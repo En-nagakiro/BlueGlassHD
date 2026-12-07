@@ -215,6 +215,60 @@ def build_frosted_mist_sprites():
         ImageDraw.Draw(im).ellipse([4, 4, 20, 20], fill=col)
         im.resize((12, 12), Image.Resampling.LANCZOS).save(os.path.join(MIST_DIR, fname))
 
+    # 8a. Original Frosted Mist NVL Click-to-Continue Icons (4x supersampled -> 44x40 retina PNGs)
+    # Displayed at ~0.5x scale (22x20 logical px at 33px story font) for crisp HiDPI & mobile scaling.
+    def _draw_rounded_chevron(draw_obj, pts, width, color):
+        draw_obj.line(pts, fill=color, width=width, joint="curve")
+        r = width * 0.5
+        for px, py in pts:
+            draw_obj.ellipse([px - r, py - r, px + r, py + r], fill=color)
+
+    def make_ctc_icon(chevrons, fname, halo_col=None):
+        W4, H4 = 176, 160
+        im = Image.new("RGBA", (W4, H4), (0, 0, 0, 0))
+
+        # Subtle dark legibility drop-shadow so icon stays clear over bright daytime CGs
+        sh = Image.new("RGBA", (W4, H4), (0, 0, 0, 0))
+        sd = ImageDraw.Draw(sh)
+        for pts, w_px, _col in chevrons:
+            s_pts = [(x, y + 5) for (x, y) in pts]
+            _draw_rounded_chevron(sd, s_pts, w_px + 4, (4, 8, 16, 180))
+        im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(radius=6)))
+
+        # Optional ultra-subtle lunar bloom for page-break distinction (never neon)
+        if halo_col is not None:
+            hl = Image.new("RGBA", (W4, H4), (0, 0, 0, 0))
+            hd = ImageDraw.Draw(hl)
+            for pts, w_px, _col in chevrons:
+                _draw_rounded_chevron(hd, pts, w_px + 10, halo_col)
+            im.alpha_composite(hl.filter(ImageFilter.GaussianBlur(radius=10)))
+
+        # Crisp anti-aliased foreground strokes with rounded endcaps
+        fg = Image.new("RGBA", (W4, H4), (0, 0, 0, 0))
+        fd = ImageDraw.Draw(fg)
+        for pts, w_px, col in chevrons:
+            _draw_rounded_chevron(fd, pts, w_px, col)
+        im.alpha_composite(fg)
+        im.resize((44, 40), Image.Resampling.LANCZOS).save(os.path.join(MIST_DIR, fname))
+
+    # ctc_line.png: understated single downward chevron in translucent ice-white (#DCE6F2)
+    make_ctc_icon(
+        [
+            ([(42, 62), (90, 110), (138, 62)], 16, (220, 230, 242, 240)),
+        ],
+        "ctc_line.png",
+        halo_col=None,
+    )
+    # ctc_page.png: distinct stacked double downward chevron in softly brighter moon-ice (#A6CBE8)
+    make_ctc_icon(
+        [
+            ([(44, 30), (90, 72), (136, 30)], 15, (166, 203, 232, 212)),
+            ([(44, 82), (90, 126), (136, 82)], 17, (178, 215, 244, 255)),
+        ],
+        "ctc_page.png",
+        halo_col=(166, 203, 232, 58),
+    )
+
     # 8b. Restrained Monochrome Frosted-Mist Flowchart Node Rims, Badges & Meta Box
     draw_rr_sprite(64, 64, 10, fill=(15, 20, 30, 240), outline=(186, 204, 226, 28), outline_w=1).save(os.path.join(MIST_DIR, "fc_node_locked.png"))
     draw_rr_sprite(64, 64, 10, fill=None, outline=(206, 224, 244, 48), outline_w=1).save(os.path.join(MIST_DIR, "fc_node_rim_idle.png"))

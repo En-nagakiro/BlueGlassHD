@@ -3,7 +3,7 @@
 Build Flat Zero-Asset Player BYOA Distribution Package (Windows)
 ================================================================
 Produces a flat, ready-to-unzip player release directory & ZIP under release/:
-  release/BlueGlassHD-2.2.0-win/
+  release/BlueGlassHD-2.2.1-win/
     ├── BlueGlassHD.exe          (Ren'Py 8.6.2 runtime executable, custom Blue Glass Moon icon)
     ├── BYOA_Importer.exe        (Standalone zero-Python GUI importer + Android .bghd.zip exporter)
     ├── game/                    (100% open-source engine + UI + procedural transitions + OFL/IPA fonts)
@@ -173,7 +173,7 @@ def main():
     if not zips:
         raise FileNotFoundError(f"Expected *-win.zip in {RELEASE_DIR}, found: {os.listdir(RELEASE_DIR)}")
     raw_zip = os.path.join(RELEASE_DIR, zips[0])
-    pkg_name = zips[0][:-4]  # e.g. BlueGlassHD-2.0.0-win
+    pkg_name = zips[0][:-4]  # e.g. BlueGlassHD-2.2.1-win
     pkg_dir = os.path.join(RELEASE_DIR, pkg_name)
 
     print(f"[2/3] Assembling flat BYOA player folder: {pkg_dir} ...")
@@ -199,36 +199,36 @@ def main():
         shutil.copy2(os.path.join(ROOT, doc), os.path.join(pkg_dir, doc))
 
     guide_txt = (
-        "月姬 Classic HD（Blue Glass Engine v2.2.0 BYOA 发行版 · Ren'Py 8.6.2）使用说明\n"
+        "月姬 Classic HD（Blue Glass Engine v2.2.1 BYOA 发行版 · Ren'Py 8.6.2）使用说明\n"
         "=========================================================================\n\n"
         "本发行包为非官方开源兼容引擎，不包含任何 TYPE-MOON 原版图像、音频或剧本。\n\n"
         "【Windows 端使用步骤（免装 Python / Ren'Py）】\n"
         "1. 准备好本地合法持有的《月姬 (2000)》原版目录（支持日文原盘 / 月箱 / 汉化版 / 英化版）。\n"
         "2. 双击本目录下的 BYOA_Importer.exe（若 Windows 弹出 SmartScreen 提示，点「更多信息 → 仍要运行」）。\n"
-        "3. 点击「浏览...」选中原版目录，确认检测通过后点击右下角「开始导入」（极速模式约 10 秒）。\n"
+        "3. 点击「浏览」选中原版目录，确认封包、剧本、原声检测通过后点击右下角「开始导入」（极速模式约 10 秒）。\n"
         "4. 导入完成后点击「启动游戏」（或直接双击 BlueGlassHD.exe），默认全屏启动（F / Alt+Enter 可切换窗口）。\n"
         "5. 游戏界面与导入器均支持中文 / English 实时切换。\n\n"
         "【Android 端导入方式】\n"
-        "1. 在手机安装同版本的 BlueGlassHD-2.2.0-android-shell.apk。\n"
-        "2. 方式一（推荐，PC 导出轻量包）：打开本目录的 BYOA_Importer.exe，切换至「导出安卓数据包（.bghd.zip）」模式，选择原版目录与清晰度（1× 约 60 MB / 2× 约 90–110 MB，含 OGG 音频与可选扩展字库），将生成的 .bghd.zip 拷贝到手机「下载」目录并在应用内选中导入。\n"
+        "1. 在手机安装同版本的 BlueGlassHD-2.2.1-android-shell.apk。\n"
+        "2. 方式一（推荐，PC 导出轻量包）：打开本目录的 BYOA_Importer.exe，切换至「导出安卓包」模式，选择原版目录与清晰度（1× 约 60 MB / 2× 约 100 MB，含 OGG 音频与可选中文字库），将生成的 .bghd.zip 拷贝到手机「下载」目录并在应用内选中导入。\n"
         "3. 方式二（无电脑直导原版 ZIP）：直接将原版《月姬》目录打包为无密码 .zip 拷贝到手机「下载」目录并在应用内选中，手机端会自动完成解包与转换（WAV 原声版需预留约 385 MB 内部存储空间）。\n"
         "4. 两种方式的存档均独立保存在 Android/data/.../saves，重新导入或覆盖升级 APK 均不丢档。\n\n"
         "官方发布与反馈（永久免费开源，谨防付费倒卖与过期搬运）：\n"
         "- GitHub 仓库：https://github.com/En-nagakiro/BlueGlassHD\n"
         "- 作者 B 站主页：https://space.bilibili.com/1601243445\n\n"
         "-------------------------------------------------------------------------\n"
-        "Tsukihime Classic HD (Blue Glass Engine v2.2.0 BYOA · Ren'Py 8.6.2)\n"
+        "Tsukihime Classic HD (Blue Glass Engine v2.2.1 BYOA · Ren'Py 8.6.2)\n"
         "-------------------------------------------------------------------------\n\n"
         "Unofficial open-source compatibility engine. Contains NO copyrighted TYPE-MOON art, audio, or scripts.\n\n"
         "[Windows Quick Start (No Python or Ren'Py required)]\n"
         "1. Locate your legally owned Tsukihime (2000) directory (JP / Tsukibako / CN / EN editions supported).\n"
         "2. Run BYOA_Importer.exe in this folder (if SmartScreen appears, click 'More info -> Run anyway').\n"
-        "3. Click 'Browse...' to select your Tsukihime folder, then click 'Start Import' (~10s in Fast Mode).\n"
+        "3. Click 'Browse' to select your Tsukihime folder, then click 'Start Import' (~10s in Fast Mode).\n"
         "4. Click 'Launch Game' (or run BlueGlassHD.exe). Launches fullscreen by default (F / Alt+Enter toggles).\n"
         "5. Both the importer and in-game UI support live Chinese / English switching.\n\n"
         "[Android Import Options]\n"
-        "1. Install BlueGlassHD-2.2.0-android-shell.apk on your Android device.\n"
-        "2. Mode 1 (Recommended — PC .bghd.zip pack): In BYOA_Importer.exe, switch to 'Export Android Pack (.bghd.zip)', pick your Tsukihime folder and scale tier (1x ~60 MB / 2x ~90-110 MB with OGG audio & optional extra fonts), copy the .bghd.zip to phone Downloads, and select it in the Android app.\n"
+        "1. Install BlueGlassHD-2.2.1-android-shell.apk on your Android device.\n"
+        "2. Mode 1 (Recommended — PC .bghd.zip pack): In BYOA_Importer.exe, switch to 'Android Pack', pick your Tsukihime folder and scale tier (1x ~60 MB / 2x ~100 MB with OGG audio & optional CJK fonts), copy the .bghd.zip to phone Downloads, and select it in the Android app.\n"
         "3. Mode 2 (No-PC raw .zip import): Compress your Tsukihime folder into a standard unencrypted .zip on your phone, place it in Downloads, and pick it directly in the Android app for on-device conversion (~385 MB free space needed for WAV audio editions).\n"
         "4. Saves are stored separately from game assets and preserved across re-imports or APK upgrades.\n\n"
         "Official Links (Free & open-source forever; beware of paid resellers):\n"

@@ -2099,18 +2099,38 @@ screen preferences():
                                 padding (14, 4)
                                 text ui_tr("实时预览", "LIVE PREVIEW") size 12 color "#a2c6e6" font "fonts/lxgw_xihei.ttf"
 
+                            if persistent.enable_nvl_ctc:
+                                hbox:
+                                    xalign 1.0
+                                    xoffset -24
+                                    ypos 16
+                                    spacing 12
+                                    hbox:
+                                        spacing 4
+                                        yalign 0.5
+                                        add Transform("gui/mist/ctc_line.png", zoom=0.40) yalign 0.5
+                                        text ui_tr("换行等待", "Line wait") size 12 color "#a8b8ca" font "fonts/lxgw_xihei.ttf" yalign 0.5
+                                    text "·" size 12 color "#5f7288" font "fonts/lxgw_xihei.ttf" yalign 0.5
+                                    hbox:
+                                        spacing 4
+                                        yalign 0.5
+                                        add Transform("gui/mist/ctc_page.png", zoom=0.40) yalign 0.5
+                                        text ui_tr("换页等待", "Page break") size 12 color "#a6cbe8" font "fonts/lxgw_xihei.ttf" yalign 0.5
+
+                            $ _ctc_l_tag = "{image=tsuki_ctc_line_preview}" if persistent.enable_nvl_ctc else ""
+                            $ _ctc_p_tag = "{image=tsuki_ctc_page_preview}" if persistent.enable_nvl_ctc else ""
                             vbox:
                                 xpos 28
                                 ypos (44 if is_small else 50)
                                 xsize 1364
                                 spacing (6 if is_small else 8)
-                                text ui_tr("——啊，今晚的月色，竟然如此动人。", "—Ah, the moon is so beautiful tonight."):
+                                text (ui_tr("——啊，今晚的月色，竟然如此动人。", "—Ah, the moon is so beautiful tonight.") + _ctc_l_tag):
                                     font get_story_font()
                                     size int(persistent.nvl_font_size)
                                     color "#eef4fa"
                                     line_spacing (6 if is_small else 8)
                                     outlines [(1, "#000000cc", 0, 1)]
-                                text ui_tr("推开坡道尽头洋馆的铁门，夜风轻轻拂过被苍蓝月光照亮的庭院。", "Pushing open the iron gate at the hilltop, a cool breeze drifts across the moonlit courtyard."):
+                                text (ui_tr("推开坡道尽头洋馆的铁门，夜风轻轻拂过被苍蓝月光照亮的庭院。", "Pushing open the iron gate at the hilltop, a cool breeze drifts across the moonlit courtyard.") + _ctc_p_tag):
                                     font get_story_font()
                                     size int(persistent.nvl_font_size)
                                     color "#eef4fa"
@@ -2196,10 +2216,10 @@ screen preferences():
                                         text ui_tr("控制 AUTO 翻页停顿", "Controls AUTO advance pace") size (15 if is_touch else 13) color "#8294aa" font "fonts/lxgw_xihei.ttf" xalign 1.0 yalign 0.5
                                     bar value Preference("auto-forward time") xfill True
 
-                    # 2-Column Skipping Pill Switches Card (mirrors the 2x2 slider layout above)
+                    # 3-Column Reading & Skipping Pill Switches Card (CTC + Skip Unseen + Skip After Choices)
                     frame:
                         xsize 1444
-                        ysize (110 if is_touch else 96)
+                        ysize (112 if is_touch else 96)
                         background Frame("gui/mist/card.png", 24, 24)
                         padding (34, 0)
 
@@ -2209,41 +2229,59 @@ screen preferences():
                             spacing 24
 
                             hbox:
-                                xsize 664
+                                xsize 426
                                 yalign 0.5
                                 vbox:
                                     spacing 4
                                     yalign 0.5
-                                    text ui_tr("允许快进未读文本", "Skip Unseen Text") size (19 if is_touch else 17) color "#eef4fa" font "fonts/lxgw_xihei.ttf"
+                                    text ui_tr("换行 / 换页提示符", "Line / Page Indicators") size (18 if is_touch else 17) color "#eef4fa" font "fonts/lxgw_xihei.ttf"
+                                    text ui_tr("句末区分换行与换页等待", "Distinguish line vs. page wait") size (14 if is_touch else 13) color "#8294aa" font "fonts/lxgw_xihei.ttf"
+                                button:
+                                    action ToggleField(persistent, "enable_nvl_ctc")
+                                    xalign 1.0
+                                    yalign 0.5
+                                    background None
+                                    padding ((10, 10) if is_touch else (4, 4))
+                                    add Transform(("gui/mist/toggle_on.png" if persistent.enable_nvl_ctc else "gui/mist/toggle_off.png"), zoom=toggle_zoom)
+
+                            add Solid("#dce8f51a", xsize=1, ysize=(58 if is_touch else 48)) yalign 0.5
+
+                            hbox:
+                                xsize 426
+                                yalign 0.5
+                                vbox:
+                                    spacing 4
+                                    yalign 0.5
+                                    text ui_tr("允许快进未读文本", "Skip Unseen Text") size (18 if is_touch else 17) color "#eef4fa" font "fonts/lxgw_xihei.ttf"
                                     text (
-                                        ui_tr("点击底栏「快进」可快进未读剧情", "Allow SKIP button on unread lines")
+                                        ui_tr("点击底栏「快进」快进未读", "Allow SKIP on unread lines")
                                         if is_touch else
-                                        ui_tr("按住 Ctrl 或点击 SKIP 可快进未读剧情", "Allow Ctrl / SKIP on unread lines")
+                                        ui_tr("按住 Ctrl 或 SKIP 快进未读", "Allow Ctrl / SKIP on unread lines")
                                     ) size (14 if is_touch else 13) color "#8294aa" font "fonts/lxgw_xihei.ttf"
                                 button:
                                     action Preference("skip", "toggle")
                                     xalign 1.0
                                     yalign 0.5
                                     background None
-                                    padding ((12, 10) if is_touch else (4, 4))
+                                    padding ((10, 10) if is_touch else (4, 4))
                                     add Transform(("gui/mist/toggle_on.png" if _preferences.skip_unseen else "gui/mist/toggle_off.png"), zoom=toggle_zoom)
 
                             add Solid("#dce8f51a", xsize=1, ysize=(58 if is_touch else 48)) yalign 0.5
 
                             hbox:
-                                xsize 663
+                                xsize 426
                                 yalign 0.5
                                 vbox:
                                     spacing 4
                                     yalign 0.5
-                                    text ui_tr("选择后继续快进", "Skip After Choices") size (19 if is_touch else 17) color "#eef4fa" font "fonts/lxgw_xihei.ttf"
-                                    text ui_tr("做出选择支后保持快进状态", "Stay in skip mode after choices") size (14 if is_touch else 13) color "#8294aa" font "fonts/lxgw_xihei.ttf"
+                                    text ui_tr("选择后继续快进", "Skip After Choices") size (18 if is_touch else 17) color "#eef4fa" font "fonts/lxgw_xihei.ttf"
+                                    text ui_tr("做出选择后保持快进状态", "Keep skipping after choices") size (14 if is_touch else 13) color "#8294aa" font "fonts/lxgw_xihei.ttf"
                                 button:
                                     action Preference("after choices", "toggle")
                                     xalign 1.0
                                     yalign 0.5
                                     background None
-                                    padding ((12, 10) if is_touch else (4, 4))
+                                    padding ((10, 10) if is_touch else (4, 4))
                                     add Transform(("gui/mist/toggle_on.png" if _preferences.skip_after_choices else "gui/mist/toggle_off.png"), zoom=toggle_zoom)
 
             # ==================================================================

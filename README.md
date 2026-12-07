@@ -1,6 +1,6 @@
 # Blue Glass Engine — 月姬 Classic HD（非官方开源 BYOA 兼容引擎）
 
-[简体中文](README.md) | [English](README_EN.md) · [Releases 下载](https://github.com/En-nagakiro/BlueGlassHD/releases) · [B站实机演示](https://www.bilibili.com/video/BV1qb14zTECv/) · [作者 B站主页](https://space.bilibili.com/1601243445)
+[简体中文](README.md) | [English](README_EN.md) · [Releases 下载](https://github.com/En-nagakiro/BlueGlassHD/releases) · [更新日志](RELEASE_NOTES.md) · [B站实机演示](https://www.bilibili.com/video/BV1qb14zTECv/) · [作者 B站主页](https://space.bilibili.com/1601243445)
 
 基于 Ren'Py 8.6.2 编写的非官方开源兼容引擎，用于在现代 Windows 显示器与 Android 设备上运行用户本地合法持有的 2000 年版《月姬（Tsukihime）》。
 
@@ -27,10 +27,10 @@
 
 ## 主要特性
 
-- **零依赖图形导入器（`BYOA_Importer.exe`）**：Windows 玩家下载解压发行包后，双击同目录下的 `BYOA_Importer.exe` 选中原版目录即可完成解包、剧本转译与标题合成，无需安装 Python 或 Ren'Py；同时内置「导出安卓数据包（`.bghd.zip`）」模式供 Android 端离线导入。
+- **零依赖图形导入器（`BYOA_Importer.exe`）**：Windows 玩家下载解压发行包后，双击同目录下的 `BYOA_Importer.exe` 选中原版目录即可完成解包、剧本转译与标题合成，无需安装 Python 或 Ren'Py；内置「导出安卓包（`.bghd.zip`）」模式供 Android 端离线导入。
 - **多版本原盘兼容**：支持 `arc.nsa` / `arc.sar` 及散装 `image/` 目录，支持明文 `0.txt` 与 XOR 加密 `nscript.dat` 自动解码（Shift-JIS / CP932 / GB18030 / Big5 / UTF-8），自动兼容 WAV / FLAC / OGG / MP3 原声音乐。
 - **中英双语界面**：导入器、首次运行引导页与游戏内全部菜单均内置「简体中文 / English」实时切换（首次启动自动跟随系统语言）。
-- **全高清 NVL 与原作过场还原**：默认全屏启动（`F` / `Alt+Enter` 切换窗口）；默认 4:3 完整无裁切原画 + 两侧柔焦氛围边，支持设置页实时切换 4:3 纯黑边或 16:9 满屏；以程序化遮罩还原 NScripter 原版百叶窗（shutter）与波浪窗帘（cartain）过场；内置思源宋体 / 霞鹜文楷 / 思源黑体三套开源正文字体。
+- **全高清 NVL 与原作过场还原**：默认全屏启动（`F` / `Alt+Enter` 切换窗口）；默认 4:3 完整无裁切原画 + 两侧柔焦氛围边，支持设置页实时切换 4:3 纯黑边或 16:9 满屏；以程序化遮罩还原 NScripter 原版百叶窗（shutter）与波浪窗帘（cartain）过场；支持行末等待与换页双提示符（可在阅读偏好开关）；内置思源宋体 / 霞鹜文楷 / 思源黑体三套开源正文字体。
 - **Android 触屏适配与双模式壳包导入**：提供独立零版权 Android 壳 APK（约 72 MB，支持 `arm64-v8a` / `armeabi-v7a` / `x86_64`），通过系统文件选择器（SAF，无需全盘存储权限）支持两种离线导入方式：PC 端导出的轻量 `.bghd.zip` 数据包（SHA-256 逐项校验）或手机端直接导入原版《月姬》`.zip`（免电脑、机内自动解包转译）；适配移动端大触控热区、底部快捷操作栏、单指滑屏手势与独立存储管理页，存档与游戏资产分离保存。
 - **重构附加系统**：54 节点五线物语分支图谱（支持直跳续玩）、五女主磨砂好感卡片、自动收录 4:3 无裁切 CG 画廊、10 曲音乐鉴赏室（返回主菜单不打断播放）与全五线通关后的动态「月蝕」标题画面。
 - **克制联网边界**：默认离线运行，启动不产生后台联网请求；仅在「关于本作」或导入器页脚点击「检查更新」时才会访问 GitHub Releases。
@@ -39,10 +39,10 @@
 
 ## Windows 玩家使用方式（推荐）
 
-从 [Releases 最新版](https://github.com/En-nagakiro/BlueGlassHD/releases/latest) 下载 `BlueGlassHD-2.2.0-win-BYOA.zip`（提供 `.sha256` 校验文件）并解压，根目录结构如下：
+从 [Releases 最新版](https://github.com/En-nagakiro/BlueGlassHD/releases/latest) 下载 `BlueGlassHD-2.2.1-win-BYOA.zip`（提供 `.sha256` 校验文件）并解压，根目录结构如下：
 
 ```text
-BlueGlassHD-2.2.0-win/
+BlueGlassHD-2.2.1-win/
 ├── BlueGlassHD.exe          # 游戏主程序
 ├── BYOA_Importer.exe        # 图形资源导入与安卓数据包导出工具（中/英双语）
 ├── game/                    # 开源引擎、程序化过场遮罩与 OFL/IPA 字库
@@ -54,7 +54,7 @@ BlueGlassHD-2.2.0-win/
 
 1. 双击 `BYOA_Importer.exe`。因独立可运行工具未购买商业代码签名证书，Windows SmartScreen 可能会弹出提示，选择「更多信息 → 仍要运行」即可。
    > **源码透明说明**：导入器全部源码（[byoa_gui.py](scripts/byoa_gui.py)、[byoa_import.py](scripts/byoa_import.py)）与打包脚本（[build_importer_exe.py](scripts/build_importer_exe.py)）均已完整开源；如果你不希望运行预编译 `.exe`，也可以直接审阅源码或使用下方 `import_assets.ps1` 从源码本地导入。
-2. 点击「浏览...」选中本地原版《月姬 (2000)》目录，等待封包、剧本、原声三项体检通过。
+2. 点击「浏览」选中本地原版《月姬 (2000)》目录，确认封包、剧本、原声三项检测通过。
 3. 点击右下角「开始导入」（极速模式约 10 秒完成；若本地配有 Vulkan `realesrgan-ncnn-vulkan`，可选 AI 4× 超分模式）。
 4. 导入完成后点击「启动游戏」（或直接双击 `BlueGlassHD.exe`）。
 
@@ -65,7 +65,7 @@ BlueGlassHD-2.2.0-win/
 1. 前往官方页面 [xinntao/Real-ESRGAN v0.2.5.0](https://github.com/xinntao/Real-ESRGAN/releases/tag/v0.2.5.0) 下载 `realesrgan-ncnn-vulkan-20220424-windows.zip`。
 2. 将压缩包内的 `realesrgan-ncnn-vulkan.exe` 与 `models/` 目录放入解压后的 `tools/realesrgan/` 路径（即 `BYOA_Importer.exe` 同级的 `tools\realesrgan\`）：
    ```text
-   BlueGlassHD-2.2.0-win/
+   BlueGlassHD-2.2.1-win/
    ├── BYOA_Importer.exe
    └── tools/
        └── realesrgan/
@@ -78,11 +78,11 @@ BlueGlassHD-2.2.0-win/
 
 ## Android 版安装与导入说明
 
-Android 版采用零版权 BYOA 架构：APK 仅包含 Ren'Py 8.6.2 引擎与开源 UI。从 [Releases 最新版](https://github.com/En-nagakiro/BlueGlassHD/releases/latest) 下载安装 `BlueGlassHD-2.2.0-android-shell.apk`（Android 6.0+，`arm64-v8a` / `armeabi-v7a` / `x86_64`，附 `.sha256`）后，可通过以下**任一方式**离线导入你合法持有的原版《月姬 (2000)》资产：
+Android 版采用零版权 BYOA 架构：APK 仅包含 Ren'Py 8.6.2 引擎与开源 UI。从 [Releases 最新版](https://github.com/En-nagakiro/BlueGlassHD/releases/latest) 下载安装 `BlueGlassHD-2.2.1-android-shell.apk`（Android 6.0+，`arm64-v8a` / `armeabi-v7a` / `x86_64`，附 `.sha256`）后，可通过以下**任一方式**离线导入你合法持有的原版《月姬 (2000)》资产：
 
 ### 方式一：PC 导出 `.bghd.zip` 数据包（推荐，体积小、支持 2× 高清与扩展字库）
 
-1. 在电脑打开 Windows 发行包内的 `BYOA_Importer.exe`，将顶部模式切换为「导出安卓数据包（`.bghd.zip`）」。
+1. 在电脑打开 Windows 发行包内的 `BYOA_Importer.exe`，将顶部模式切换为「导出安卓包」。
 2. 选中本地原版《月姬 (2000)》目录与输出路径，并选择清晰度档位：
    - **1× 标准（约 60 MB）**：原始分辨率 WebP + OGG Vorbis 音频，导出最快。
    - **2× 高清（约 90–110 MB）**：2× WebP + OGG Vorbis 音频（若本地配有 Real-ESRGAN 则自动执行 4×→2× 降采样）。
@@ -124,7 +124,7 @@ python scripts/build_importer_exe.py
 python scripts/build_release_package.py
 
 # 6. 构建零版权 Android 壳 APK（自动注入 SAF 桥接并执行合规与 DEX 审计）
-python scripts/build_android_apk.py --output release/BlueGlassHD-2.2.0-android-shell.apk
+python scripts/build_android_apk.py --output release/BlueGlassHD-2.2.1-android-shell.apk
 ```
 
 ---
